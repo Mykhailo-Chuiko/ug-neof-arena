@@ -30,7 +30,7 @@ async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, key, 256);
-  return \`pbkdf2$\${PBKDF2_ITERATIONS}$\${base64url(salt)}$\${base64url(new Uint8Array(bits))}\`;
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${base64url(salt)}$${base64url(new Uint8Array(bits))}`;
 }
 async function verifyPassword(password, stored) {
   try {
@@ -47,8 +47,8 @@ async function verifyPassword(password, stored) {
     return difference === 0;
   } catch { return false; }
 }
-function cookieHeader(token) { return \`\${COOKIE_NAME}=\${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=\${SESSION_DAYS * 86400}\`; }
-function clearCookieHeader() { return \`\${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0\`; }
+function cookieHeader(token) { return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`; }
+function clearCookieHeader() { return `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`; }
 async function createSession(db, userId) {
   const token = randomToken(), tokenHash = await sha256(token);
   await db.prepare("INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+7 days'))").bind(userId, tokenHash).run();
@@ -58,9 +58,9 @@ async function getCurrentUser(request, db) {
   const token = getCookie(request, COOKIE_NAME);
   if (!token) return null;
   const tokenHash = await sha256(token);
-  return db.prepare(\`SELECT users.id, users.nickname, users.game_id, users.email, users.telegram, users.role, users.created_at
+  return db.prepare(`SELECT users.id, users.nickname, users.game_id, users.email, users.telegram, users.role, users.created_at
     FROM sessions JOIN users ON users.id = sessions.user_id
-    WHERE sessions.token_hash = ? AND sessions.expires_at > datetime('now') LIMIT 1\`).bind(tokenHash).first();
+    WHERE sessions.token_hash = ? AND sessions.expires_at > datetime('now') LIMIT 1`).bind(tokenHash).first();
 }
 async function readBody(request) {
   const raw = await request.text();
@@ -125,15 +125,15 @@ async function handleApi(request, env) {
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
 
   if (method === "GET" && path === "/api/players") {
-    const result = await db.prepare(\`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at,
+    const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at,
       (SELECT COUNT(*) FROM matches m WHERE (m.guest_id = u.id OR m.opponent_id = u.id) AND m.status = 'completed') AS matches,
       (SELECT COUNT(*) FROM matches m WHERE m.status = 'completed' AND ((m.guest_id = u.id AND m.guest_score > m.opponent_score) OR (m.opponent_id = u.id AND m.opponent_score > m.guest_score))) AS wins
-      FROM users u ORDER BY u.created_at DESC LIMIT 500\`).all();
+      FROM users u ORDER BY u.created_at DESC LIMIT 500`).all();
     return json({ players: result.results || [] });
   }
   if (method === "GET" && path === "/api/tournaments") {
-    const result = await db.prepare(\`SELECT t.*, (SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count
-      FROM tournaments t ORDER BY t.created_at DESC\`).all();
+    const result = await db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count
+      FROM tournaments t ORDER BY t.created_at DESC`).all();
     return json({ tournaments: result.results || [] });
   }
   if (method === "POST" && path === "/api/tournaments") {
@@ -151,9 +151,9 @@ async function handleApi(request, env) {
     const tournament = await db.prepare("SELECT * FROM tournaments WHERE id = ?").bind(tournamentId).first();
     if (!tournament) return json({ error: "Турнір не знайдено" }, 404);
     if (!action && method === "GET") {
-      const matches = await db.prepare(\`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname
+      const matches = await db.prepare(`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname
         FROM matches m LEFT JOIN users g ON g.id=m.guest_id LEFT JOIN users o ON o.id=m.opponent_id
-        WHERE m.tournament_id=? ORDER BY m.match_number\`).bind(tournamentId).all();
+        WHERE m.tournament_id=? ORDER BY m.match_number`).bind(tournamentId).all();
       return json({ tournament, matches: matches.results || [] });
     }
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
@@ -180,11 +180,11 @@ async function handleApi(request, env) {
       if (!await db.prepare("SELECT id FROM users WHERE id=?").bind(guestId).first()) return json({ error: "Гравця не знайдено" }, 404);
       const match = await db.prepare("SELECT id FROM matches WHERE tournament_id=? AND match_number=?").bind(tournamentId, matchNumber).first();
       if (!match) return json({ error: "Матч не знайдено" }, 404);
-      const candidate = await db.prepare(\`SELECT u.id,u.nickname,u.game_id FROM users u
+      const candidate = await db.prepare(`SELECT u.id,u.nickname,u.game_id FROM users u
         WHERE u.id <> ?
         AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.tournament_id=? AND e.user_id=u.id)
         AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.tournament_id=? AND (m.guest_id=u.id OR m.opponent_id=u.id))
-        ORDER BY RANDOM() LIMIT 1\`).bind(guestId, tournamentId, tournamentId).first();
+        ORDER BY RANDOM() LIMIT 1`).bind(guestId, tournamentId, tournamentId).first();
       if (!candidate) return json({ error: "Немає доступних суперників. Перевір виключення та вже використаних гравців." }, 409);
       await db.prepare("UPDATE matches SET guest_id=?, opponent_id=?, status='waiting' WHERE id=?").bind(guestId, candidate.id, match.id).run();
       await db.prepare("UPDATE tournaments SET status='active' WHERE id=? AND status='upcoming'").bind(tournamentId).run();
