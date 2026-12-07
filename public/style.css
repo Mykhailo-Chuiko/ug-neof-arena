@@ -280,3 +280,7 @@ img{transition:filter .2s ease}
 .password-strength[data-level="3"] small{color:#f2d66f}
 .password-strength[data-level="4"] .password-strength-track span{background:#35d69a;box-shadow:0 0 12px #35d69a77}
 .password-strength[data-level="4"] small{color:#55e6b0}
+
+
+/* Owner-only password reset request queue */
+.reset-request{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid #1c354c}.reset-request:last-child{border-bottom:0}.reset-request>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}.reset-request span{color:#9bb6ca;font-size:12px;overflow-wrap:anywhere}.reset-request small{color:#6f8da5;font-size:10px}.reset-request-actions{display:flex;gap:8px;flex-wrap:wrap}.reset-request-actions .btn{min-width:105px}@media(max-width:600px){.reset-request{align-items:stretch;flex-direction:column}.reset-request-actions{display:grid;grid-template-columns:1fr 1fr}.reset-request-actions .btn{min-width:0}}
