@@ -131,3 +131,10 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .avatar-editor-actions{display:flex;gap:10px;flex-wrap:wrap}
 .avatar-editor-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.profile-identity{align-items:flex-start}.profile-avatar{width:72px;height:72px;flex-basis:72px;border-radius:18px}}
+
+.contact-editor{margin-top:20px;padding:18px;border:1px solid #24445f;background:#0a1a2a;border-radius:14px}
+.contact-editor h3{margin:0 0 6px}
+.contact-editor label{display:block;margin:14px 0 6px;color:#a9c4d8;font-size:13px;font-weight:700}
+.contact-editor .input{width:100%;margin:0 0 4px}
+.contact-editor button{margin-top:14px}
+.contact-editor button:disabled{opacity:.55;cursor:wait}
