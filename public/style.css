@@ -183,3 +183,9 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .player-list-name{min-width:0}
 .player-list-name b{display:block;overflow-wrap:anywhere}
 @media(max-width:600px){.player-identity{gap:8px;min-width:160px}.player-list-avatar{width:34px;height:34px;flex-basis:34px;border-radius:10px}}
+
+
+/* Reliable avatar rendering: preserve the original base64 data URI */
+.player-list-avatar{position:relative;overflow:hidden}
+.player-list-avatar-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:1}
+.player-list-avatar-fallback{position:relative;z-index:0}
