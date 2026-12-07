@@ -1,163 +1,37 @@
-const API = "/api";
-let currentUser = null;
-let currentPage = "home";
-
-const $ = id => document.getElementById(id);
-const roleNames = { owner: "Власник", deputy: "Заступник", player: "Гравець" };
-
-function toast(message) {
-  const node = $("toast");
-  if (!node) return;
-  node.textContent = message;
-  node.classList.add("show");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => node.classList.remove("show"), 2800);
-}
-function showRegister() {
-  $("loginForm").classList.add("hidden");
-  $("registerForm").classList.remove("hidden");
-  $("authMessage").textContent = "";
-}
-function showLogin() {
-  $("registerForm").classList.add("hidden");
-  $("loginForm").classList.remove("hidden");
-  $("authMessage").textContent = "";
-}
-function showApp(user) {
-  currentUser = user;
-  $("authScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("roleLabel").textContent = roleNames[user.role] || "Гравець";
-  $("avatar").textContent = (user.nickname || "U").slice(0, 1).toUpperCase();
-  const admin = ["owner", "deputy"].includes(user.role);
-  $("adminNav").classList.toggle("hidden", !admin);
-  $("createTournamentBtn").classList.toggle("hidden", !admin);
-  $("profileNick").textContent = user.nickname || "Гравець";
-  $("profileEmail").textContent = user.email || "";
-  $("profileId").textContent = user.game_id || "—";
-  $("profileTelegram").textContent = user.telegram || "—";
-  $("profileRole").textContent = roleNames[user.role] || "Гравець";
-  loadStatistics();
-  goByName("home");
-}
-function showAuth() {
-  currentUser = null;
-  $("app").classList.add("hidden");
-  $("authScreen").classList.remove("hidden");
-  showLogin();
-}
-async function apiRequest(path, options = {}) {
-  const response = await fetch(API + path, {
-    credentials: "same-origin",
-    ...options,
-    headers: { ...(options.headers || {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Помилка запиту до сервера");
-  return data;
-}
-$("loginFormElement").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = event.submitter;
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
-  $("authMessage").textContent = "";
-  if (button) button.disabled = true;
-  try {
-    const data = await apiRequest("/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password })
-    });
-    showApp(data.user);
-    toast("Вхід виконано успішно.");
-  } catch (error) {
-    $("authMessage").textContent = error.message;
-  } finally {
-    if (button) button.disabled = false;
-  }
-});
-$("registerFormElement").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = event.submitter;
-  const payload = {
-    nickname: $("regNick").value.trim(),
-    game_id: $("regGameId").value.trim(),
-    email: $("regEmail").value.trim(),
-    telegram: $("regTelegram").value.trim(),
-    password: $("regPassword").value
-  };
-  $("authMessage").textContent = "";
-  if (button) button.disabled = true;
-  try {
-    const data = await apiRequest("/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    $("registerFormElement").reset();
-    showApp(data.user);
-    toast("Акаунт успішно створено.");
-  } catch (error) {
-    $("authMessage").textContent = error.message;
-  } finally {
-    if (button) button.disabled = false;
-  }
-});
-async function logout() {
-  try {
-    await apiRequest("/logout", { method: "POST" });
-    showAuth();
-    toast("Ви вийшли з акаунта.");
-  } catch (error) {
-    toast(error.message);
-  }
-}
-async function loadProfile() {
-  try {
-    const data = await apiRequest("/me");
-    if (data.user) showApp(data.user);
-  } catch {
-    showAuth();
-  }
-}
-async function loadStatistics() {
-  try {
-    const data = await apiRequest("/stats");
-    $("statPlayers").textContent = data.players ?? 0;
-    $("statTournaments").textContent = data.tournaments ?? 0;
-    $("playerCount").textContent = (data.players ?? 0) + " ГРАВЦІВ";
-  } catch (error) {
-    console.error("Не вдалося завантажити статистику:", error);
-  }
-}
-function go(page, button) {
-  const target = $("page-" + page);
-  if (!target) return;
-  if (["control", "resources"].includes(page) && !["owner", "deputy"].includes(currentUser?.role)) {
-    toast("Недостатньо прав доступу.");
-    return;
-  }
-  document.querySelectorAll(".page").forEach(node => node.classList.remove("active"));
-  target.classList.add("active");
-  document.querySelectorAll(".nav button").forEach(node => node.classList.toggle("active", node.dataset.page === page));
-  currentPage = page;
-  const names = { home: "Головна", tournaments: "Турніри", live: "Пряма трансляція", players: "Гравці", profile: "Мій профіль", control: "Панель керування", resources: "Керування ресурсами" };
-  $("pageTitle").textContent = names[page] || "UG Neof Arena";
-}
-function goByName(page) {
-  const button = document.querySelector('[data-page="' + page + '"]');
-  go(page, button);
-}
-function renderPlayers() {
-  toast("Список гравців буде підключено до API в наступному етапі.");
-}
-window.showRegister = showRegister;
-window.showLogin = showLogin;
-window.logout = logout;
-window.go = go;
-window.goByName = goByName;
-window.renderPlayers = renderPlayers;
-window.toast = toast;
-
+const API="/api";
+let currentUser=null, players=[], tournaments=[], selectedMatch=null;
+const $=id=>document.getElementById(id);
+const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
+const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
+function toast(m){const n=$("toast");if(!n)return;n.textContent=m;n.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove("show"),3000);}
+async function api(path,opts={}){const r=await fetch(API+path,{credentials:"same-origin",...opts,headers:{...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Помилка запиту");return d;}
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+function showRegister(){$("loginForm").classList.add("hidden");$("registerForm").classList.remove("hidden");$("authMessage").textContent="";}
+function showLogin(){$("registerForm").classList.add("hidden");$("loginForm").classList.remove("hidden");$("authMessage").textContent="";}
+function showAuth(){currentUser=null;$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLogin();}
+function showApp(u){currentUser=u;$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";$("avatar").textContent=(u.nickname||"U")[0].toUpperCase();$("adminNav").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();goByName("home");}
+async function loadStats(){try{const d=await api("/stats");$("statPlayers").textContent=d.players||0;$("statTournaments").textContent=d.tournaments||0;$("statMatches").textContent=d.matches||0;$("statActive").textContent=d.active||0;$("playerCount").textContent=(d.players||0)+" ГРАВЦІВ";}catch(e){console.error(e);}}
+async function logout(){try{await api("/logout",{method:"POST"});showAuth();}catch(e){toast(e.message);}}
+async function loadProfile(){try{const d=await api("/me");showApp(d.user);}catch{showAuth();}}
+$("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});showApp(d.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
+$("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
+function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources"].includes(page)&&!isAdmin()){toast("Недостатньо прав.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();}
+function goByName(p){go(p);}
+function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+async function loadPlayers(){try{const d=await api("/players");players=d.players||[];renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>';}}
+function renderPlayers(){const q=($("playerSearch")?.value||"").toLowerCase();const a=players.filter(p=>(p.nickname+" "+p.game_id).toLowerCase().includes(q));$("playersTable").innerHTML=a.length?a.map(p=>'<tr><td><b>'+esc(p.nickname)+'</b><div class="sub">'+esc(roles[p.role]||"Гравець")+'</div></td><td>'+esc(p.game_id)+'</td><td>'+p.matches+'</td><td>'+p.wins+'</td><td>'+Math.max(0,p.matches-p.wins)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Гравців не знайдено</td></tr>';}
+async function loadTournaments(){try{const d=await api("/tournaments");tournaments=d.tournaments||[];$("tournamentList").innerHTML=tournaments.length?tournaments.map(t=>'<div class="tournament-row"><div><b>'+esc(t.title)+'</b><div class="sub">'+esc(t.description||"Без опису")+' · '+t.match_count+' матчів</div></div><span class="tag">'+esc(t.status)+'</span> <button class="btn secondary small" onclick="openTournament('+t.id+')">Відкрити</button></div>').join(""):'<div class="empty">Турнірів поки немає</div>';}catch(e){$("tournamentList").textContent=e.message;}}
+async function createTournament(){const title=prompt("Назва турніру:");if(!title)return;const description=prompt("Опис (необов’язково):")||"";try{await post("/tournaments",{title,description});toast("Створено турнір із шістьма матчами.");loadTournaments();loadStats();}catch(e){toast(e.message);}}
+async function openTournament(id){try{const d=await api("/tournaments/"+id);$("tournamentDetail").classList.remove("hidden");$("tournamentDetailTitle").textContent=d.tournament.title;$("tournamentMatches").innerHTML=(d.matches||[]).map(m=>'<div class="match-admin"><div><b>Матч '+m.match_number+'</b><div class="sub">'+esc(m.guest_nickname||"Гість не вибраний")+' vs '+esc(m.opponent_nickname||"Суперник не вибраний")+'</div><div class="score">'+m.guest_score+' : '+m.opponent_score+'</div></div><div>'+(isAdmin()?'<button class="btn secondary small" onclick="roulette('+id+','+m.match_number+')">Рулетка</button> ':"")+'<button class="btn secondary small" onclick="openMatch('+m.id+')">Раунди / чат</button></div></div>').join("");}catch(e){toast(e.message);}}
+async function roulette(id,num){try{const guestId=Number(prompt("Вкажи ID акаунта гостя (дивись у таблиці гравців):"));if(!guestId)return;const d=await post("/tournaments/"+id+"/roulette",{match_number:num,guest_id:guestId});toast("Суперник: "+d.opponent.nickname);openTournament(id);}catch(e){toast(e.message);}}
+async function openMatch(id){try{selectedMatch=id;const d=await api("/matches/"+id);$("matchDialog").classList.remove("hidden");$("matchDialogTitle").textContent="Матч #"+id+" — "+d.match.guest_score+":"+d.match.opponent_score;$("roundList").innerHTML=(d.rounds||[]).map(r=>'<div class="match-row"><span>Раунд '+r.round_number+'</span><b>'+esc(r.winner_nickname||"—")+'</b></div>').join("")||'<div class="empty">Раунди ще не внесені</div>';$("roundControls").classList.toggle("hidden",!isAdmin());if(isAdmin())$("roundWinner").innerHTML='<option value="'+d.match.guest_id+'">Гість (ID '+d.match.guest_id+')</option><option value="'+d.match.opponent_id+'">Суперник (ID '+d.match.opponent_id+')</option>';await loadMessages();}catch(e){toast(e.message);}}
+async function saveRound(){try{await post("/matches/"+selectedMatch+"/rounds",{round_number:Number($("roundNumber").value),winner_id:Number($("roundWinner").value),map_name:$("roundMap").value,weapon_name:$("roundWeapon").value,skin_name:$("roundSkin").value,armor_name:$("roundArmor").value});toast("Раунд збережено.");openMatch(selectedMatch);loadStats();}catch(e){toast(e.message);}}
+async function loadMessages(){try{const d=await api("/matches/"+selectedMatch+"/messages");$("matchMessages").innerHTML=(d.messages||[]).map(m=>'<div class="chat-line"><b>'+esc(m.nickname)+'</b><div>'+esc(m.message)+'</div></div>').join("")||'<div class="empty">Повідомлень поки немає</div>';}catch(e){$("matchMessages").textContent=e.message;}}
+async function sendMatchMessage(){try{await post("/matches/"+selectedMatch+"/messages",{message:$("matchMessageInput").value});$("matchMessageInput").value="";loadMessages();}catch(e){toast(e.message);}}
+async function loadResources(){try{const d=await api("/resources");$("resourceList").innerHTML=(d.resources||[]).map(r=>'<div class="resource-row"><div><b>'+esc(r.name)+'</b><div class="sub">'+esc(r.category)+'</div></div>'+(isAdmin()?'<button class="btn danger small" onclick="deleteResource('+r.id+')">Видалити</button>':"")+'</div>').join("")||'<div class="empty">Ресурсів поки немає</div>';}catch(e){$("resourceList").textContent=e.message;}}
+async function addResource(){try{await post("/resources",{category:$("resourceCategory").value,name:$("resourceName").value,image_url:$("resourceImage").value});$("resourceName").value="";$("resourceImage").value="";loadResources();toast("Ресурс додано.");}catch(e){toast(e.message);}}
+async function deleteResource(id){if(!confirm("Видалити ресурс?"))return;try{await api("/resources/"+id,{method:"DELETE"});loadResources();}catch(e){toast(e.message);}}
+async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";}
+async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:Number($("roleUserId").value),role:$("roleValue").value})});toast("Роль оновлено.");loadPlayers();}catch(e){toast(e.message);}}
+window.showRegister=showRegister;window.showLogin=showLogin;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.toast=toast;
 loadProfile();
