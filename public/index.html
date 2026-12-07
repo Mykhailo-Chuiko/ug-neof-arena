@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -9,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="header">
@@ -29,12 +30,16 @@
     </div>
     <button class="mobile-menu" id="mobileMenu" aria-label="Відкрити меню">☰</button>
   </header>
+
   <main>
     <section class="hero" id="home">
       <div class="hero-content">
         <div class="eyebrow"><span class="pulse"></span> UKRAINE GTA • OFFICIAL TOURNAMENTS</div>
         <h1>YOUR GAME.<br><span>YOUR LEGACY.</span></h1>
-        <p class="hero-description">Платформа змагань, де вирішують навички, стратегія та командний дух. Доведи, що саме ти гідний перемоги.</p>
+        <p class="hero-description">
+          Платформа змагань, де вирішують навички, стратегія та командний дух.
+          Доведи, що саме ти гідний перемоги.
+        </p>
         <div class="hero-actions">
           <a href="#tournaments" class="primary-btn">Переглянути турніри <span>→</span></a>
           <a href="#players" class="secondary-btn">Список гравців</a>
@@ -46,7 +51,9 @@
         </div>
       </div>
       <div class="hero-art">
-        <div class="art-glow"></div><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
+        <div class="art-glow"></div>
+        <div class="art-ring ring-one"></div>
+        <div class="art-ring ring-two"></div>
         <div class="art-card">
           <div class="art-top"><span>UG / NEOF</span><span>EST. 2026</span></div>
           <div class="art-emblem">UG</div>
@@ -56,28 +63,59 @@
         <div class="floating-tag tag-bottom">NEXT LEVEL GAMING</div>
       </div>
     </section>
+
     <section class="section" id="tournaments">
-      <div class="section-heading"><div><span class="section-label">COMPETE</span><h2>Турніри</h2></div><span class="section-note">ЗМАГАЙСЯ. ПЕРЕМАГАЙ.</span></div>
-      <div class="empty-state"><div class="empty-icon">🏆</div><h3>Тут будуть твої наступні перемоги</h3><p>Наразі активних турнірів немає. Слідкуй за оновленнями.</p></div>
+      <div class="section-heading">
+        <div><span class="section-label">COMPETE</span><h2>Турніри</h2></div>
+        <span class="section-note">ЗМАГАЙСЯ. ПЕРЕМАГАЙ.</span>
+      </div>
+      <div class="empty-state">
+        <div class="empty-icon">🏆</div>
+        <h3>Тут будуть твої наступні перемоги</h3>
+        <p>Наразі активних турнірів немає. Слідкуй за оновленнями.</p>
+      </div>
     </section>
+
     <section class="section live-section" id="live">
-      <div class="section-heading"><div><span class="section-label">WATCH</span><h2>Пряма трансляція</h2></div><span class="live-indicator"><span class="pulse"></span> LIVE</span></div>
-      <div class="live-placeholder"><div class="play-icon">▶</div><h3>Трансляції UG Neof Arena</h3><p>Тут з'являтиметься пряма трансляція турнірних матчів.</p></div>
+      <div class="section-heading">
+        <div><span class="section-label">WATCH</span><h2>Пряма трансляція</h2></div>
+        <span class="live-indicator"><span class="pulse"></span> LIVE</span>
+      </div>
+      <div class="live-placeholder">
+        <div class="play-icon">▶</div>
+        <h3>Трансляції UG Neof Arena</h3>
+        <p>Тут з'являтиметься пряма трансляція турнірних матчів.</p>
+      </div>
     </section>
+
     <section class="section" id="players">
-      <div class="section-heading"><div><span class="section-label">COMMUNITY</span><h2>Гравці</h2></div><span class="section-note">НАША СПІЛЬНОТА</span></div>
-      <div class="empty-state compact"><div class="empty-icon">♟</div><h3>Будь серед найкращих</h3><p>Після реєстрації твій профіль з'явиться у спільноті.</p><button class="primary-btn" id="openRegister2">Створити акаунт →</button></div>
+      <div class="section-heading">
+        <div><span class="section-label">COMMUNITY</span><h2>Гравці</h2></div>
+        <span class="section-note">НАША СПІЛЬНОТА</span>
+      </div>
+      <div class="empty-state compact">
+        <div class="empty-icon">♟</div>
+        <h3>Будь серед найкращих</h3>
+        <p>Після реєстрації твій профіль з'явиться у спільноті.</p>
+        <button class="primary-btn" id="openRegister2">Створити акаунт →</button>
+      </div>
     </section>
   </main>
+
   <footer class="footer">
     <a class="brand footer-brand" href="#"><span class="brand-mark">UG</span><span class="brand-name">NEOF <b>ARENA</b></span></a>
-    <p>© 2026 UG Neof Arena. Усі права захищені.</p><span>MADE FOR COMPETITORS.</span>
+    <p>© 2026 UG Neof Arena. Усі права захищені.</p>
+    <span>MADE FOR COMPETITORS.</span>
   </footer>
+
   <div class="modal" id="authModal" aria-hidden="true">
     <div class="modal-box">
       <button class="modal-close" id="closeModal" aria-label="Закрити">×</button>
       <div class="modal-logo">UG <span>NEOF ARENA</span></div>
-      <div class="modal-tabs"><button class="tab active" id="loginTab">Вхід</button><button class="tab" id="registerTab">Реєстрація</button></div>
+      <div class="modal-tabs">
+        <button class="tab active" id="loginTab">Вхід</button>
+        <button class="tab" id="registerTab">Реєстрація</button>
+      </div>
       <form id="authForm">
         <div class="register-fields" id="registerFields" hidden>
           <label>Ігровий нікнейм<input name="nickname" placeholder="Наприклад, Михайло Солідний" maxlength="40"></label>
@@ -92,6 +130,7 @@
       <p class="modal-foot">UG NEOF ARENA <span>•</span> COMPETE WITH HONOR</p>
     </div>
   </div>
-  <script src="/app.js"></script>
+
+  <script src="app.js"></script>
 </body>
 </html>
