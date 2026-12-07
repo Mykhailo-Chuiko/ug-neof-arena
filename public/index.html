@@ -44,7 +44,7 @@
    <h1>Відновлення пароля</h1><p>Вкажи пошту акаунта. Запит на зміну пароля буде передано власнику платформи.</p>
    <div class="field"><label for="resetEmail">Електронна пошта</label><input id="resetEmail" class="input" type="email" autocomplete="email" placeholder="name@email.com" required></div>
    <button id="resetSubmitBtn" class="btn primary" type="button" style="width:100%;margin-top:8px" onclick="requestPasswordReset()">Надіслати запит</button>
-   <div id="resetWaiting" class="notice" style="margin-top:14px">Очікуй рішення власника. Сторінка автоматично перевірятиме статус запиту.</div>
+   <div id="resetWaiting" class="notice hidden" style="margin-top:14px">Очікуй рішення власника. Сторінка автоматично перевірятиме статус запиту.</div>
    <div id="resetNewPasswordBox" class="hidden" style="margin-top:16px"><div class="field"><label for="resetNewPassword">Новий пароль</label><input id="resetNewPassword" class="input" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Мінімум 10 символів"></div><button class="btn primary" type="button" style="width:100%" onclick="completePasswordReset()">Зберегти новий пароль</button></div>
    <p class="form-message" id="resetMessage" role="status"></p><p><button class="text-button auth-switch" type="button" onclick="showLoginFromReset()">Повернутися до входу</button></p>
   </div>
