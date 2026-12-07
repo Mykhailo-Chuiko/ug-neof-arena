@@ -127,6 +127,23 @@ async function handleApi(request, env) {
 
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+  if (method === "PATCH" && path === "/api/me/contact") {
+    const body = await readBody(request);
+    const email = safeText(body.email, 254).toLowerCase();
+    const telegram = safeText(body.telegram, 100);
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return json({ error: "Вкажи коректну електронну пошту." }, 400);
+    }
+    if (await db.prepare("SELECT id FROM users WHERE email=? AND id<>?").bind(email,user.id).first()) {
+      return json({ error: "Акаунт із такою електронною поштою вже існує." }, 409);
+    }
+    try {
+      await db.prepare("UPDATE users SET email=?, telegram=? WHERE id=?").bind(email,telegram || null,user.id).run();
+    } catch (error) {
+      return json({ error: "Не вдалося оновити контактні дані. Перевір пошту та спробуй ще раз." }, 409);
+    }
+    return json({ success: true, user: { id:user.id, nickname:user.nickname, game_id:user.game_id, email, telegram:telegram || null, role:user.role } });
+  }
   if (path === "/api/me/avatar" && (method === "PUT" || method === "DELETE")) {
     await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     if (method === "DELETE") {
