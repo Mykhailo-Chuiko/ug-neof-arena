@@ -1,4 +1,32 @@
-# ug-neof-arena
-UG Neof Arena — Ukraine GTA Tournament Platform
+# UG Neof Arena
 
-Automatic deployment test.
+**UG Neof Arena** — Ukraine GTA Tournament Platform.
+
+## Про проєкт
+
+Платформа для організації та проведення турнірів Ukraine GTA.
+
+## Можливості
+
+- Реєстрація та авторизація гравців
+- Особистий профіль гравця
+- Система турнірів
+- Турнірні матчі та результати
+- Рулетка випадкового вибору суперника
+- Панель керування адміністрації
+- Система ігрових ресурсів
+- Прямі трансляції
+- Чати матчів
+
+## Технології
+
+- HTML
+- CSS
+- JavaScript
+- Cloudflare Workers
+- Cloudflare D1
+- GitHub
+
+## Розробка
+
+Проєкт UG Neof Arena.
