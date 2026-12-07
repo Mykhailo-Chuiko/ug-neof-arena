@@ -53,23 +53,48 @@ async function spinBattleResources(){
  ];
  const results=await Promise.all(tasks);showResourceImage(results[6]);
 }
+async function animateOpponentRoulette(pool,finalOpponent){
+ const nameEl=$("battleOpponentName"),idEl=$("battleOpponentGameId"),avatarEl=$("battleOpponentAvatar");
+ const candidates=(pool||[]).filter(p=>String(p.game_id)!==String(currentBattle?.guest?.game_id));
+ const list=candidates.length?candidates:[finalOpponent];
+ nameEl.classList.add("is-spinning");idEl.classList.add("is-spinning");
+ const started=Date.now(),duration=3200;
+ let tick=0;
+ while(Date.now()-started<duration){
+  const p=list[tick%list.length]||finalOpponent;
+  nameEl.textContent=p.nickname||"Пошук суперника…";
+  idEl.textContent="GAME ID · "+(p.game_id??"—");
+  avatarEl.textContent=(p.nickname||"?")[0].toUpperCase();
+  tick++;
+  const progress=Math.min(1,(Date.now()-started)/duration);
+  await new Promise(resolve=>setTimeout(resolve,55+Math.pow(progress,2)*300));
+ }
+ nameEl.textContent=finalOpponent.nickname;
+ idEl.textContent="GAME ID · "+finalOpponent.game_id;
+ avatarEl.textContent=(finalOpponent.nickname||"?")[0].toUpperCase();
+ nameEl.classList.remove("is-spinning");idEl.classList.remove("is-spinning");
+}
 async function startBattleRoulette(){
  const button=$("battleSetup").querySelector("button"),gameId=$("battleGuestId").value.trim();
  if(!gameId){toast("Вкажи ігровий ID гостя.");return;}
  button.disabled=true;button.textContent="РУЛЕТКА ЗАПУЩЕНА…";
  try{
-  const d=await post("/tournaments/"+currentBattle.tournamentId+"/roulette",{match_number:currentBattle.matchNumber,guest_game_id:gameId});
   const [pd,rd]=await Promise.all([api("/players"),api("/resources")]);
   players=pd.players||[];battleResources=rd.resources||[];
   const guest=players.find(p=>String(p.game_id)===gameId);
   if(!guest)throw Error("Не вдалося завантажити профіль гостя.");
-  currentBattle.guest=guest;currentBattle.opponent=d.opponent;
+  currentBattle.guest=guest;
   $("battleGuestName").textContent=guest.nickname;$("battleGuestGameId").textContent="GAME ID · "+guest.game_id;$("battleGuestAvatar").textContent=(guest.nickname||"G")[0].toUpperCase();
-  $("battleOpponentName").textContent=d.opponent.nickname;$("battleOpponentGameId").textContent="GAME ID · "+d.opponent.game_id;$("battleOpponentAvatar").textContent=(d.opponent.nickname||"?")[0].toUpperCase();
+  $("battleOpponentName").textContent="Пошук суперника…";$("battleOpponentGameId").textContent="РУЛЕТКА ЗАПУЩЕНА";$("battleOpponentAvatar").textContent="?";
   $("battleSetup").classList.add("hidden");$("battleArena").classList.remove("hidden");$("battleFooter").classList.remove("hidden");
-  toast("Суперника знайдено. Визначаємо ресурси битви…");
+  const rouletteRequest=post("/tournaments/"+currentBattle.tournamentId+"/roulette",{match_number:currentBattle.matchNumber,guest_game_id:gameId});
+  const d=await rouletteRequest;
+  if(!d.opponent)throw Error("Сервер не повернув суперника.");
+  currentBattle.opponent=d.opponent;
+  await animateOpponentRoulette(players,d.opponent);
+  toast("Суперника обрано. Запускаємо рулетку ресурсів…");
   await spinBattleResources();
- }catch(e){toast(e.message);}finally{button.disabled=false;button.textContent="ЗАПУСТИТИ ВИБІР";}
+ }catch(e){toast(e.message);$("battleSetup").classList.remove("hidden");$("battleArena").classList.add("hidden");$("battleFooter").classList.add("hidden");}finally{button.disabled=false;button.textContent="ЗАПУСТИТИ ВИБІР";}
 }
 async function recordBattleRound(){
  if(!currentBattle?.guest||!currentBattle?.opponent){toast("Спочатку запусти вибір учасників.");return;}
