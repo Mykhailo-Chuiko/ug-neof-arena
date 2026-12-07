@@ -160,10 +160,11 @@ async function handleApi(request, env) {
 
   if (method === "GET" && path === "/api/players") {
     if (!isAdmin(user)) return json({ error: "Список гравців доступний лише власнику та заступнику" }, 403);
-    const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at,
+    await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+    const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at, up.avatar_data,
       (SELECT COUNT(*) FROM matches m WHERE (m.guest_id = u.id OR m.opponent_id = u.id) AND m.status = 'completed') AS matches,
       (SELECT COUNT(*) FROM matches m WHERE m.status = 'completed' AND ((m.guest_id = u.id AND m.guest_score > m.opponent_score) OR (m.opponent_id = u.id AND m.opponent_score > m.guest_score))) AS wins
-      FROM users u ORDER BY u.created_at DESC LIMIT 500`).all();
+      FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id ORDER BY u.created_at DESC LIMIT 500`).all();
     return json({ players: result.results || [] });
   }
   if (method === "GET" && path === "/api/tournaments") {
