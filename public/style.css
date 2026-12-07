@@ -156,3 +156,21 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .nav button.live-nav-item .nav-live-dot{width:8px;height:8px;flex:0 0 8px;margin-left:auto;border-radius:50%;background:#ff334f;box-shadow:0 0 6px #ff334f,0 0 13px #ff334f;animation:sidebarLivePulse 1.15s ease-in-out infinite}
 @keyframes sidebarLivePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #ff334f,0 0 13px #ff334f}50%{opacity:.42;transform:scale(.72);box-shadow:0 0 2px #ff334f,0 0 6px #ff334f}}
 @media(max-width:900px){.nav button.live-nav-item{position:relative}.nav button.live-nav-item .nav-live-dot{position:absolute;right:7px;top:8px;margin:0;width:7px;height:7px;flex-basis:7px}}
+
+
+/* Neon outline for the account role badge */
+.top-right .role-pill{
+  color:#9be3ff;
+  border:1px solid #39b9ff;
+  background:linear-gradient(135deg,#102c44,#0b1b2b);
+  box-shadow:0 0 7px #39b9ff55,0 0 17px #39b9ff2b,inset 0 0 9px #39b9ff18;
+  text-shadow:0 0 8px #39b9ff88;
+  font-weight:800;
+  letter-spacing:.35px;
+  transition:box-shadow .2s ease,border-color .2s ease,filter .2s ease;
+}
+.top-right .role-pill:hover{
+  border-color:#7bd8ff;
+  box-shadow:0 0 10px #39b9ff88,0 0 24px #39b9ff55,inset 0 0 12px #39b9ff25;
+  filter:brightness(1.12);
+}
