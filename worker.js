@@ -1,6 +1,6 @@
 const COOKIE_NAME = "ugna_session";
 const SESSION_DAYS = 7;
-const PBKDF2_ITERATIONS = 310000;
+const PBKDF2_ITERATIONS = 100000;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
