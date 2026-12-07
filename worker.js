@@ -131,7 +131,7 @@ async function handleApi(request, env) {
     const body = await readBody(request);
     const email = safeText(body.email, 254).toLowerCase();
     const telegram = safeText(body.telegram, 100);
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ error: "Вкажи коректну електронну пошту." }, 400);
     }
     if (await db.prepare("SELECT id FROM users WHERE email=? AND id<>?").bind(email,user.id).first()) {
