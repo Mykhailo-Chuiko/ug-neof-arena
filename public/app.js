@@ -1,5 +1,5 @@
 const API="/api";
-let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null;
+let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;
 const $=id=>document.getElementById(id);
 const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
@@ -84,8 +84,36 @@ $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();
 function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();}
 function goByName(p){go(p);}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-async function loadPlayers(){try{const d=await api("/players");players=d.players||[];renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>';}}
-function renderPlayers(){const q=($("playerSearch")?.value||"").toLowerCase();const a=players.filter(p=>(p.nickname+" "+p.game_id).toLowerCase().includes(q));$("playersTable").innerHTML=a.length?a.map(p=>{const avatar=p.avatar_data||null;const initial=esc((p.nickname||"U").trim().charAt(0).toUpperCase()||"U");const avatarMarkup=avatar?'<img class="player-list-avatar-img" src="'+esc(avatar)+'" alt="" loading="lazy" decoding="async"><span class="player-list-avatar-fallback">'+initial+'</span>':initial;const online=!!p.is_online;return '<tr><td><div class="player-identity"><div class="player-list-avatar" aria-hidden="true">'+avatarMarkup+'</div><div class="player-list-name"><b>'+esc(p.nickname)+' <span class="player-presence-dot '+(online?"online":"offline")+'" title="'+(online?"Онлайн на сайті":"Офлайн")+'" aria-label="'+(online?"Онлайн":"Офлайн")+'"></span></b><div class="sub">'+esc(roles[p.role]||"Гравець")+'</div></div></div></td><td>'+esc(p.game_id)+'</td><td>'+p.matches+'</td><td>'+p.wins+'</td><td>'+Math.max(0,p.matches-p.wins)+'</td><td><b class="wallet-player-balance">₵ '+Number(p.wallet_balance||0).toLocaleString("uk-UA")+'</b></td></tr>';}).join(""):'<tr><td colspan="6" class="empty">Гравців не знайдено</td></tr>';}
+async function loadPlayers(){try{const d=await api("/players");players=d.players||[];playersCurrentPage=1;renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="6" class="empty">'+esc(e.message)+'</td></tr>';$("playersPagination").innerHTML="";}}
+function renderPlayers(){
+ const q=($("playerSearch")?.value||"").trim().toLowerCase();
+ const filtered=players.filter(p=>(String(p.nickname||"")+" "+String(p.game_id||"")).toLowerCase().includes(q));
+ const perPage=20,totalPages=Math.max(1,Math.ceil(filtered.length/perPage));
+ playersCurrentPage=Math.min(Math.max(1,playersCurrentPage),totalPages);
+ const start=(playersCurrentPage-1)*perPage;
+ const visible=filtered.slice(start,start+perPage);
+ $("playersTable").innerHTML=visible.length?visible.map(p=>{
+  const avatar=p.avatar_data||null;
+  const initial=esc((p.nickname||"U").trim().charAt(0).toUpperCase()||"U");
+  const avatarMarkup=avatar?'<img class="player-list-avatar-img" src="'+esc(avatar)+'" alt="" loading="lazy" decoding="async"><span class="player-list-avatar-fallback">'+initial+'</span>':initial;
+  const online=!!p.is_online;
+  return '<tr><td><div class="player-identity"><div class="player-list-avatar" aria-hidden="true">'+avatarMarkup+'</div><div class="player-list-name"><b>'+esc(p.nickname)+' <span class="player-presence-dot '+(online?"online":"offline")+'" title="'+(online?"Онлайн на сайті":"Офлайн")+'" aria-label="'+(online?"Онлайн":"Офлайн")+'"></span></b><div class="sub">'+esc(roles[p.role]||"Гравець")+'</div></div></div></td><td>'+esc(p.game_id)+'</td><td>'+Number(p.matches||0)+'</td><td>'+Number(p.wins||0)+'</td><td>'+Math.max(0,Number(p.matches||0)-Number(p.wins||0))+'</td><td><b class="wallet-player-balance">₵ '+Number(p.wallet_balance||0).toLocaleString("uk-UA")+'</b></td></tr>';
+ }).join(""):'<tr><td colspan="6" class="empty">Гравців не знайдено</td></tr>';
+ const pager=$("playersPagination");
+ if(!pager)return;
+ if(filtered.length<=perPage){pager.innerHTML=filtered.length?'<span class="players-page-summary">Показано '+(start+1)+'–'+filtered.length+' із '+filtered.length+' гравців</span>':"";return;}
+ const pages=[];
+ pages.push('<button class="players-page-btn" type="button" '+(playersCurrentPage===1?'disabled':'')+' onclick="changePlayersPage('+(playersCurrentPage-1)+')" aria-label="Попередня сторінка">‹</button>');
+ for(let page=1;page<=totalPages;page++){
+  if(totalPages>7&&page>2&&page<totalPages-1&&Math.abs(page-playersCurrentPage)>1){if(page===3||page===totalPages-2)pages.push('<span class="players-page-ellipsis">…</span>');continue;}
+  pages.push('<button class="players-page-btn '+(page===playersCurrentPage?'active':'')+'" type="button" '+(page===playersCurrentPage?'aria-current="page"':'')+' onclick="changePlayersPage('+page+')">'+page+'</button>');
+ }
+ pages.push('<button class="players-page-btn" type="button" '+(playersCurrentPage===totalPages?'disabled':'')+' onclick="changePlayersPage('+(playersCurrentPage+1)+')" aria-label="Наступна сторінка">›</button>');
+ pager.innerHTML='<span class="players-page-summary">Показано '+(start+1)+'–'+Math.min(start+perPage,filtered.length)+' із '+filtered.length+' гравців</span><div class="players-page-controls">'+pages.join("")+'</div>';
+}
+function changePlayersPage(page){playersCurrentPage=Number(page)||1;renderPlayers();$("page-players")?.scrollIntoView({behavior:"smooth",block:"start"});}
+function searchPlayers(){playersCurrentPage=1;renderPlayers();}
+
 async function loadTournaments(){try{const d=await api("/tournaments");tournaments=d.tournaments||[];$("tournamentList").innerHTML=tournaments.length?tournaments.map(t=>'<div class="tournament-row"><div><b>'+esc(t.title)+'</b><div class="sub">'+esc(t.description||"Без опису")+' · '+t.match_count+' матчів</div></div><span class="tag '+(String(t.status).toLowerCase()==="active"?"live-status":"")+'">'+esc(t.status)+'</span> <button id="tournamentToggle-'+t.id+'" class="btn secondary small" onclick="openTournament('+t.id+')">Розгорнути</button> '+(isAdmin()?'<button class="btn danger small" onclick="deleteTournament('+t.id+')">Видалити</button>':"")+'</div>').join(""):'<div class="empty">Турнірів поки немає</div>';}catch(e){$("tournamentList").textContent=e.message;}}
 async function deleteTournament(id){if(!isAdmin()){toast("Недостатньо прав.");return;}const title=tournaments.find(t=>Number(t.id)===Number(id))?.title||("№"+id);if(!await ugDialog({title:"Видалити турнір?",message:"Турнір «"+title+"» та всі його матчі, результати, повідомлення й виключення буде видалено без можливості відновлення.",confirmText:"Так, видалити",danger:true}))return;try{await api("/tournaments/"+id+"/delete",{method:"DELETE"});$("tournamentDetail").classList.add("hidden");$("tournamentMatches").innerHTML="";toast("Турнір видалено.");await loadTournaments();loadStats();}catch(e){toast(e.message);}}
 async function createTournament(){const title=await ugDialog({title:"Новий турнір",message:"Введи назву турніру.",placeholder:"Наприклад, UG NEOF CUP",confirmText:"Далі",input:true});if(title===null||!title.trim())return;const description=await ugDialog({title:"Опис турніру",message:"Додай короткий опис або залиш поле порожнім.",placeholder:"Опис (необов’язково)",confirmText:"Створити",input:true});if(description===null)return;try{await post("/tournaments",{title:title.trim(),description:description.trim()});toast("Створено турнір із шістьма матчами.");loadTournaments();loadStats();}catch(e){toast(e.message);}}
@@ -178,28 +206,32 @@ async function sendMatchMessage(){try{await post("/matches/"+selectedMatch+"/mes
 async function loadResources(){try{const d=await api("/resources");$("resourceList").innerHTML=(d.resources||[]).map(r=>'<div class="resource-row"><div><b>'+esc(r.name)+'</b><div class="sub">'+esc(r.category)+'</div></div>'+(isAdmin()?'<button class="btn danger small" onclick="deleteResource('+r.id+')">Видалити</button>':"")+'</div>').join("")||'<div class="empty">Ресурсів поки немає</div>';}catch(e){$("resourceList").textContent=e.message;}}
 async function addResource(){try{await post("/resources",{category:$("resourceCategory").value,name:$("resourceName").value,image_url:$("resourceImage").value});$("resourceName").value="";$("resourceImage").value="";loadResources();toast("Ресурс додано.");}catch(e){toast(e.message);}}
 async function deleteResource(id){if(!await ugDialog({title:"Видалити ресурс?",message:"Цей ресурс буде видалено з арени.",confirmText:"Так, видалити",danger:true}))return;try{await api("/resources/"+id,{method:"DELETE"});loadResources();}catch(e){toast(e.message);}}
-async function creditWallet(all=false){
+async function creditWallet(all=false,operation="credit"){
  const gameId=$("walletTargetGameId").value.trim();
  const amount=$("walletCreditAmount").value;
  const reason=$("walletCreditReason").value.trim();
+ const isDebit=operation==="debit";
  if(!amount||(!all&&!gameId)){toast(all?"Вкажи кількість монет для масового нарахування.":"Вкажи ігровий ID та кількість монет.");return;}
- if(all&&!await ugDialog({title:"Нарахувати всім гравцям?",message:"Буде зараховано "+Number(amount).toLocaleString("uk-UA")+" UG COINS кожному зареєстрованому акаунту. Операція торкнеться всіх гравців, включно з адміністраторами, і її не можна буде скасувати автоматично.",confirmText:"Так, нарахувати всім",danger:true}))return;
+ if(isDebit&&all){toast("Масове списання недоступне.");return;}
+ if(isDebit&&!await ugDialog({title:"Підтвердити списання UG COINS?",message:"З гаманця гравця з ID "+gameId+" буде списано "+Number(amount).toLocaleString("uk-UA")+" UG COINS. Якщо балансу недостатньо, операція не виконається.",confirmText:"Так, списати",danger:true}))return;
+ if(all&&!await ugDialog({title:"Нарахувати всім гравцям?",message:"Буде зараховано "+Number(amount).toLocaleString("uk-UA")+" UG COINS кожному акаунту з роллю «Гравець». Операція не має автоматичного скасування.",confirmText:"Так, нарахувати всім",danger:true}))return;
  const buttons=document.querySelectorAll("#ownerWalletAdmin button");
  buttons.forEach(button=>button.disabled=true);
  try{
-  const result=await post("/admin/wallet",all?{all:true,amount:Number(amount),reason}:{game_id:gameId,amount:Number(amount),reason});
-  if(result.all)toast("Нараховано "+Number(result.amount).toLocaleString("uk-UA")+" UG COINS для "+result.players_count+" зареєстрованих акаунтів.");
-  else toast("Гравцю "+result.player.nickname+" нараховано "+Number(result.amount).toLocaleString("uk-UA")+" UG COINS.");
-  $("walletTargetGameId").value="";
-  $("walletCreditAmount").value="";
-  $("walletCreditReason").value="";
-  if(all){await loadPlayers();if(currentUser)loadWallet();}
-  else if(currentUser&&String(currentUser.id)===String(result.player.id))loadWallet();
+  const result=await post("/admin/wallet",all?{all:true,amount:Number(amount),reason}:{game_id:gameId,amount:Number(amount),reason,operation});
+  if(result.all)toast("Нараховано "+Number(result.amount).toLocaleString("uk-UA")+" UG COINS для "+result.players_count+" гравців.");
+  else toast((isDebit?"З гравця "+result.player.nickname+" списано ":"Гравцю "+result.player.nickname+" нараховано ")+Number(result.amount).toLocaleString("uk-UA")+" UG COINS. Баланс: "+Number(result.balance).toLocaleString("uk-UA")+".");
+  $("walletTargetGameId").value="";$("walletCreditAmount").value="";$("walletCreditReason").value="";
+  await loadPlayers();
+  if(currentUser&&String(currentUser.id)===String(result.player?.id))loadWallet();
+  else if(all&&currentUser)loadWallet();
  }catch(e){toast(e.message);}
  finally{buttons.forEach(button=>button.disabled=false);}
 }
 async function creditWalletAll(){return creditWallet(true);}
+async function debitWallet(){return creditWallet(false,"debit");}
+
 async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";}
 async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_id:$("roleUserId").value.trim(),role:$("roleValue").value})});toast("Роль оновлено.");$("roleUserId").value="";loadPlayers();}catch(e){toast(e.message);}}
-window.showRegister=showRegister;window.showLogin=showLogin;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.toast=toast;
+window.showRegister=showRegister;window.showLogin=showLogin;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 loadProfile();
