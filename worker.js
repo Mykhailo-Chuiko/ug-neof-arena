@@ -190,13 +190,14 @@ async function handleApi(request, env) {
   }
   if (method === "GET" && path === "/api/players") {
     if (!isAdmin(user)) return json({ error: "Список гравців доступний лише власнику та заступнику" }, 403);
+    await ensureWalletTables(db);
     await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS user_presence (user_id INTEGER PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at, up.avatar_data,
+    const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at, up.avatar_data, COALESCE(wb.balance, 0) AS wallet_balance,
       CASE WHEN julianday('now') - julianday(pr.last_seen) <= (90.0 / 86400.0) THEN 1 ELSE 0 END AS is_online,
       (SELECT COUNT(*) FROM matches m WHERE (m.guest_id = u.id OR m.opponent_id = u.id) AND m.status = 'completed') AS matches,
       (SELECT COUNT(*) FROM matches m WHERE m.status = 'completed' AND ((m.guest_id = u.id AND m.guest_score > m.opponent_score) OR (m.opponent_id = u.id AND m.opponent_score > m.guest_score))) AS wins
-      FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id LEFT JOIN user_presence pr ON pr.user_id = u.id ORDER BY u.created_at DESC LIMIT 500`).all();
+      FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id LEFT JOIN user_presence pr ON pr.user_id = u.id LEFT JOIN wallet_balances wb ON wb.user_id = u.id ORDER BY u.created_at DESC LIMIT 500`).all();
     return json({ players: result.results || [] });
   }
   if (method === "GET" && path === "/api/tournaments") {
@@ -331,14 +332,24 @@ async function handleApi(request, env) {
     return json({ success: true });
   }
   if (path === "/api/admin/wallet" && method === "POST") {
-    if (user.role !== "owner") return json({ error: "Нараховувати UG COINS може лише власник" }, 403);
+    if (!isAdmin(user)) return json({ error: "Нараховувати UG COINS може лише власник або заступник" }, 403);
     await ensureWalletTables(db);
     const body = await readBody(request);
     const gameId = safeText(body.game_id, 30);
     const amount = Number(body.amount);
-    const reason = safeText(body.reason, 120) || "Нарахування власником";
-    if (!gameId) return json({ error: "Вкажи ігровий ID гравця" }, 400);
+    const reason = safeText(body.reason, 120) || (body.all ? "Масове нарахування адміністрацією" : "Нарахування адміністрацією");
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return json({ error: "Кількість монет має бути цілим числом від 1 до 1 000 000 000" }, 400);
+    if (body.all === true) {
+      const total = await db.prepare("SELECT COUNT(*) AS total FROM users").first();
+      if (!total?.total) return json({ error: "У системі ще немає зареєстрованих акаунтів" }, 404);
+      await db.batch([
+        db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) SELECT id, 0 FROM users"),
+        db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id IN (SELECT id FROM users)").bind(amount),
+        db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT u.id, ?, wb.balance, 'credit', ? FROM users u JOIN wallet_balances wb ON wb.user_id=u.id").bind(amount, reason)
+      ]);
+      return json({ success: true, all: true, players_count: total.total, amount });
+    }
+    if (!gameId) return json({ error: "Вкажи ігровий ID гравця або скористайся масовим нарахуванням" }, 400);
     const targets = await db.prepare("SELECT id, nickname, game_id FROM users WHERE game_id=? LIMIT 2").bind(gameId).all();
     if (!targets.results?.length || targets.results.length > 1) return json({ error: "Гравця з таким ігровим ID не знайдено або ID неунікальний" }, 404);
     const target = targets.results[0];
