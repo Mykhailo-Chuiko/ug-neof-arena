@@ -1,136 +1,77 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080e1b">
-  <meta name="description" content="UG Neof Arena — кіберспортивна платформа турнірів Ukraine GTA.">
-  <title>UG Neof Arena — Tournament Platform</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<meta name="description" content="UG Neof Arena — турнірна платформа Ukraine GTA.">
+<title>UG NEOF ARENA — Турнірна платформа</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
 </head>
 <body>
-  <header class="header">
-    <a class="brand" href="#">
-      <span class="brand-mark">UG</span>
-      <span class="brand-name">NEOF <b>ARENA</b><small>TOURNAMENT PLATFORM</small></span>
-    </a>
-    <nav class="nav">
-      <a class="active" href="#home">Головна</a>
-      <a href="#tournaments">Турніри</a>
-      <a href="#live">Трансляція</a>
-      <a href="#players">Гравці</a>
-    </nav>
-    <div class="header-actions">
-      <button class="login-btn" id="openLogin">Увійти</button>
-      <button class="register-btn" id="openRegister">Реєстрація <span>↗</span></button>
-    </div>
-    <button class="mobile-menu" id="mobileMenu" aria-label="Відкрити меню">☰</button>
-  </header>
-
-  <main>
-    <section class="hero" id="home">
-      <div class="hero-content">
-        <div class="eyebrow"><span class="pulse"></span> UKRAINE GTA • OFFICIAL TOURNAMENTS</div>
-        <h1>YOUR GAME.<br><span>YOUR LEGACY.</span></h1>
-        <p class="hero-description">
-          Платформа змагань, де вирішують навички, стратегія та командний дух.
-          Доведи, що саме ти гідний перемоги.
-        </p>
-        <div class="hero-actions">
-          <a href="#tournaments" class="primary-btn">Переглянути турніри <span>→</span></a>
-          <a href="#players" class="secondary-btn">Список гравців</a>
-        </div>
-        <div class="hero-stats">
-          <div><strong id="playerCount">—</strong><span>ГРАВЦІ</span></div>
-          <div><strong id="tournamentCount">—</strong><span>ТУРНІРИ</span></div>
-          <div><strong>BO3</strong><span>ФОРМАТ МАТЧІВ</span></div>
-        </div>
-      </div>
-      <div class="hero-art">
-        <div class="art-glow"></div>
-        <div class="art-ring ring-one"></div>
-        <div class="art-ring ring-two"></div>
-        <div class="art-card">
-          <div class="art-top"><span>UG / NEOF</span><span>EST. 2026</span></div>
-          <div class="art-emblem">UG</div>
-          <div class="art-bottom"><span>ARENA</span><span>COMPETE. WIN. REPEAT.</span></div>
-        </div>
-        <div class="floating-tag tag-top">● LIVE COMPETITION</div>
-        <div class="floating-tag tag-bottom">NEXT LEVEL GAMING</div>
-      </div>
-    </section>
-
-    <section class="section" id="tournaments">
-      <div class="section-heading">
-        <div><span class="section-label">COMPETE</span><h2>Турніри</h2></div>
-        <span class="section-note">ЗМАГАЙСЯ. ПЕРЕМАГАЙ.</span>
-      </div>
-      <div class="empty-state">
-        <div class="empty-icon">🏆</div>
-        <h3>Тут будуть твої наступні перемоги</h3>
-        <p>Наразі активних турнірів немає. Слідкуй за оновленнями.</p>
-      </div>
-    </section>
-
-    <section class="section live-section" id="live">
-      <div class="section-heading">
-        <div><span class="section-label">WATCH</span><h2>Пряма трансляція</h2></div>
-        <span class="live-indicator"><span class="pulse"></span> LIVE</span>
-      </div>
-      <div class="live-placeholder">
-        <div class="play-icon">▶</div>
-        <h3>Трансляції UG Neof Arena</h3>
-        <p>Тут з'являтиметься пряма трансляція турнірних матчів.</p>
-      </div>
-    </section>
-
-    <section class="section" id="players">
-      <div class="section-heading">
-        <div><span class="section-label">COMMUNITY</span><h2>Гравці</h2></div>
-        <span class="section-note">НАША СПІЛЬНОТА</span>
-      </div>
-      <div class="empty-state compact">
-        <div class="empty-icon">♟</div>
-        <h3>Будь серед найкращих</h3>
-        <p>Після реєстрації твій профіль з'явиться у спільноті.</p>
-        <button class="primary-btn" id="openRegister2">Створити акаунт →</button>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <a class="brand footer-brand" href="#"><span class="brand-mark">UG</span><span class="brand-name">NEOF <b>ARENA</b></span></a>
-    <p>© 2026 UG Neof Arena. Усі права захищені.</p>
-    <span>MADE FOR COMPETITORS.</span>
-  </footer>
-
-  <div class="modal" id="authModal" aria-hidden="true">
-    <div class="modal-box">
-      <button class="modal-close" id="closeModal" aria-label="Закрити">×</button>
-      <div class="modal-logo">UG <span>NEOF ARENA</span></div>
-      <div class="modal-tabs">
-        <button class="tab active" id="loginTab">Вхід</button>
-        <button class="tab" id="registerTab">Реєстрація</button>
-      </div>
-      <form id="authForm">
-        <div class="register-fields" id="registerFields" hidden>
-          <label>Ігровий нікнейм<input name="nickname" placeholder="Наприклад, Михайло Солідний" maxlength="40"></label>
-          <label>Ігровий ID<input name="game_id" placeholder="Твій ID у грі"></label>
-          <label>Telegram<input name="telegram" placeholder="@username або посилання"></label>
-        </div>
-        <label>Електронна пошта<input name="email" type="email" placeholder="example@gmail.com" required></label>
-        <label>Пароль<input name="password" type="password" placeholder="Мінімум 10 символів" minlength="10" maxlength="128" required></label>
-        <button class="primary-btn submit-btn" type="submit" id="submitAuth">Увійти →</button>
-        <p class="form-message" id="formMessage"></p>
-      </form>
-      <p class="modal-foot">UG NEOF ARENA <span>•</span> COMPETE WITH HONOR</p>
-    </div>
+<div id="authScreen" class="auth-wrap">
+ <div class="auth">
+  <div class="brand"><div class="logo">UG</div><div><b>UG NEOF ARENA</b><small>COMPETITIVE PLATFORM</small></div></div>
+  <div id="loginForm">
+   <h1>Вхід до арени</h1><p>Увійдіть, щоб перейти до турнірної платформи.</p>
+   <form id="loginFormElement">
+    <div class="field"><label for="loginEmail">Електронна пошта</label><input id="loginEmail" class="input" type="email" autocomplete="email" placeholder="name@email.com" required></div>
+    <div class="field"><label for="loginPassword">Пароль</label><input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Ваш пароль" required></div>
+    <button class="btn primary" type="submit" style="width:100%;margin-top:8px">Увійти</button>
+   </form>
+   <p>Ще не маєте акаунта? <button class="text-button auth-switch" type="button" onclick="showRegister()">Зареєструватися</button></p>
   </div>
+  <div id="registerForm" class="hidden">
+   <h1>Створити акаунт</h1><p>Заповніть дані вашого ігрового профілю.</p>
+   <form id="registerFormElement">
+    <div class="field"><label for="regNick">Ігровий нікнейм Ukraine GTA</label><input id="regNick" class="input" maxlength="40" placeholder="Наприклад, Михайло Солідний" required></div>
+    <div class="field"><label for="regGameId">Ігровий ID</label><input id="regGameId" class="input" maxlength="30" placeholder="Ваш ID" required></div>
+    <div class="field"><label for="regEmail">Електронна пошта</label><input id="regEmail" class="input" type="email" autocomplete="email" placeholder="name@email.com" required></div>
+    <div class="field"><label for="regTelegram">Telegram</label><input id="regTelegram" class="input" maxlength="100" placeholder="@username або посилання"></div>
+    <div class="field"><label for="regPassword">Пароль</label><input id="regPassword" class="input" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Мінімум 10 символів" required></div>
+    <button class="btn primary" type="submit" style="width:100%;margin-top:8px">Зареєструватися</button>
+   </form>
+   <p>Вже маєте акаунт? <button class="text-button auth-switch" type="button" onclick="showLogin()">Увійти</button></p>
+  </div>
+  <p class="form-message" id="authMessage" role="status"></p>
+  <div class="notice">Захищена авторизація через сервер UG Neof Arena. Дані профілю зберігаються у базі платформи.</div>
+ </div>
+</div>
 
-  <script src="app.js"></script>
-</body>
-</html>
+<div id="app" class="shell hidden">
+<aside class="sidebar">
+ <div class="brand"><div class="logo">UG</div><div><b>UG NEOF ARENA</b><small>COMPETITIVE PLATFORM</small></div></div>
+ <div class="nav-label">ГОЛОВНЕ</div>
+ <nav class="nav">
+  <button class="active" data-page="home" onclick="go('home',this)"><span class="ico">⌂</span><span class="navtext">Головна</span></button>
+  <button data-page="tournaments" onclick="go('tournaments',this)"><span class="ico">♜</span><span class="navtext">Турніри</span></button>
+  <button data-page="live" onclick="go('live',this)"><span class="ico">◉</span><span class="navtext">Пряма трансляція</span></button>
+  <button data-page="players" onclick="go('players',this)"><span class="ico">♙</span><span class="navtext">Гравці</span></button>
+  <button data-page="profile" onclick="go('profile',this)"><span class="ico">◈</span><span class="navtext">Мій профіль</span></button>
+ </nav>
+ <div id="adminNav" class="hidden"><div class="nav-label">АДМІНІСТРУВАННЯ</div><nav class="nav">
+  <button data-page="control" onclick="go('control',this)"><span class="ico">⚙</span><span class="navtext">Панель керування</span></button>
+  <button data-page="resources" onclick="go('resources',this)"><span class="ico">◇</span><span class="navtext">Керування ресурсами</span></button>
+ </nav></div>
+ <div class="side-bottom">STATUS: <strong>SERVER CONNECTED</strong><br>UG NEOF ARENA · 2026</div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><div class="eyebrow">UKRAINE GTA · ESPORTS</div><h1 class="page-title" id="pageTitle">Головна</h1></div><div class="top-right"><span class="status-pill">● СЕРВЕР ОНЛАЙН</span><span class="role-pill" id="roleLabel">Гравець</span><div class="avatar" id="avatar">U</div><button class="btn secondary small" onclick="logout()">Вийти</button></div></header>
+ <section id="page-home" class="page active">
+  <div class="hero"><div class="eyebrow">THE NEXT LEVEL STARTS HERE</div><h2>Твоя арена.<br><span style="color:var(--cyan)">Твоя перемога.</span></h2><p>Змагайся, знаходь суперників та доводь свою майстерність на UG Neof Arena.</p><div class="hero-actions"><button class="btn primary" onclick="goByName('tournaments')">Переглянути турніри</button><button class="btn secondary" onclick="goByName('live')">Дивитися трансляцію ↗</button></div></div>
+  <div class="stats"><div class="stat"><span>Гравців у системі</span><strong id="statPlayers">0</strong><em>Зареєстровані учасники</em></div><div class="stat"><span>Турнірів створено</span><strong id="statTournaments">0</strong><em>Усі змагання</em></div><div class="stat"><span>Матчів зіграно</span><strong id="statMatches">0</strong><em>Завершені матчі</em></div><div class="stat"><span>Активних матчів</span><strong id="statActive">0</strong><em>У процесі</em></div></div>
+  <div class="grid2"><div class="card"><div class="section-head" style="margin-top:0"><h3>Останні матчі</h3><button class="btn secondary small" onclick="goByName('tournaments')">Усі турніри</button></div><div class="empty">Матчі з’являться після запуску турнірного модуля.</div></div><div class="card"><div class="section-head" style="margin-top:0"><h3>Арена сьогодні</h3><span class="tag green">СИСТЕМА АКТИВНА</span></div><p class="muted">Усі матчі плануються у форматі Best of 3. Для перемоги необхідно виграти два раунди.</p><div class="match-row"><div><b>Формат</b><div class="sub">До двох перемог</div></div><span class="tag">BO3</span></div><div class="match-row"><div><b>Підбір суперника</b><div class="sub">Випадкова рулетка</div></div><span class="tag">RANDOM</span></div><div class="match-row"><div><b>Ігрові ресурси</b><div class="sub">Мапа · Зброя · Скін · Броня</div></div><span class="tag gold">RNG</span></div></div></div>
+ </section>
+ <section id="page-tournaments" class="page"><div class="section-head" style="margin-top:0"><h3>Турнірна сітка</h3><button id="createTournamentBtn" class="btn primary hidden" onclick="toast('Модуль створення турнірів ще підключається до сервера.')">＋ Створити турнір</button></div><div class="card empty">Турнірний модуль буде доступний після підключення серверного API.</div></section>
+ <section id="page-live" class="page"><div class="grid2"><div><div class="section-head" style="margin-top:0"><h3>Пряма трансляція</h3><span class="tag">LIVE AREA</span></div><div class="live-placeholder"><div><div class="play">▶</div><h3>Twitch трансляція</h3><p class="muted">Тут відображатиметься трансляція турнірних матчів після налаштування Twitch.</p></div></div></div><div><div class="section-head" style="margin-top:0"><h3>Поточний матч</h3></div><div class="card empty">Зараз немає активних матчів</div></div></div><div class="section-head"><h3>Останні результати</h3></div><div class="card empty">Результати з’являться після запуску турнірів.</div></section>
+ <section id="page-players" class="page"><div class="section-head" style="margin-top:0"><h3>Учасники арени</h3><span class="tag" id="playerCount">— ГРАВЦІВ</span></div><div class="toolbar"><input id="playerSearch" class="input" style="max-width:340px" placeholder="Пошук за нікнеймом або ID..." oninput="renderPlayers()"></div><div class="card" style="overflow:auto"><table class="table"><thead><tr><th>Гравець</th><th>Ігровий ID</th><th>Матчі</th><th>Перемоги</th><th>Поразки</th></tr></thead><tbody id="playersTable"><tr><td colspan="5" class="empty">Список гравців завантажується в наступному оновленні.</td></tr></tbody></table></div></section>
+ <section id="page-profile" class="page"><div class="grid2"><div class="card"><div class="eyebrow">PLAYER CARD</div><h2 id="profileNick" style="font-size:28px;margin:8px 0">Гравець</h2><p class="muted" id="profileEmail"></p><div class="match-row"><span>Ігровий ID</span><b id="profileId">—</b></div><div class="match-row"><span>Telegram</span><b id="profileTelegram">—</b></div><div class="match-row"><span>Роль</span><b id="profileRole">Гравець</b></div></div><div class="card"><h3>Статистика</h3><p class="muted">Статистика матчів буде доступна після запуску турнірного модуля.</p></div></div></section>
+ <section id="page-control" class="page"><div class="section-head" style="margin-top:0"><h3>Панель керування</h3><span class="tag gold">ADMIN ACCESS</span></div><div class="card empty">Адміністративні функції будуть підключені до серверних перевірок ролей.</div></section>
+ <section id="page-resources" class="page"><div class="section-head" style="margin-top:0"><h3>Керування ресурсами</h3><span class="tag gold">ADMIN ACCESS</span></div><div class="card empty">Керування ресурсами буде доступне після підключення серверного API.</div></section>
+</main></div>
+<div id="toast" class="toast" role="status"></div>
+</body></html>
