@@ -340,12 +340,12 @@ async function handleApi(request, env) {
     const reason = safeText(body.reason, 120) || (body.all ? "Масове нарахування адміністрацією" : "Нарахування адміністрацією");
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return json({ error: "Кількість монет має бути цілим числом від 1 до 1 000 000 000" }, 400);
     if (body.all === true) {
-      const total = await db.prepare("SELECT COUNT(*) AS total FROM users").first();
+      const total = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE role='player'").first();
       if (!total?.total) return json({ error: "У системі ще немає зареєстрованих акаунтів" }, 404);
       await db.batch([
-        db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) SELECT id, 0 FROM users"),
-        db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id IN (SELECT id FROM users)").bind(amount),
-        db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT u.id, ?, wb.balance, 'credit', ? FROM users u JOIN wallet_balances wb ON wb.user_id=u.id").bind(amount, reason)
+        db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) SELECT id, 0 FROM users WHERE role='player'"),
+        db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id IN (SELECT id FROM users WHERE role='player')").bind(amount),
+        db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT u.id, ?, wb.balance, 'credit', ? FROM users u JOIN wallet_balances wb ON wb.user_id=u.id WHERE u.role='player'").bind(amount, reason)
       ]);
       return json({ success: true, all: true, players_count: total.total, amount });
     }
