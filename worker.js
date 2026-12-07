@@ -168,7 +168,7 @@ async function handleApi(request, env) {
     await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS user_presence (user_id INTEGER PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at, up.avatar_data,
-      CASE WHEN julianday('now') - julianday(pr.last_seen) <= (90.0 / 86400.0) THEN 1 ELSE 0 END AS is_online
+      CASE WHEN julianday('now') - julianday(pr.last_seen) <= (90.0 / 86400.0) THEN 1 ELSE 0 END AS is_online,
       (SELECT COUNT(*) FROM matches m WHERE (m.guest_id = u.id OR m.opponent_id = u.id) AND m.status = 'completed') AS matches,
       (SELECT COUNT(*) FROM matches m WHERE m.status = 'completed' AND ((m.guest_id = u.id AND m.guest_score > m.opponent_score) OR (m.opponent_id = u.id AND m.opponent_score > m.guest_score))) AS wins
       FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id LEFT JOIN user_presence pr ON pr.user_id = u.id ORDER BY u.created_at DESC LIMIT 500`).all();
