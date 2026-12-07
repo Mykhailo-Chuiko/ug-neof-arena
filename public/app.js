@@ -11,7 +11,7 @@ function showRegister(){$("loginForm").classList.add("hidden");$("registerForm")
 function showLogin(){$("registerForm").classList.add("hidden");$("loginForm").classList.remove("hidden");$("authMessage").textContent="";}
 function showAuth(){currentUser=null;$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLogin();}
 function renderAvatar(data){const letter=(currentUser?.nickname||"U")[0].toUpperCase();["avatar","profileAvatar"].forEach(id=>{const el=$(id);if(!el)return;el.textContent="";el.style.backgroundImage=data?"url("+JSON.stringify(data)+")":"";el.classList.toggle("has-image",!!data);if(!data)el.textContent=letter;});}
-function showApp(u){currentUser=u;$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();goByName("home");if(u.avatar_data===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);}}).catch(()=>{});}
+function showApp(u){currentUser=u;$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();goByName("home");if(u.avatar_data===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);}}).catch(()=>{});}
 async function loadStats(){try{const d=await api("/stats");$("statPlayers").textContent=d.players||0;$("statTournaments").textContent=d.tournaments||0;$("statMatches").textContent=d.matches||0;$("statActive").textContent=d.active||0;$("playerCount").textContent=(d.players||0)+" ГРАВЦІВ";}catch(e){console.error(e);}}
 async function logout(){try{await api("/logout",{method:"POST"});showAuth();}catch(e){toast(e.message);}}
 async function loadProfile(){try{const d=await api("/me");showApp(d.user);}catch{showAuth();}}
@@ -37,6 +37,21 @@ async function saveAvatar(){
  const b=$("saveAvatarBtn");b.disabled=true;
  try{await api("/me/avatar",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatar_data:pendingAvatarData})});currentUser.avatar_data=pendingAvatarData;renderAvatar(pendingAvatarData);$("avatarMessage").textContent="Аватарку успішно збережено.";pendingAvatarData=null;$("avatarFile").value="";toast("Аватарку оновлено.");}
  catch(e){$("avatarMessage").textContent=e.message;toast(e.message);}
+ finally{b.disabled=false;}
+}
+async function saveContact(){
+ const email=$("editEmail").value.trim().toLowerCase();
+ const telegram=$("editTelegram").value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $("contactMessage").textContent="Вкажи коректну електронну пошту.";return; }
+ if(telegram.length>100){$("contactMessage").textContent="Telegram має містити не більше 100 символів.";return;}
+ const b=$("saveContactBtn");b.disabled=true;$("contactMessage").textContent="Збереження…";
+ try{
+  const d=await api("/me/contact",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,telegram})});
+  currentUser.email=d.user.email;currentUser.telegram=d.user.telegram;
+  $("profileEmail").textContent=d.user.email;$("editEmail").value=d.user.email;$("editTelegram").value=d.user.telegram||"";
+  $("contactMessage").textContent="Контактні дані успішно оновлено.";
+  toast("Контактні дані збережено.");
+ }catch(e){$("contactMessage").textContent=e.message;toast(e.message);}
  finally{b.disabled=false;}
 }
 async function removeAvatar(){
