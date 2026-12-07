@@ -332,34 +332,44 @@ async function handleApi(request, env) {
     return json({ success: true });
   }
   if (path === "/api/admin/wallet" && method === "POST") {
-    if (!isAdmin(user)) return json({ error: "Нараховувати UG COINS може лише власник або заступник" }, 403);
+    if (!isAdmin(user)) return json({ error: "Керувати UG COINS може лише власник або заступник" }, 403);
     await ensureWalletTables(db);
     const body = await readBody(request);
     const gameId = safeText(body.game_id, 30);
     const amount = Number(body.amount);
-    const reason = safeText(body.reason, 120) || (body.all ? "Масове нарахування адміністрацією" : "Нарахування адміністрацією");
+    const operation = body.operation === "debit" ? "debit" : "credit";
+    const reason = safeText(body.reason, 120) || (body.all ? "Масове нарахування адміністрацією" : operation === "debit" ? "Списання адміністрацією" : "Нарахування адміністрацією");
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return json({ error: "Кількість монет має бути цілим числом від 1 до 1 000 000 000" }, 400);
     if (body.all === true) {
+      if (operation === "debit") return json({ error: "Масове списання вимкнене. Списувати монети можна окремо за ігровим ID." }, 400);
       const total = await db.prepare("SELECT COUNT(*) AS total FROM users WHERE role='player'").first();
-      if (!total?.total) return json({ error: "У системі ще немає зареєстрованих акаунтів" }, 404);
+      if (!total?.total) return json({ error: "У системі ще немає зареєстрованих гравців" }, 404);
       await db.batch([
         db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) SELECT id, 0 FROM users WHERE role='player'"),
         db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id IN (SELECT id FROM users WHERE role='player')").bind(amount),
         db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT u.id, ?, wb.balance, 'credit', ? FROM users u JOIN wallet_balances wb ON wb.user_id=u.id WHERE u.role='player'").bind(amount, reason)
       ]);
-      return json({ success: true, all: true, players_count: total.total, amount });
+      return json({ success: true, all: true, players_count: total.total, amount, operation });
     }
-    if (!gameId) return json({ error: "Вкажи ігровий ID гравця або скористайся масовим нарахуванням" }, 400);
+    if (!gameId) return json({ error: "Вкажи ігровий ID гравця" }, 400);
     const targets = await db.prepare("SELECT id, nickname, game_id FROM users WHERE game_id=? LIMIT 2").bind(gameId).all();
     if (!targets.results?.length || targets.results.length > 1) return json({ error: "Гравця з таким ігровим ID не знайдено або ID неунікальний" }, 404);
     const target = targets.results[0];
-    await db.batch([
-      db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(target.id),
-      db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(amount, target.id),
-      db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT ?, ?, balance, 'credit', ? FROM wallet_balances WHERE user_id=?").bind(target.id, amount, reason, target.id)
-    ]);
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(target.id).run();
+    if (operation === "debit") {
+      const results = await db.batch([
+        db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT ?, -?, balance-?, 'debit', ? FROM wallet_balances WHERE user_id=? AND balance>=?").bind(target.id, amount, amount, reason, target.id, amount),
+        db.prepare("UPDATE wallet_balances SET balance=balance-?, updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=?").bind(amount, target.id, amount)
+      ]);
+      if (!results[0]?.meta?.changes) return json({ error: "Недостатньо UG COINS на балансі гравця. Списання не виконано." }, 409);
+    } else {
+      await db.batch([
+        db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(amount, target.id),
+        db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT ?, ?, balance, 'credit', ? FROM wallet_balances WHERE user_id=?").bind(target.id, amount, reason, target.id)
+      ]);
+    }
     const wallet = await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(target.id).first();
-    return json({ success: true, player: { id: target.id, nickname: target.nickname, game_id: target.game_id }, amount, balance: wallet?.balance ?? 0 });
+    return json({ success: true, player: { id: target.id, nickname: target.nickname, game_id: target.game_id }, amount, operation, balance: wallet?.balance ?? 0 });
   }
   if (path === "/api/admin/players" && method === "PATCH") {
     if (user.role !== "owner") return json({ error: "Змінювати ролі може лише власник" }, 403);
