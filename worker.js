@@ -140,9 +140,9 @@ async function handleApi(request, env) {
       .bind(requestId,target.id,target.email,target.nickname,target.game_id,await sha256(requestKey)).run();
     return json({ success: true, request_id: requestId, request_key: requestKey });
   }
-  if (method === "GET" && path === "/api/password-reset/status") {
+  if (method === "POST" && path === "/api/password-reset/status") {
     await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
-    const requestId = safeText(url.searchParams.get("id"), 100), requestKey = safeText(url.searchParams.get("key"), 100);
+    const body = await readBody(request), requestId = safeText(body.request_id, 100), requestKey = safeText(body.request_key, 100);
     const item = await db.prepare("SELECT status,request_key_hash FROM password_reset_requests WHERE id=? AND expires_at>datetime('now')").bind(requestId).first();
     if (!item || await sha256(requestKey) !== item.request_key_hash) return json({ error: "Запит не знайдено або час його дії минув" }, 404);
     return json({ status: item.status });
