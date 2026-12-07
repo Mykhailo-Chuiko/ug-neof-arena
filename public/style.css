@@ -284,3 +284,170 @@ img{transition:filter .2s ease}
 
 /* Owner-only password reset request queue */
 .reset-request{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid #1c354c}.reset-request:last-child{border-bottom:0}.reset-request>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}.reset-request span{color:#9bb6ca;font-size:12px;overflow-wrap:anywhere}.reset-request small{color:#6f8da5;font-size:10px}.reset-request-actions{display:flex;gap:8px;flex-wrap:wrap}.reset-request-actions .btn{min-width:105px}@media(max-width:600px){.reset-request{align-items:stretch;flex-direction:column}.reset-request-actions{display:grid;grid-template-columns:1fr 1fr}.reset-request-actions .btn{min-width:0}}
+
+
+/* =========================================================
+   MOBILE-FIRST RESPONSIVE PASS — UG NEOF ARENA
+   ========================================================= */
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body{overflow-x:hidden; -webkit-tap-highlight-color:transparent}
+img,video,iframe{max-width:100%}
+button,.btn,.nav button,.text-button{touch-action:manipulation}
+.input,select,textarea{min-width:0;max-width:100%}
+.main,.page,.card,.grid2>*,.wallet-hero>*,.profile-card{min-width:0}
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table{min-width:680px}
+.card:has(>.table){overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tournament-row,.resource-row,.match-admin{min-width:0;flex-wrap:wrap}
+.tournament-row>div,.resource-row>div,.match-admin>div{min-width:0;overflow-wrap:anywhere}
+.section-head{min-width:0;flex-wrap:wrap}
+.section-head h3{min-width:0}
+.form-grid,.form-actions,.wallet-admin-actions,.avatar-editor-actions{min-width:0}
+.modal,.ug-dialog-backdrop{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-card,.battle-modal,.ug-dialog-card{min-width:0;max-width:100%}
+.toast{max-width:calc(100vw - 32px);overflow-wrap:anywhere}
+#page-control .card>.form-grid{margin-top:12px}
+#page-control .card>button{max-width:100%}
+
+@media(max-width:700px){
+ .shell{display:block;min-height:100vh}
+ .sidebar{
+  position:fixed;inset:auto 0 0 0;width:100%;height:auto;max-height:calc(82px + env(safe-area-inset-bottom));
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:row;align-items:center;gap:8px;
+  border-right:0;border-top:1px solid #24445f;
+  background:rgba(5,14,25,.97);backdrop-filter:blur(18px);
+  box-shadow:0 -10px 35px #0006;z-index:100;
+ }
+ .sidebar>.brand,.sidebar>.side-bottom,.sidebar>.nav-label{display:none!important}
+ .sidebar>.nav{display:flex;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;gap:5px;scrollbar-width:none}
+ .sidebar>.nav::-webkit-scrollbar{display:none}
+ .sidebar>div#adminNav{display:flex;flex:0 0 auto;min-width:0}
+ .sidebar>div#adminNav.hidden{display:none!important}
+ #adminNav>.nav-label{display:none!important}
+ #adminNav>.nav{display:flex;overflow-x:auto;scrollbar-width:none}
+ #adminNav>.nav::-webkit-scrollbar{display:none}
+ .sidebar .nav button{
+  position:relative;display:flex;flex:0 0 62px;width:62px;min-width:62px;height:58px;
+  flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  margin:0;padding:5px 3px;border-radius:11px;font-size:9px;line-height:1.1;
+ }
+ .sidebar .nav button .navtext{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+ .sidebar .nav button .ico{width:auto;font-size:17px;line-height:1.1}
+ .sidebar .nav button.active{box-shadow:inset 0 2px var(--blue);background:linear-gradient(180deg,#123958,#0d263d)}
+ .sidebar .nav button.live-nav-item .nav-live-dot{right:10px;top:5px}
+ .main{width:100%;max-width:none;margin:0;padding:16px 14px calc(104px + env(safe-area-inset-bottom))}
+ .topbar{align-items:flex-start;gap:10px;margin-bottom:20px}
+ .topbar>div:first-child{min-width:0}
+ .page-title{font-size:23px;line-height:1.2;overflow-wrap:anywhere}
+ .eyebrow{font-size:9px;letter-spacing:1.4px}
+ .top-right{min-width:0;max-width:62%;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+ .top-right .status-pill.server-online{display:none}
+ .top-right .wallet-topbar-balance{display:inline-flex;font-size:9px;padding:5px 7px}
+ .top-right .role-pill{display:none}
+ .top-right .avatar{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+ .top-right .btn{padding:8px 10px;font-size:11px}
+ .hero{min-height:0;padding:22px 18px;border-radius:16px}
+ .hero:after{right:-100px;opacity:.6}
+ .hero h2{font-size:28px}
+ .hero p{font-size:13px}
+ .hero-actions{display:grid;grid-template-columns:1fr}
+ .hero-actions .btn{width:100%}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 20px}
+ .stat{padding:12px;border-radius:12px}
+ .stat span{font-size:10px}
+ .stat strong{font-size:22px}
+ .stat em{font-size:10px}
+ .grid2{grid-template-columns:minmax(0,1fr);gap:12px}
+ .card{padding:15px;border-radius:13px}
+ .section-head{align-items:flex-start;gap:9px;margin:20px 0 12px}
+ .section-head h3{font-size:16px}
+ .section-head>.btn{max-width:100%;white-space:normal}
+ .toolbar{display:block}
+ .toolbar .input{max-width:none!important;width:100%}
+ .table{min-width:680px}
+ .players-pagination{margin-top:12px}
+ .players-page-controls{gap:5px}
+ .players-page-btn{width:34px;height:36px}
+ .wallet-hero{padding:18px;gap:14px}
+ .wallet-hero h2{font-size:23px}
+ .wallet-balance{padding:13px 15px}
+ .wallet-balance strong{font-size:29px}
+ .wallet-history-card{padding:14px}
+ .wallet-transaction{align-items:flex-start}
+ .wallet-transaction-info{overflow-wrap:anywhere}
+ .wallet-transaction-amount{font-size:13px}
+ .form-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .field.full{grid-column:auto}
+ .form-actions,.avatar-editor-actions{display:grid;grid-template-columns:1fr}
+ .form-actions .btn,.avatar-editor-actions .btn{width:100%}
+ .wallet-admin-actions{display:grid;grid-template-columns:1fr}
+ .wallet-admin-actions .btn{width:100%;min-width:0}
+ .reset-request{align-items:stretch;flex-direction:column}
+ .reset-request-actions{display:grid;grid-template-columns:1fr 1fr}
+ .reset-request-actions .btn{min-width:0}
+ .match-admin{align-items:stretch;flex-direction:column;gap:10px;padding:12px}
+ .match-admin>div:last-child{display:flex;flex-wrap:wrap;gap:7px}
+ .match-admin>div:last-child .btn{flex:1 1 auto}
+ .tournament-row{align-items:flex-start;gap:9px}
+ .tournament-row>div{flex:1 1 100%}
+ .tournament-row>.btn{flex:1 1 auto}
+ .resource-row{align-items:flex-start}
+ .profile-identity{gap:12px}
+ .profile-identity h2{font-size:21px!important;overflow-wrap:anywhere}
+ .avatar-editor,.contact-editor{padding:13px}
+ .contact-editor button{width:100%;margin-top:18px}
+ .live-placeholder{min-height:210px;padding:18px}
+ .modal{padding:10px;align-items:center}
+ .modal-card{padding:16px;max-height:calc(100dvh - 20px);border-radius:13px}
+ .battle-modal{max-height:calc(100dvh - 16px);padding:12px}
+ .battle-topbar{gap:8px}
+ .battle-topbar h2{font-size:16px;letter-spacing:1px}
+ .battle-top-actions .btn{padding:7px 9px;font-size:10px}
+ .battle-arena{grid-template-columns:minmax(0,1fr);gap:11px}
+ .fighter-card{padding:12px}
+ .fighter-identity{gap:10px;margin:12px 0}
+ .fighter-avatar{width:46px;height:46px;border-radius:12px;font-size:20px}
+ .fighter-identity h3{font-size:17px}
+ .loadout-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .loadout-slot{padding:8px 6px;min-height:58px}
+ .loadout-slot span{font-size:8px;letter-spacing:.8px}
+ .loadout-slot b{font-size:10px}
+ .map-showcase{padding:12px}
+ .map-visual{height:205px;min-height:180px}
+ .map-caption h3{font-size:17px}
+ .battle-footer{font-size:8px;flex-wrap:wrap}
+ .ug-dialog-backdrop{padding:12px}
+ .ug-dialog-card{padding:22px 16px}
+ .ug-dialog-card h2{font-size:20px}
+ .ug-dialog-actions{display:grid;grid-template-columns:1fr}
+ .ug-dialog-actions .btn{width:100%;min-width:0}
+ .toast{left:12px;right:12px;bottom:calc(94px + env(safe-area-inset-bottom));text-align:center}
+}
+
+@media(max-width:390px){
+ .main{padding-left:10px;padding-right:10px}
+ .top-right{max-width:58%;gap:5px}
+ .top-right .wallet-topbar-balance{font-size:8px;gap:3px}
+ .page-title{font-size:21px}
+ .sidebar{padding-left:5px;padding-right:5px}
+ .sidebar .nav button{flex-basis:57px;width:57px;min-width:57px}
+ .sidebar .nav button .navtext{font-size:8px}
+ .hero h2{font-size:25px}
+ .stat strong{font-size:20px}
+ .wallet-transaction-icon{width:31px;height:31px;flex-basis:31px}
+ .wallet-transaction-amount{font-size:12px}
+ .loadout-slot b{font-size:9px}
+}
+
+@media(min-width:701px) and (max-width:900px){
+ .main{padding:22px 18px 50px}
+ .topbar{align-items:flex-start}
+ .top-right{flex-wrap:wrap;justify-content:flex-end}
+ .table{min-width:680px}
+}
+
+@media(hover:none){
+ .card:hover,.stat:hover,.btn.primary:hover{transform:none}
+ .wallet-transaction:hover{padding-left:2px;padding-right:2px;background:transparent}
+}
