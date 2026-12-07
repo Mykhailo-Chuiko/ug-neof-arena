@@ -54,3 +54,35 @@ body.battle-open{overflow:hidden}
 @keyframes roulettePulse{0%{opacity:.55;transform:translateY(2px)}100%{opacity:1;transform:translateY(-2px)}}
 @media(max-width:950px){.battle-arena{grid-template-columns:1fr}.map-visual{height:300px}}
 @media(max-width:600px){.battle-modal{padding:14px;border-radius:14px}.battle-topbar{align-items:flex-start}.battle-topbar h2{font-size:19px}.battle-top-actions{flex-direction:column;align-items:flex-end}.battle-setup{padding:18px;margin:20px auto}.battle-setup-form{flex-direction:column}.fighter-card{padding:14px}.loadout-grid{gap:6px}.loadout-slot{padding:9px 7px}.loadout-slot b{font-size:11px}.map-visual{height:230px}.battle-actions{flex-direction:column}}
+
+
+/* UG NEOF ARENA — custom neon scrollbars */
+*{
+ scrollbar-width:thin;
+ scrollbar-color:#287eae #081727;
+}
+*::-webkit-scrollbar{
+ width:10px;
+ height:10px;
+}
+*::-webkit-scrollbar-track{
+ background:linear-gradient(180deg,#081522,#0b1d2e);
+ border:1px solid #17344b;
+ border-radius:20px;
+}
+*::-webkit-scrollbar-thumb{
+ background:linear-gradient(180deg,#65d9ff 0%,#2798d3 48%,#17618f 100%);
+ border:2px solid #0a1928;
+ border-radius:20px;
+ box-shadow:inset 0 0 5px #b9efff55,0 0 8px #39b9ff33;
+}
+*::-webkit-scrollbar-thumb:hover{
+ background:linear-gradient(180deg,#a0eaff 0%,#39b9ff 55%,#2187c0 100%);
+ box-shadow:0 0 12px #39b9ff88;
+}
+*::-webkit-scrollbar-corner{
+ background:#081522;
+}
+html{
+ scroll-behavior:smooth;
+}
