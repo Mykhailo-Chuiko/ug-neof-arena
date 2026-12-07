@@ -146,7 +146,7 @@ async function handleApi(request, env) {
     await db.batch(Array.from({ length: 6 }, (_, i) => db.prepare("INSERT INTO matches (tournament_id, match_number) VALUES (?, ?)").bind(id, i + 1)));
     return json({ success: true, tournament: { id, title, description, status: "upcoming" } }, 201);
   }
-  const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status))?$/);
+  const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status|delete))?$/);
   if (tournamentMatch) {
     const tournamentId = Number(tournamentMatch[1]), action = tournamentMatch[2] || "";
     const tournament = await db.prepare("SELECT * FROM tournaments WHERE id = ?").bind(tournamentId).first();
@@ -158,6 +158,16 @@ async function handleApi(request, env) {
       return json({ tournament, matches: matches.results || [] });
     }
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    if (action === "delete" && method === "DELETE") {
+      await db.batch([
+        db.prepare("DELETE FROM match_messages WHERE match_id IN (SELECT id FROM matches WHERE tournament_id=?)").bind(tournamentId),
+        db.prepare("DELETE FROM rounds WHERE match_id IN (SELECT id FROM matches WHERE tournament_id=?)").bind(tournamentId),
+        db.prepare("DELETE FROM matches WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM exclusions WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM tournaments WHERE id=?").bind(tournamentId)
+      ]);
+      return json({ success: true });
+    }
     if (action === "status" && method === "POST") {
       const body = await readBody(request), status = safeText(body.status, 20);
       if (!["upcoming", "active", "completed", "cancelled"].includes(status)) return json({ error: "Некоректний статус" }, 400);
