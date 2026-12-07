@@ -330,6 +330,26 @@ async function handleApi(request, env) {
     await db.prepare("DELETE FROM resources WHERE id=?").bind(Number(resourceRoute[1])).run();
     return json({ success: true });
   }
+  if (path === "/api/admin/wallet" && method === "POST") {
+    if (user.role !== "owner") return json({ error: "Нараховувати UG COINS може лише власник" }, 403);
+    await ensureWalletTables(db);
+    const body = await readBody(request);
+    const gameId = safeText(body.game_id, 30);
+    const amount = Number(body.amount);
+    const reason = safeText(body.reason, 120) || "Нарахування власником";
+    if (!gameId) return json({ error: "Вкажи ігровий ID гравця" }, 400);
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) return json({ error: "Кількість монет має бути цілим числом від 1 до 1 000 000 000" }, 400);
+    const targets = await db.prepare("SELECT id, nickname, game_id FROM users WHERE game_id=? LIMIT 2").bind(gameId).all();
+    if (!targets.results?.length || targets.results.length > 1) return json({ error: "Гравця з таким ігровим ID не знайдено або ID неунікальний" }, 404);
+    const target = targets.results[0];
+    await db.batch([
+      db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(target.id),
+      db.prepare("UPDATE wallet_balances SET balance=balance+?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(amount, target.id),
+      db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) SELECT ?, ?, balance, 'credit', ? FROM wallet_balances WHERE user_id=?").bind(target.id, amount, reason, target.id)
+    ]);
+    const wallet = await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(target.id).first();
+    return json({ success: true, player: { id: target.id, nickname: target.nickname, game_id: target.game_id }, amount, balance: wallet?.balance ?? 0 });
+  }
   if (path === "/api/admin/players" && method === "PATCH") {
     if (user.role !== "owner") return json({ error: "Змінювати ролі може лише власник" }, 403);
     const body = await readBody(request), gameId = safeText(body.game_id, 30), role = safeText(body.role, 20);
