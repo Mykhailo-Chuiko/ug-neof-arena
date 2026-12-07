@@ -136,5 +136,5 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .contact-editor h3{margin:0 0 6px}
 .contact-editor label{display:block;margin:14px 0 6px;color:#a9c4d8;font-size:13px;font-weight:700}
 .contact-editor .input{width:100%;margin:0 0 4px}
-.contact-editor button{margin-top:14px}
+.contact-editor button{margin-top:26px}
 .contact-editor button:disabled{opacity:.55;cursor:wait}
