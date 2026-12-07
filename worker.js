@@ -64,7 +64,7 @@ async function getCurrentUser(request, db) {
 }
 async function readBody(request) {
   const raw = await request.text();
-  if (raw.length > 20000) throw new Error("Занадто великий запит");
+  if (raw.length > 200000) throw new Error("Занадто великий запит");
   try { return JSON.parse(raw); } catch { throw new Error("Некоректний JSON"); }
 }
 function isAdmin(user) { return !!user && ADMIN_ROLES.includes(user.role); }
@@ -112,8 +112,12 @@ async function handleApi(request, env) {
     return json({ success: true, user }, 200, { "Set-Cookie": cookieHeader(token) });
   }
   if (method === "GET" && path === "/api/me") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     const user = await requireUser(request, db);
-    return user ? json({ authenticated: true, user }) : json({ authenticated: false }, 401);
+    if (!user) return json({ authenticated: false }, 401);
+    const profile = await db.prepare("SELECT avatar_data FROM user_profiles WHERE user_id=?").bind(user.id).first();
+    user.avatar_data = profile?.avatar_data || null;
+    return json({ authenticated: true, user });
   }
   if (method === "POST" && path === "/api/logout") {
     const token = getCookie(request, COOKIE_NAME);
@@ -123,6 +127,19 @@ async function handleApi(request, env) {
 
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+  if (path === "/api/me/avatar" && (method === "PUT" || method === "DELETE")) {
+    await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+    if (method === "DELETE") {
+      await db.prepare("DELETE FROM user_profiles WHERE user_id=?").bind(user.id).run();
+      return json({ success: true });
+    }
+    const body = await readBody(request), avatarData = String(body.avatar_data || "");
+    if (avatarData.length > 160000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(avatarData)) {
+      return json({ error: "Некоректне зображення або завеликий файл. Вибери інше фото." }, 400);
+    }
+    await db.prepare("INSERT INTO user_profiles (user_id,avatar_data,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET avatar_data=excluded.avatar_data,updated_at=CURRENT_TIMESTAMP").bind(user.id,avatarData).run();
+    return json({ success: true });
+  }
 
   if (method === "GET" && path === "/api/players") {
     if (!isAdmin(user)) return json({ error: "Список гравців доступний лише власнику та заступнику" }, 403);
