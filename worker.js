@@ -73,6 +73,22 @@ async function requireUser(request, db) {
   const user = await getCurrentUser(request, db);
   return user || null;
 }
+async function ensureWalletTables(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
+    user_id INTEGER PRIMARY KEY,
+    balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0),
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    amount INTEGER NOT NULL,
+    balance_after INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+}
 async function handleApi(request, env) {
   if (!env.DB) return json({ error: "База даних DB не підключена" }, 500);
   const db = env.DB, url = new URL(request.url), path = url.pathname, method = request.method;
@@ -127,6 +143,15 @@ async function handleApi(request, env) {
 
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+  if (method === "GET" && path === "/api/wallet") {
+    await ensureWalletTables(db);
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(user.id).run();
+    const [wallet, history] = await Promise.all([
+      db.prepare("SELECT balance, updated_at FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT id, amount, balance_after, type, reason, created_at FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 30").bind(user.id).all()
+    ]);
+    return json({ balance: wallet?.balance ?? 0, updated_at: wallet?.updated_at ?? null, transactions: history.results || [] });
+  }
   if (method === "PATCH" && path === "/api/me/contact") {
     const body = await readBody(request);
     const email = safeText(body.email, 254).toLowerCase();
