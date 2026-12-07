@@ -150,3 +150,9 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .stream-live-indicator{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;color:#ffd5da;background:linear-gradient(110deg,#45121d,#2d1019);border:1px solid #a92f45;box-shadow:0 0 16px #ff304522,inset 0 0 10px #ff304511;font-weight:900;letter-spacing:1.2px}
 .stream-live-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff334f;box-shadow:0 0 6px #ff334f,0 0 13px #ff334f;animation:streamLivePulse 1.15s ease-in-out infinite}
 @keyframes streamLivePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #ff334f,0 0 13px #ff334f}50%{opacity:.42;transform:scale(.72);box-shadow:0 0 2px #ff334f,0 0 6px #ff334f}}
+
+
+/* Red pulsing LIVE dot in the sidebar navigation */
+.nav button.live-nav-item .nav-live-dot{width:8px;height:8px;flex:0 0 8px;margin-left:auto;border-radius:50%;background:#ff334f;box-shadow:0 0 6px #ff334f,0 0 13px #ff334f;animation:sidebarLivePulse 1.15s ease-in-out infinite}
+@keyframes sidebarLivePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #ff334f,0 0 13px #ff334f}50%{opacity:.42;transform:scale(.72);box-shadow:0 0 2px #ff334f,0 0 6px #ff334f}}
+@media(max-width:900px){.nav button.live-nav-item{position:relative}.nav button.live-nav-item .nav-live-dot{position:absolute;right:7px;top:8px;margin:0;width:7px;height:7px;flex-basis:7px}}
