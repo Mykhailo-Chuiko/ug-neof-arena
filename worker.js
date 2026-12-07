@@ -127,6 +127,38 @@ async function handleApi(request, env) {
     delete user.password_hash;
     return json({ success: true, user }, 200, { "Set-Cookie": cookieHeader(token) });
   }
+
+  if (method === "POST" && path === "/api/password-reset/request") {
+    const body = await readBody(request), email = safeText(body.email, 254).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Вкажіть коректну електронну пошту" }, 400);
+    await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
+    const target = await db.prepare("SELECT id,nickname,game_id,email FROM users WHERE email=? LIMIT 1").bind(email).first();
+    if (!target) return json({ success: true, request_id: null, request_key: null });
+    const requestId = randomToken(), requestKey = randomToken();
+    await db.prepare("DELETE FROM password_reset_requests WHERE user_id=? AND status IN ('pending','rejected','completed')").bind(target.id).run();
+    await db.prepare("INSERT INTO password_reset_requests (id,user_id,email,nickname,game_id,request_key_hash,status,expires_at) VALUES (?,?,?,?,?,?,'pending',datetime('now','+30 minutes'))")
+      .bind(requestId,target.id,target.email,target.nickname,target.game_id,await sha256(requestKey)).run();
+    return json({ success: true, request_id: requestId, request_key: requestKey });
+  }
+  if (method === "GET" && path === "/api/password-reset/status") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
+    const requestId = safeText(url.searchParams.get("id"), 100), requestKey = safeText(url.searchParams.get("key"), 100);
+    const item = await db.prepare("SELECT status,request_key_hash FROM password_reset_requests WHERE id=? AND expires_at>datetime('now')").bind(requestId).first();
+    if (!item || await sha256(requestKey) !== item.request_key_hash) return json({ error: "Запит не знайдено або час його дії минув" }, 404);
+    return json({ status: item.status });
+  }
+  if (method === "POST" && path === "/api/password-reset/complete") {
+    const body = await readBody(request), requestId = safeText(body.request_id, 100), requestKey = safeText(body.request_key, 100), password = String(body.password || "");
+    if (password.length < 10 || password.length > 128) return json({ error: "Пароль має містити від 10 до 128 символів" }, 400);
+    const item = await db.prepare("SELECT user_id,request_key_hash FROM password_reset_requests WHERE id=? AND status='approved' AND expires_at>datetime('now')").bind(requestId).first();
+    if (!item || await sha256(requestKey) !== item.request_key_hash) return json({ error: "Запит не підтверджено або час його дії минув" }, 403);
+    await db.batch([
+      db.prepare("UPDATE users SET password_hash=? WHERE id=?").bind(await hashPassword(password),item.user_id),
+      db.prepare("DELETE FROM sessions WHERE user_id=?").bind(item.user_id),
+      db.prepare("UPDATE password_reset_requests SET status='completed',request_key_hash='',decided_at=CURRENT_TIMESTAMP WHERE id=?").bind(requestId)
+    ]);
+    return json({ success: true });
+  }
   if (method === "GET" && path === "/api/me") {
     await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     const user = await requireUser(request, db);
@@ -141,8 +173,24 @@ async function handleApi(request, env) {
     return json({ success: true }, 200, { "Set-Cookie": clearCookieHeader() });
   }
 
+
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+  if (path === "/api/admin/password-reset-requests" && method === "GET") {
+    if (user.role !== "owner") return json({ error: "Перегляд запитів доступний лише власнику" }, 403);
+    await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
+    const rows = await db.prepare("SELECT id,email,nickname,game_id,status,created_at,expires_at FROM password_reset_requests WHERE status='pending' AND expires_at>datetime('now') ORDER BY created_at ASC").all();
+    return json({ requests: rows.results || [] });
+  }
+  if (path === "/api/admin/password-reset-requests" && method === "POST") {
+    if (user.role !== "owner") return json({ error: "Підтверджувати запити може лише власник" }, 403);
+    const body = await readBody(request), requestId = safeText(body.id, 100), decision = safeText(body.decision, 20);
+    if (!["approve","reject"].includes(decision)) return json({ error: "Некоректне рішення" }, 400);
+    const result = await db.prepare("UPDATE password_reset_requests SET status=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND expires_at>datetime('now')").bind(decision === "approve" ? "approved" : "rejected",requestId).run();
+    if (!result.meta.changes) return json({ error: "Запит уже оброблено або його термін дії минув" }, 409);
+    return json({ success: true });
+  }
+
   if (method === "GET" && path === "/api/wallet") {
     await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(user.id).run();
