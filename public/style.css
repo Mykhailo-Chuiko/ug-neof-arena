@@ -215,3 +215,27 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .wallet-transaction-amount{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wallet-transaction-amount.positive{color:#63e7b7}.wallet-transaction-amount.negative{color:#ff8995}
 @media(max-width:600px){.wallet-hero{align-items:stretch;flex-direction:column;padding:22px}.wallet-balance{text-align:left;min-width:0}.wallet-history-card{padding:16px}.wallet-transaction{gap:9px}.wallet-transaction-amount{font-size:14px}}
+
+
+/* Smooth UI transitions across the platform */
+:root{scroll-behavior:smooth}
+.page.active{animation:pageEnter .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes pageEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.card,.stat,.hero,.wallet-hero,.wallet-history-card,.tournament-row,.player-row,.resource-row{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background-color .22s ease}
+.card:hover,.stat:hover{border-color:#2a5878}
+button,.btn,.nav button,.text-button{transition:color .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease,filter .2s ease,transform .2s ease}
+button:active,.btn:active{transform:translateY(1px) scale(.985)}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#39b9ff;box-shadow:0 0 0 3px #39b9ff20}
+.modal{animation:overlayEnter .2s ease both;backdrop-filter:blur(3px)}
+.modal-card{animation:modalEnter .26s cubic-bezier(.2,.8,.25,1) both}
+@keyframes overlayEnter{from{opacity:0}to{opacity:1}}
+@keyframes modalEnter{from{opacity:0;transform:translateY(13px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.toast.show{animation:toastEnter .22s ease both}
+@keyframes toastEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.wallet-transaction{transition:background-color .18s ease,padding .18s ease}
+.wallet-transaction:hover{background:#10283d;padding-left:8px;padding-right:8px;border-radius:9px}
+img{transition:filter .2s ease}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
