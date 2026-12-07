@@ -14,6 +14,23 @@ function renderAvatar(data){const letter=(currentUser?.nickname||"U")[0].toUpper
 function startPresenceHeartbeat(){const ping=()=>{api("/presence",{method:"POST"}).catch(()=>{});if($("page-players")?.classList.contains("active")&&isAdmin())loadPlayers();};ping();if(!presenceTimer)presenceTimer=setInterval(ping,30000);}
 function showApp(u){currentUser=u;startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();goByName("home");if(u.avatar_data===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);}}).catch(()=>{});}
 async function loadStats(){try{const d=await api("/stats");$("statPlayers").textContent=d.players||0;$("statTournaments").textContent=d.tournaments||0;$("statMatches").textContent=d.matches||0;$("statActive").textContent=d.active||0;$("playerCount").textContent=(d.players||0)+" ГРАВЦІВ";}catch(e){console.error(e);}}
+async function loadWallet(){
+ const balance=$("walletBalance"),history=$("walletHistory");
+ if(balance)balance.textContent="…";
+ if(history)history.innerHTML='<div class="empty">Завантаження історії…</div>';
+ try{
+  const d=await api("/wallet");
+  if(balance)balance.textContent=Number(d.balance||0).toLocaleString("uk-UA");
+  const rows=d.transactions||[];
+  if(!history)return;
+  history.innerHTML=rows.length?rows.map(t=>{
+   const positive=Number(t.amount)>0;
+   const amount=(positive?"+":"")+Number(t.amount).toLocaleString("uk-UA");
+   const date=t.created_at?new Date(t.created_at.replace(" ","T")+"Z").toLocaleString("uk-UA"):"";
+   return '<div class="wallet-transaction"><div class="wallet-transaction-icon '+(positive?"positive":"negative")+'">'+(positive?"＋":"−")+'</div><div class="wallet-transaction-info"><b>'+esc(t.reason)+'</b><span>'+esc(date)+'</span></div><div class="wallet-transaction-amount '+(positive?"positive":"negative")+'">'+esc(amount)+'</div></div>';
+  }).join(""):'<div class="empty">Операцій поки немає. Історія з’явиться після першого нарахування або списання монет.</div>';
+ }catch(e){if(history)history.innerHTML='<div class="empty">'+esc(e.message)+'</div>';if(balance)balance.textContent="—";}
+}
 async function logout(){const confirmed=await ugDialog({title:"Вийти з акаунта?",message:"Ти впевнений, що хочеш завершити поточний сеанс і вийти зі свого акаунта?",confirmText:"Так, вийти",cancelText:"Залишитися",danger:true});if(!confirmed)return;try{await api("/logout",{method:"POST"});showAuth();}catch(e){toast(e.message);}}
 async function loadProfile(){try{const d=await api("/me");showApp(d.user);}catch{showAuth();}}
 
@@ -64,7 +81,7 @@ async function removeAvatar(){
 
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});showApp(d.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
-function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();}
+function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();}
 function goByName(p){go(p);}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function loadPlayers(){try{const d=await api("/players");players=d.players||[];renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>';}}
