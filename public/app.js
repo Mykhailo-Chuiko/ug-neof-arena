@@ -10,10 +10,42 @@ const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json
 function showRegister(){$("loginForm").classList.add("hidden");$("registerForm").classList.remove("hidden");$("authMessage").textContent="";}
 function showLogin(){$("registerForm").classList.add("hidden");$("loginForm").classList.remove("hidden");$("authMessage").textContent="";}
 function showAuth(){currentUser=null;$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLogin();}
-function showApp(u){currentUser=u;$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";$("avatar").textContent=(u.nickname||"U")[0].toUpperCase();$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();goByName("home");}
+function renderAvatar(data){const letter=(currentUser?.nickname||"U")[0].toUpperCase();["avatar","profileAvatar"].forEach(id=>{const el=$(id);if(!el)return;el.textContent="";el.style.backgroundImage=data?"url("+JSON.stringify(data)+")":"";el.classList.toggle("has-image",!!data);if(!data)el.textContent=letter;});}
+function showApp(u){currentUser=u;$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();goByName("home");if(u.avatar_data===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);}}).catch(()=>{});}
 async function loadStats(){try{const d=await api("/stats");$("statPlayers").textContent=d.players||0;$("statTournaments").textContent=d.tournaments||0;$("statMatches").textContent=d.matches||0;$("statActive").textContent=d.active||0;$("playerCount").textContent=(d.players||0)+" ГРАВЦІВ";}catch(e){console.error(e);}}
 async function logout(){try{await api("/logout",{method:"POST"});showAuth();}catch(e){toast(e.message);}}
 async function loadProfile(){try{const d=await api("/me");showApp(d.user);}catch{showAuth();}}
+
+let pendingAvatarData=null;
+$("avatarFile").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];pendingAvatarData=null;
+ if(!file){$("avatarMessage").textContent="Файл не вибрано.";return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){e.target.value="";$("avatarMessage").textContent="Підтримуються лише JPG, PNG та WebP.";return;}
+ if(file.size>8*1024*1024){e.target.value="";$("avatarMessage").textContent="Вибери зображення до 8 МБ.";return;}
+ try{
+  const bitmap=await createImageBitmap(file),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+  const side=256,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  let quality=.82,data=canvas.toDataURL("image/jpeg",quality);
+  while(data.length>160000&&quality>.45){quality-=.08;data=canvas.toDataURL("image/jpeg",quality);}
+  if(data.length>160000)throw Error("Зображення не вдалося достатньо стиснути.");
+  pendingAvatarData=data;renderAvatar(data);$("avatarMessage").textContent="Попередній перегляд готовий. Натисни «Зберегти аватарку».";
+ }catch(err){$("avatarMessage").textContent=err.message||"Не вдалося обробити зображення.";}
+});
+async function saveAvatar(){
+ if(!pendingAvatarData){toast("Спочатку вибери зображення.");return;}
+ const b=$("saveAvatarBtn");b.disabled=true;
+ try{await api("/me/avatar",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatar_data:pendingAvatarData})});currentUser.avatar_data=pendingAvatarData;renderAvatar(pendingAvatarData);$("avatarMessage").textContent="Аватарку успішно збережено.";pendingAvatarData=null;$("avatarFile").value="";toast("Аватарку оновлено.");}
+ catch(e){$("avatarMessage").textContent=e.message;toast(e.message);}
+ finally{b.disabled=false;}
+}
+async function removeAvatar(){
+ const b=$("removeAvatarBtn");b.disabled=true;
+ try{await api("/me/avatar",{method:"DELETE"});currentUser.avatar_data=null;pendingAvatarData=null;$("avatarFile").value="";renderAvatar(null);$("avatarMessage").textContent="Використовується стандартна аватарка.";toast("Аватарку прибрано.");}
+ catch(e){toast(e.message);}
+ finally{b.disabled=false;}
+}
+
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});showApp(d.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();}
