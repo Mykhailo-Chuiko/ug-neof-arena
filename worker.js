@@ -265,12 +265,14 @@ async function handleApi(request, env) {
   }
   if (path === "/api/admin/players" && method === "PATCH") {
     if (user.role !== "owner") return json({ error: "Змінювати ролі може лише власник" }, 403);
-    const body = await readBody(request), targetId = Number(body.user_id), role = safeText(body.role, 20);
-    if (!Number.isInteger(targetId) || !["player","deputy"].includes(role)) return json({ error: "Некоректні дані ролі" }, 400);
-    if (targetId === user.id) return json({ error: "Не можна змінити власну роль цим методом" }, 400);
-    const target = await db.prepare("SELECT id,role FROM users WHERE id=?").bind(targetId).first();
-    if (!target || target.role === "owner") return json({ error: "Користувача не знайдено або це інший власник" }, 404);
-    await db.prepare("UPDATE users SET role=? WHERE id=?").bind(role,targetId).run();
+    const body = await readBody(request), gameId = safeText(body.game_id, 30), role = safeText(body.role, 20);
+    if (!gameId || !["player","deputy"].includes(role)) return json({ error: "Вкажи коректний ігровий ID та роль" }, 400);
+    const targets = await db.prepare("SELECT id,role FROM users WHERE game_id=? LIMIT 2").bind(gameId).all();
+    if (!targets.results?.length || targets.results.length > 1) return json({ error: "Користувача з таким ігровим ID не знайдено або ID неунікальний" }, 404);
+    const target = targets.results[0];
+    if (target.id === user.id) return json({ error: "Не можна змінити власну роль" }, 400);
+    if (target.role === "owner") return json({ error: "Не можна змінювати роль власника" }, 403);
+    await db.prepare("UPDATE users SET role=? WHERE id=?").bind(role,target.id).run();
     return json({ success: true });
   }
   return json({ error: "Сторінку або API-метод не знайдено" }, 404);
