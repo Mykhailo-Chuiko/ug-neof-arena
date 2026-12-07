@@ -12,7 +12,7 @@ function showLogin(){$("registerForm").classList.add("hidden");$("loginForm").cl
 function showAuth(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}currentUser=null;$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLogin();}
 function renderAvatar(data){const letter=(currentUser?.nickname||"U")[0].toUpperCase();["avatar","profileAvatar"].forEach(id=>{const el=$(id);if(!el)return;el.textContent="";el.style.backgroundImage=data?"url("+JSON.stringify(data)+")":"";el.classList.toggle("has-image",!!data);if(!data)el.textContent=letter;});}
 function startPresenceHeartbeat(){const ping=()=>{api("/presence",{method:"POST"}).catch(()=>{});if($("page-players")?.classList.contains("active")&&isAdmin())loadPlayers();};ping();if(!presenceTimer)presenceTimer=setInterval(ping,30000);}
-function showApp(u){currentUser=u;startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();loadWallet();goByName("home");if(u.avatar_data===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);}}).catch(()=>{});}
+function showApp(u){currentUser=u;startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";loadStats();loadWallet();goByName("home");if(u.avatar_data===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);}}).catch(()=>{});}
 async function loadStats(){try{const d=await api("/stats");$("statPlayers").textContent=d.players||0;$("statTournaments").textContent=d.tournaments||0;$("statMatches").textContent=d.matches||0;$("statActive").textContent=d.active||0;$("playerCount").textContent=(d.players||0)+" ГРАВЦІВ";}catch(e){console.error(e);}}
 async function loadWallet(){
  const balance=$("walletBalance"),history=$("walletHistory");
@@ -103,6 +103,53 @@ function updatePasswordStrength(inputId,meterId){
 ["loginPassword","regPassword"].forEach((id)=>{
  const input=$(id);if(input)input.addEventListener("input",()=>updatePasswordStrength(id,id==="loginPassword"?"loginPasswordStrength":"regPasswordStrength"));
 });
+
+let passwordResetRequestId=null,passwordResetRequestKey=null,passwordResetPoller=null,passwordResetAdminPoller=null;
+function stopPasswordResetPolling(){if(passwordResetPoller){clearInterval(passwordResetPoller);passwordResetPoller=null;}}
+async function requestPasswordReset(){
+ const email=$("resetEmail").value.trim().toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$("resetMessage").textContent="Вкажи коректну електронну пошту.";return;}
+ $("resetSubmitBtn").disabled=true;$("resetMessage").textContent="Надсилання запиту…";
+ try{
+  const d=await post("/password-reset/request",{email});
+  if(!d.request_id){$("resetMessage").textContent="Якщо акаунт із цією поштою існує, запит буде передано власнику. Перевір адресу.";return;}
+  passwordResetRequestId=d.request_id;passwordResetRequestKey=d.request_key;
+  $("resetWaiting").classList.remove("hidden");$("resetNewPasswordBox").classList.add("hidden");
+  $("resetMessage").textContent="Запит надіслано власнику. Очікуємо підтвердження…";
+  stopPasswordResetPolling();passwordResetPoller=setInterval(checkPasswordResetStatus,5000);await checkPasswordResetStatus();
+ }catch(e){$("resetMessage").textContent=e.message;}
+ finally{$("resetSubmitBtn").disabled=false;}
+}
+async function checkPasswordResetStatus(){
+ if(!passwordResetRequestId||!passwordResetRequestKey)return;
+ try{
+  const d=await api("/password-reset/status?id="+encodeURIComponent(passwordResetRequestId)+"&key="+encodeURIComponent(passwordResetRequestKey));
+  if(d.status==="approved"){stopPasswordResetPolling();$("resetWaiting").classList.add("hidden");$("resetNewPasswordBox").classList.remove("hidden");$("resetMessage").textContent="Власник підтвердив запит. Створи новий пароль.";}
+  else if(d.status==="rejected"||d.status==="completed"){stopPasswordResetPolling();$("resetWaiting").classList.add("hidden");$("resetMessage").textContent=d.status==="rejected"?"Власник відхилив запит на зміну пароля.":"Пароль уже змінено.";}
+ }catch(e){stopPasswordResetPolling();$("resetWaiting").classList.add("hidden");$("resetMessage").textContent=e.message;}
+}
+async function completePasswordReset(){
+ const password=$("resetNewPassword").value;
+ if(password.length<10){$("resetMessage").textContent="Новий пароль має містити щонайменше 10 символів.";return;}
+ const button=$("resetNewPasswordBox").querySelector("button");button.disabled=true;
+ try{await post("/password-reset/complete",{request_id:passwordResetRequestId,request_key:passwordResetRequestKey,password});stopPasswordResetPolling();passwordResetRequestId=null;passwordResetRequestKey=null;$("resetNewPassword").value="";$("resetNewPasswordBox").classList.add("hidden");$("resetMessage").textContent="Пароль успішно змінено. Тепер можеш увійти з новим паролем.";}
+ catch(e){$("resetMessage").textContent=e.message;}
+ finally{button.disabled=false;}
+}
+async function loadPasswordResetRequests(){
+ if(currentUser?.role!=="owner")return;
+ const box=$("passwordResetRequests");if(!box)return;
+ try{
+  const d=await api("/admin/password-reset-requests");
+  box.innerHTML=(d.requests||[]).length?d.requests.map(r=>'<article class="reset-request"><div><b>'+esc(r.nickname)+'</b><span>GAME ID · '+esc(r.game_id)+'</span><span>'+esc(r.email)+'</span><small>Запит: '+esc(r.created_at)+'</small></div><div class="reset-request-actions"><button class="btn primary small" data-reset-id="'+esc(r.id)+'" data-reset-decision="approve">Підтвердити</button><button class="btn danger small" data-reset-id="'+esc(r.id)+'" data-reset-decision="reject">Відхилити</button></div></article>').join(""):'<div class="empty">Нових запитів на зміну пароля немає.</div>';
+  box.querySelectorAll("[data-reset-id]").forEach(btn=>btn.addEventListener("click",()=>decidePasswordReset(btn.dataset.resetId,btn.dataset.resetDecision)));
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+async function decidePasswordReset(id,decision){
+ if(!await ugDialog({title:"Обробити запит?",message:"Ти справді хочеш "+(decision==="approve"?"підтвердити":"відхилити")+" запит на зміну пароля?",confirmText:decision==="approve"?"Підтвердити":"Відхилити",danger:decision==="reject"}))return;
+ try{await post("/admin/password-reset-requests",{id,decision});toast(decision==="approve"?"Запит підтверджено. Гравець може задати новий пароль.":"Запит відхилено.");await loadPasswordResetRequests();}
+ catch(e){toast(e.message);await loadPasswordResetRequests();}
+}
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});showApp(d.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();}
@@ -255,7 +302,7 @@ async function creditWallet(all=false,operation="credit"){
 async function creditWalletAll(){return creditWallet(true);}
 async function debitWallet(){return creditWallet(false,"debit");}
 
-async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";}
+async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";if(currentUser?.role==="owner"){await loadPasswordResetRequests();if(!passwordResetAdminPoller)passwordResetAdminPoller=setInterval(()=>{if(currentUser?.role==="owner"&&$("page-control")?.classList.contains("active"))loadPasswordResetRequests();},15000);}}
 async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_id:$("roleUserId").value.trim(),role:$("roleValue").value})});toast("Роль оновлено.");$("roleUserId").value="";loadPlayers();}catch(e){toast(e.message);}}
-window.showRegister=showRegister;window.showLogin=showLogin;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
+window.showRegister=showRegister;window.showLogin=showLogin;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 loadProfile();
