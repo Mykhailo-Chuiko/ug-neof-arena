@@ -1,210 +1,163 @@
-
 const API = "/api";
-
-const modal = document.getElementById("authModal");
-const authForm = document.getElementById("authForm");
-const registerFields = document.getElementById("registerFields");
-const formMessage = document.getElementById("formMessage");
-const submitAuth = document.getElementById("submitAuth");
-
-let authMode = "login";
 let currentUser = null;
+let currentPage = "home";
 
-function openModal(mode = "login") {
-  modal.classList.add("open");
-  modal.setAttribute("aria-hidden", "false");
-  setMode(mode);
+const $ = id => document.getElementById(id);
+const roleNames = { owner: "Власник", deputy: "Заступник", player: "Гравець" };
+
+function toast(message) {
+  const node = $("toast");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => node.classList.remove("show"), 2800);
 }
-
-function closeModal() {
-  modal.classList.remove("open");
-  modal.setAttribute("aria-hidden", "true");
-  formMessage.textContent = "";
-  authForm.reset();
+function showRegister() {
+  $("loginForm").classList.add("hidden");
+  $("registerForm").classList.remove("hidden");
+  $("authMessage").textContent = "";
 }
-
-function setMode(mode) {
-  authMode = mode;
-  const isRegister = mode === "register";
-
-  document.getElementById("loginTab").classList.toggle("active", !isRegister);
-  document.getElementById("registerTab").classList.toggle("active", isRegister);
-
-  registerFields.hidden = !isRegister;
-  registerFields.querySelectorAll("input").forEach(input => {
-    input.required = isRegister;
+function showLogin() {
+  $("registerForm").classList.add("hidden");
+  $("loginForm").classList.remove("hidden");
+  $("authMessage").textContent = "";
+}
+function showApp(user) {
+  currentUser = user;
+  $("authScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("roleLabel").textContent = roleNames[user.role] || "Гравець";
+  $("avatar").textContent = (user.nickname || "U").slice(0, 1).toUpperCase();
+  const admin = ["owner", "deputy"].includes(user.role);
+  $("adminNav").classList.toggle("hidden", !admin);
+  $("createTournamentBtn").classList.toggle("hidden", !admin);
+  $("profileNick").textContent = user.nickname || "Гравець";
+  $("profileEmail").textContent = user.email || "";
+  $("profileId").textContent = user.game_id || "—";
+  $("profileTelegram").textContent = user.telegram || "—";
+  $("profileRole").textContent = roleNames[user.role] || "Гравець";
+  loadStatistics();
+  goByName("home");
+}
+function showAuth() {
+  currentUser = null;
+  $("app").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  showLogin();
+}
+async function apiRequest(path, options = {}) {
+  const response = await fetch(API + path, {
+    credentials: "same-origin",
+    ...options,
+    headers: { ...(options.headers || {}) }
   });
-
-  submitAuth.textContent = isRegister ? "Створити акаунт →" : "Увійти →";
-  formMessage.textContent = "";
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Помилка запиту до сервера");
+  return data;
 }
-
-document.getElementById("openLogin").addEventListener("click", () => openModal("login"));
-document.getElementById("openRegister").addEventListener("click", () => openModal("register"));
-document.getElementById("openRegister2").addEventListener("click", () => openModal("register"));
-document.getElementById("closeModal").addEventListener("click", closeModal);
-
-document.getElementById("loginTab").addEventListener("click", () => setMode("login"));
-document.getElementById("registerTab").addEventListener("click", () => setMode("register"));
-
-modal.addEventListener("click", event => {
-  if (event.target === modal) closeModal();
-});
-
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape") closeModal();
-});
-
-// Мобільне меню
-document.getElementById("mobileMenu").addEventListener("click", () => {
-  document.querySelector(".nav").classList.toggle("mobile-open");
-});
-
-document.querySelectorAll(".nav a").forEach(link => {
-  link.addEventListener("click", () => {
-    document.querySelector(".nav").classList.remove("mobile-open");
-  });
-});
-
-// Відображення користувача
-function updateHeader() {
-  const actions = document.querySelector(".header-actions");
-  actions.innerHTML = "";
-
-  if (currentUser) {
-    const profile = document.createElement("span");
-    profile.textContent = currentUser.nickname;
-    profile.style.cssText = "color:#80caff;font-size:12px;font-weight:700;margin-right:8px";
-
-    const logout = document.createElement("button");
-    logout.className = "login-btn";
-    logout.textContent = "Вийти";
-    logout.addEventListener("click", logoutUser);
-
-    actions.append(profile, logout);
-  } else {
-    const login = document.createElement("button");
-    login.className = "login-btn";
-    login.textContent = "Увійти";
-    login.addEventListener("click", () => openModal("login"));
-
-    const register = document.createElement("button");
-    register.className = "register-btn";
-    register.innerHTML = "Реєстрація <span>↗</span>";
-    register.addEventListener("click", () => openModal("register"));
-
-    actions.append(login, register);
-  }
-}
-
-async function loadProfile() {
-  try {
-    const response = await fetch(`${API}/me`, {
-      credentials: "same-origin"
-    });
-
-    if (!response.ok) {
-      currentUser = null;
-      updateHeader();
-      return;
-    }
-
-    const data = await response.json();
-    currentUser = data.user;
-    updateHeader();
-  } catch (error) {
-    console.error("Помилка завантаження профілю:", error);
-  }
-}
-
-// Реєстрація та вхід
-authForm.addEventListener("submit", async event => {
+$("loginFormElement").addEventListener("submit", async event => {
   event.preventDefault();
-
-  formMessage.textContent = "";
-  submitAuth.disabled = true;
-  submitAuth.textContent = "Зачекай...";
-
-  const form = new FormData(authForm);
-
-  const payload = {
-    email: form.get("email"),
-    password: form.get("password")
-  };
-
-  let endpoint = "/login";
-
-  if (authMode === "register") {
-    endpoint = "/register";
-    payload.nickname = form.get("nickname");
-    payload.game_id = form.get("game_id");
-    payload.telegram = form.get("telegram");
-  }
-
+  const button = event.submitter;
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  $("authMessage").textContent = "";
+  if (button) button.disabled = true;
   try {
-    const response = await fetch(`${API}${endpoint}`, {
+    const data = await apiRequest("/login", {
       method: "POST",
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    showApp(data.user);
+    toast("Вхід виконано успішно.");
+  } catch (error) {
+    $("authMessage").textContent = error.message;
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+$("registerFormElement").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  const payload = {
+    nickname: $("regNick").value.trim(),
+    game_id: $("regGameId").value.trim(),
+    email: $("regEmail").value.trim(),
+    telegram: $("regTelegram").value.trim(),
+    password: $("regPassword").value
+  };
+  $("authMessage").textContent = "";
+  if (button) button.disabled = true;
+  try {
+    const data = await apiRequest("/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Не вдалося виконати запит");
-    }
-
-    currentUser = data.user;
-    updateHeader();
-    closeModal();
-
-    alert(authMode === "register"
-      ? "Вітаємо в UG Neof Arena! Акаунт створено."
-      : "Ви успішно увійшли!");
-
+    $("registerFormElement").reset();
+    showApp(data.user);
+    toast("Акаунт успішно створено.");
   } catch (error) {
-    formMessage.textContent = error.message;
+    $("authMessage").textContent = error.message;
   } finally {
-    submitAuth.disabled = false;
-    submitAuth.textContent = authMode === "register"
-      ? "Створити акаунт →"
-      : "Увійти →";
+    if (button) button.disabled = false;
   }
 });
-
-// Вихід
-async function logoutUser() {
+async function logout() {
   try {
-    const response = await fetch(`${API}/logout`, {
-      method: "POST",
-      credentials: "same-origin"
-    });
-
-    if (!response.ok) throw new Error("Не вдалося вийти");
-    currentUser = null;
-    updateHeader();
-    alert("Ви вийшли з акаунта.");
+    await apiRequest("/logout", { method: "POST" });
+    showAuth();
+    toast("Ви вийшли з акаунта.");
   } catch (error) {
-    alert(error.message);
+    toast(error.message);
   }
 }
-
-// Початкове завантаження
+async function loadProfile() {
+  try {
+    const data = await apiRequest("/me");
+    if (data.user) showApp(data.user);
+  } catch {
+    showAuth();
+  }
+}
 async function loadStatistics() {
   try {
-    const response = await fetch(`${API}/stats`);
-    if (!response.ok) return;
-
-    const data = await response.json();
-    document.getElementById("playerCount").textContent = data.players;
-    document.getElementById("tournamentCount").textContent = data.tournaments;
+    const data = await apiRequest("/stats");
+    $("statPlayers").textContent = data.players ?? 0;
+    $("statTournaments").textContent = data.tournaments ?? 0;
+    $("playerCount").textContent = (data.players ?? 0) + " ГРАВЦІВ";
   } catch (error) {
     console.error("Не вдалося завантажити статистику:", error);
   }
 }
+function go(page, button) {
+  const target = $("page-" + page);
+  if (!target) return;
+  if (["control", "resources"].includes(page) && !["owner", "deputy"].includes(currentUser?.role)) {
+    toast("Недостатньо прав доступу.");
+    return;
+  }
+  document.querySelectorAll(".page").forEach(node => node.classList.remove("active"));
+  target.classList.add("active");
+  document.querySelectorAll(".nav button").forEach(node => node.classList.toggle("active", node.dataset.page === page));
+  currentPage = page;
+  const names = { home: "Головна", tournaments: "Турніри", live: "Пряма трансляція", players: "Гравці", profile: "Мій профіль", control: "Панель керування", resources: "Керування ресурсами" };
+  $("pageTitle").textContent = names[page] || "UG Neof Arena";
+}
+function goByName(page) {
+  const button = document.querySelector('[data-page="' + page + '"]');
+  go(page, button);
+}
+function renderPlayers() {
+  toast("Список гравців буде підключено до API в наступному етапі.");
+}
+window.showRegister = showRegister;
+window.showLogin = showLogin;
+window.logout = logout;
+window.go = go;
+window.goByName = goByName;
+window.renderPlayers = renderPlayers;
+window.toast = toast;
 
 loadProfile();
-loadStatistics();
