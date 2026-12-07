@@ -1,12 +1,11 @@
 const COOKIE_NAME = "ugna_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
+const ADMIN_ROLES = ["owner", "deputy"];
+const RESOURCE_CATEGORIES = ["map", "weapon", "skin", "armor"];
 
 function json(data, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extraHeaders }
-  });
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extraHeaders } });
 }
 function getCookie(request, name) {
   const cookies = request.headers.get("Cookie") || "";
@@ -20,8 +19,7 @@ function base64url(bytes) {
 }
 function fromBase64url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(normalized);
-  return Uint8Array.from(binary, c => c.charCodeAt(0));
+  return Uint8Array.from(atob(normalized), c => c.charCodeAt(0));
 }
 function randomToken() { return base64url(crypto.getRandomValues(new Uint8Array(32))); }
 async function sha256(value) {
@@ -32,31 +30,27 @@ async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, key, 256);
-  return `pbkdf2$${PBKDF2_ITERATIONS}$${base64url(salt)}$${base64url(new Uint8Array(bits))}`;
+  return \`pbkdf2$\${PBKDF2_ITERATIONS}$\${base64url(salt)}$\${base64url(new Uint8Array(bits))}\`;
 }
 async function verifyPassword(password, stored) {
   try {
     const [algorithm, iterations, saltText, hashText] = stored.split("$");
     if (algorithm !== "pbkdf2") return false;
+    const count = Number(iterations);
+    if (!Number.isInteger(count) || count < 1 || count > 100000) return false;
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64url(saltText), iterations: Number(iterations), hash: "SHA-256" }, key, 256);
-    const actual = new Uint8Array(bits);
-    const expected = fromBase64url(hashText);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64url(saltText), iterations: count, hash: "SHA-256" }, key, 256);
+    const actual = new Uint8Array(bits), expected = fromBase64url(hashText);
     if (actual.length !== expected.length) return false;
     let difference = 0;
     for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ expected[i];
     return difference === 0;
   } catch { return false; }
 }
-function cookieHeader(token) {
-  return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`;
-}
-function clearCookieHeader() {
-  return `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
-}
+function cookieHeader(token) { return \`\${COOKIE_NAME}=\${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=\${SESSION_DAYS * 86400}\`; }
+function clearCookieHeader() { return \`\${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0\`; }
 async function createSession(db, userId) {
-  const token = randomToken();
-  const tokenHash = await sha256(token);
+  const token = randomToken(), tokenHash = await sha256(token);
   await db.prepare("INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+7 days'))").bind(userId, tokenHash).run();
   return token;
 }
@@ -64,88 +58,208 @@ async function getCurrentUser(request, db) {
   const token = getCookie(request, COOKIE_NAME);
   if (!token) return null;
   const tokenHash = await sha256(token);
-  return await db.prepare(`
-    SELECT users.id, users.nickname, users.game_id, users.email, users.telegram, users.role, users.created_at
+  return db.prepare(\`SELECT users.id, users.nickname, users.game_id, users.email, users.telegram, users.role, users.created_at
     FROM sessions JOIN users ON users.id = sessions.user_id
-    WHERE sessions.token_hash = ? AND sessions.expires_at > datetime('now') LIMIT 1
-  `).bind(tokenHash).first();
+    WHERE sessions.token_hash = ? AND sessions.expires_at > datetime('now') LIMIT 1\`).bind(tokenHash).first();
 }
 async function readBody(request) {
-  const text = await request.text();
-  if (text.length > 10000) throw new Error("Занадто великий запит");
-  try { return JSON.parse(text); } catch { throw new Error("Некоректний JSON"); }
+  const raw = await request.text();
+  if (raw.length > 20000) throw new Error("Занадто великий запит");
+  try { return JSON.parse(raw); } catch { throw new Error("Некоректний JSON"); }
+}
+function isAdmin(user) { return !!user && ADMIN_ROLES.includes(user.role); }
+function safeText(value, max = 200) { return String(value ?? "").trim().slice(0, max); }
+async function requireUser(request, db) {
+  const user = await getCurrentUser(request, db);
+  return user || null;
 }
 async function handleApi(request, env) {
   if (!env.DB) return json({ error: "База даних DB не підключена" }, 500);
-  const url = new URL(request.url);
-  const path = url.pathname;
-  const method = request.method;
+  const db = env.DB, url = new URL(request.url), path = url.pathname, method = request.method;
 
   if (method === "GET" && path === "/api/health") {
-    await env.DB.prepare("SELECT 1").first();
+    await db.prepare("SELECT 1").first();
     return json({ status: "ok", service: "UG Neof Arena API", database: "connected" });
   }
-
   if (method === "GET" && path === "/api/stats") {
-    const players = await env.DB.prepare("SELECT COUNT(*) AS total FROM users").first();
-    const tournaments = await env.DB.prepare("SELECT COUNT(*) AS total FROM tournaments").first();
-    return json({ players: players?.total ?? 0, tournaments: tournaments?.total ?? 0 });
+    const [players, tournaments, matches, active] = await Promise.all([
+      db.prepare("SELECT COUNT(*) AS total FROM users").first(),
+      db.prepare("SELECT COUNT(*) AS total FROM tournaments").first(),
+      db.prepare("SELECT COUNT(*) AS total FROM matches WHERE status = 'completed'").first(),
+      db.prepare("SELECT COUNT(*) AS total FROM matches WHERE status = 'active'").first()
+    ]);
+    return json({ players: players?.total ?? 0, tournaments: tournaments?.total ?? 0, matches: matches?.total ?? 0, active: active?.total ?? 0 });
   }
-
   if (method === "POST" && path === "/api/register") {
-    const body = await readBody(request);
-    const nickname = String(body.nickname || "").trim();
-    const gameId = String(body.game_id || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const telegram = String(body.telegram || "").trim();
-    const password = String(body.password || "");
-    if (nickname.length < 2 || nickname.length > 40) return json({ error: "Нікнейм має містити від 2 до 40 символів" }, 400);
-    if (!gameId || gameId.length > 30) return json({ error: "Вкажіть коректний ігровий ID" }, 400);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Вкажіть коректну електронну пошту" }, 400);
+    const body = await readBody(request), nickname = safeText(body.nickname, 40), gameId = safeText(body.game_id, 30);
+    const email = safeText(body.email, 254).toLowerCase(), telegram = safeText(body.telegram, 100), password = String(body.password || "");
+    if (nickname.length < 2) return json({ error: "Нікнейм має містити від 2 до 40 символів" }, 400);
+    if (!gameId) return json({ error: "Вкажіть коректний ігровий ID" }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Вкажіть коректну електронну пошту" }, 400);
     if (password.length < 10 || password.length > 128) return json({ error: "Пароль має містити від 10 до 128 символів" }, 400);
-    if (telegram.length > 100) return json({ error: "Занадто довге посилання або ім'я Telegram" }, 400);
-    const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-    if (existing) return json({ error: "Акаунт із такою поштою вже існує" }, 409);
-    const passwordHash = await hashPassword(password);
-    const result = await env.DB.prepare(`
-      INSERT INTO users (nickname, game_id, email, telegram, password_hash, role)
-      VALUES (?, ?, ?, ?, ?, 'player')
-    `).bind(nickname, gameId, email, telegram || null, passwordHash).run();
-    const userId = result.meta.last_row_id;
-    const token = await createSession(env.DB, userId);
-    return json({ success: true, message: "Акаунт успішно створено", user: { id: userId, nickname, game_id: gameId, email, telegram, role: "player" } }, 201, { "Set-Cookie": cookieHeader(token) });
+    if (await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()) return json({ error: "Акаунт із такою поштою вже існує" }, 409);
+    const result = await db.prepare("INSERT INTO users (nickname, game_id, email, telegram, password_hash, role) VALUES (?, ?, ?, ?, ?, 'player')").bind(nickname, gameId, email, telegram || null, await hashPassword(password)).run();
+    const userId = result.meta.last_row_id, token = await createSession(db, userId);
+    return json({ success: true, user: { id: userId, nickname, game_id: gameId, email, telegram, role: "player" } }, 201, { "Set-Cookie": cookieHeader(token) });
   }
-
   if (method === "POST" && path === "/api/login") {
-    const body = await readBody(request);
-    const email = String(body.email || "").trim().toLowerCase();
-    const password = String(body.password || "");
-    if (!email || !password) return json({ error: "Вкажіть пошту та пароль" }, 400);
-    const user = await env.DB.prepare("SELECT id, nickname, game_id, email, telegram, role, password_hash FROM users WHERE email = ? LIMIT 1").bind(email).first();
+    const body = await readBody(request), email = safeText(body.email, 254).toLowerCase(), password = String(body.password || "");
+    const user = await db.prepare("SELECT id, nickname, game_id, email, telegram, role, password_hash FROM users WHERE email = ? LIMIT 1").bind(email).first();
     if (!user || !(await verifyPassword(password, user.password_hash))) return json({ error: "Неправильна пошта або пароль" }, 401);
-    await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
-    const token = await createSession(env.DB, user.id);
-    return json({ success: true, message: "Вхід виконано", user: { id: user.id, nickname: user.nickname, game_id: user.game_id, email: user.email, telegram: user.telegram, role: user.role } }, 200, { "Set-Cookie": cookieHeader(token) });
+    await db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
+    const token = await createSession(db, user.id);
+    delete user.password_hash;
+    return json({ success: true, user }, 200, { "Set-Cookie": cookieHeader(token) });
   }
-
   if (method === "GET" && path === "/api/me") {
-    const user = await getCurrentUser(request, env.DB);
-    if (!user) return json({ authenticated: false }, 401);
-    return json({ authenticated: true, user });
+    const user = await requireUser(request, db);
+    return user ? json({ authenticated: true, user }) : json({ authenticated: false }, 401);
   }
-
   if (method === "POST" && path === "/api/logout") {
     const token = getCookie(request, COOKIE_NAME);
-    if (token) {
-      const tokenHash = await sha256(token);
-      await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
-    }
-    return json({ success: true, message: "Ви вийшли з акаунта" }, 200, { "Set-Cookie": clearCookieHeader() });
+    if (token) await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+    return json({ success: true }, 200, { "Set-Cookie": clearCookieHeader() });
   }
 
+  const user = await requireUser(request, db);
+  if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+
+  if (method === "GET" && path === "/api/players") {
+    const result = await db.prepare(\`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at,
+      (SELECT COUNT(*) FROM matches m WHERE (m.guest_id = u.id OR m.opponent_id = u.id) AND m.status = 'completed') AS matches,
+      (SELECT COUNT(*) FROM matches m WHERE m.status = 'completed' AND ((m.guest_id = u.id AND m.guest_score > m.opponent_score) OR (m.opponent_id = u.id AND m.opponent_score > m.guest_score))) AS wins
+      FROM users u ORDER BY u.created_at DESC LIMIT 500\`).all();
+    return json({ players: result.results || [] });
+  }
+  if (method === "GET" && path === "/api/tournaments") {
+    const result = await db.prepare(\`SELECT t.*, (SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count
+      FROM tournaments t ORDER BY t.created_at DESC\`).all();
+    return json({ tournaments: result.results || [] });
+  }
+  if (method === "POST" && path === "/api/tournaments") {
+    if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    const body = await readBody(request), title = safeText(body.title, 100), description = safeText(body.description, 1000);
+    if (title.length < 3) return json({ error: "Назва турніру має містити щонайменше 3 символи" }, 400);
+    const created = await db.prepare("INSERT INTO tournaments (title, description, status) VALUES (?, ?, 'upcoming')").bind(title, description || null).run();
+    const id = created.meta.last_row_id;
+    await db.batch(Array.from({ length: 6 }, (_, i) => db.prepare("INSERT INTO matches (tournament_id, match_number) VALUES (?, ?)").bind(id, i + 1)));
+    return json({ success: true, tournament: { id, title, description, status: "upcoming" } }, 201);
+  }
+  const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status))?$/);
+  if (tournamentMatch) {
+    const tournamentId = Number(tournamentMatch[1]), action = tournamentMatch[2] || "";
+    const tournament = await db.prepare("SELECT * FROM tournaments WHERE id = ?").bind(tournamentId).first();
+    if (!tournament) return json({ error: "Турнір не знайдено" }, 404);
+    if (!action && method === "GET") {
+      const matches = await db.prepare(\`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname
+        FROM matches m LEFT JOIN users g ON g.id=m.guest_id LEFT JOIN users o ON o.id=m.opponent_id
+        WHERE m.tournament_id=? ORDER BY m.match_number\`).bind(tournamentId).all();
+      return json({ tournament, matches: matches.results || [] });
+    }
+    if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    if (action === "status" && method === "POST") {
+      const body = await readBody(request), status = safeText(body.status, 20);
+      if (!["upcoming", "active", "completed", "cancelled"].includes(status)) return json({ error: "Некоректний статус" }, 400);
+      await db.prepare("UPDATE tournaments SET status=? WHERE id=?").bind(status, tournamentId).run();
+      return json({ success: true });
+    }
+    if (action === "exclusions" && method === "POST") {
+      const body = await readBody(request), userId = Number(body.user_id);
+      if (!Number.isInteger(userId) || !await db.prepare("SELECT id FROM users WHERE id=?").bind(userId).first()) return json({ error: "Гравця не знайдено" }, 404);
+      await db.prepare("INSERT OR IGNORE INTO exclusions (tournament_id,user_id) VALUES (?,?)").bind(tournamentId, userId).run();
+      return json({ success: true });
+    }
+    if (action === "exclusions" && method === "DELETE") {
+      const body = await readBody(request), userId = Number(body.user_id);
+      await db.prepare("DELETE FROM exclusions WHERE tournament_id=? AND user_id=?").bind(tournamentId, userId).run();
+      return json({ success: true });
+    }
+    if (action === "roulette" && method === "POST") {
+      const body = await readBody(request), matchNumber = Number(body.match_number), guestId = Number(body.guest_id);
+      if (!Number.isInteger(matchNumber) || matchNumber < 1 || matchNumber > 6) return json({ error: "Некоректний номер матчу" }, 400);
+      if (!await db.prepare("SELECT id FROM users WHERE id=?").bind(guestId).first()) return json({ error: "Гравця не знайдено" }, 404);
+      const match = await db.prepare("SELECT id FROM matches WHERE tournament_id=? AND match_number=?").bind(tournamentId, matchNumber).first();
+      if (!match) return json({ error: "Матч не знайдено" }, 404);
+      const candidate = await db.prepare(\`SELECT u.id,u.nickname,u.game_id FROM users u
+        WHERE u.id <> ?
+        AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.tournament_id=? AND e.user_id=u.id)
+        AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.tournament_id=? AND (m.guest_id=u.id OR m.opponent_id=u.id))
+        ORDER BY RANDOM() LIMIT 1\`).bind(guestId, tournamentId, tournamentId).first();
+      if (!candidate) return json({ error: "Немає доступних суперників. Перевір виключення та вже використаних гравців." }, 409);
+      await db.prepare("UPDATE matches SET guest_id=?, opponent_id=?, status='waiting' WHERE id=?").bind(guestId, candidate.id, match.id).run();
+      await db.prepare("UPDATE tournaments SET status='active' WHERE id=? AND status='upcoming'").bind(tournamentId).run();
+      return json({ success: true, opponent: candidate, match_number: matchNumber });
+    }
+  }
+  const matchRoute = path.match(/^\/api\/matches\/(\d+)(?:\/(rounds|messages))?$/);
+  if (matchRoute) {
+    const matchId = Number(matchRoute[1]), action = matchRoute[2] || "";
+    const match = await db.prepare("SELECT * FROM matches WHERE id=?").bind(matchId).first();
+    if (!match) return json({ error: "Матч не знайдено" }, 404);
+    const participant = match.guest_id === user.id || match.opponent_id === user.id;
+    if (!action && method === "GET") {
+      const rounds = await db.prepare("SELECT r.*,u.nickname AS winner_nickname FROM rounds r LEFT JOIN users u ON u.id=r.winner_id WHERE r.match_id=? ORDER BY r.round_number").bind(matchId).all();
+      return json({ match, rounds: rounds.results || [] });
+    }
+    if (action === "rounds" && method === "POST") {
+      if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+      const body = await readBody(request), roundNumber = Number(body.round_number), winnerId = Number(body.winner_id);
+      if (![1,2,3].includes(roundNumber) || ![match.guest_id, match.opponent_id].includes(winnerId)) return json({ error: "Некоректний номер раунду або переможець" }, 400);
+      if (roundNumber === 3) {
+        const scores = await db.prepare("SELECT SUM(CASE WHEN winner_id= ? THEN 1 ELSE 0 END) AS guest_wins, SUM(CASE WHEN winner_id= ? THEN 1 ELSE 0 END) AS opponent_wins FROM rounds WHERE match_id=? AND round_number<3").bind(match.guest_id, match.opponent_id, matchId).first();
+        if (!scores || scores.guest_wins !== 1 || scores.opponent_wins !== 1) return json({ error: "Третій раунд можливий лише за рахунку 1:1" }, 400);
+      }
+      const fields = ["map_name","weapon_name","skin_name","armor_name"].map(k => safeText(body[k], 120) || null);
+      await db.prepare("INSERT INTO rounds (match_id,round_number,map_name,weapon_name,skin_name,armor_name,winner_id) VALUES (?,?,?,?,?,?,?) ON CONFLICT(match_id,round_number) DO UPDATE SET map_name=excluded.map_name,weapon_name=excluded.weapon_name,skin_name=excluded.skin_name,armor_name=excluded.armor_name,winner_id=excluded.winner_id")
+        .bind(matchId, roundNumber, ...fields, winnerId).run();
+      const scores = await db.prepare("SELECT SUM(CASE WHEN winner_id=? THEN 1 ELSE 0 END) AS guest_score, SUM(CASE WHEN winner_id=? THEN 1 ELSE 0 END) AS opponent_score FROM rounds WHERE match_id=?").bind(match.guest_id, match.opponent_id, matchId).first();
+      const complete = scores.guest_score >= 2 || scores.opponent_score >= 2;
+      await db.prepare("UPDATE matches SET guest_score=?,opponent_score=?,status=? WHERE id=?").bind(scores.guest_score || 0, scores.opponent_score || 0, complete ? "completed" : "active", matchId).run();
+      return json({ success: true, scores, status: complete ? "completed" : "active" });
+    }
+    if (action === "messages" && method === "GET") {
+      if (!participant && !isAdmin(user)) return json({ error: "Цей чат доступний лише учасникам матчу та адміністрації" }, 403);
+      const rows = await db.prepare("SELECT mm.id,mm.message,mm.created_at,u.id AS user_id,u.nickname FROM match_messages mm JOIN users u ON u.id=mm.user_id WHERE mm.match_id=? ORDER BY mm.id DESC LIMIT 100").bind(matchId).all();
+      return json({ messages: (rows.results || []).reverse() });
+    }
+    if (action === "messages" && method === "POST") {
+      if (!participant && !isAdmin(user)) return json({ error: "Цей чат доступний лише учасникам матчу та адміністрації" }, 403);
+      const body = await readBody(request), message = safeText(body.message, 1000);
+      if (!message) return json({ error: "Повідомлення порожнє" }, 400);
+      await db.prepare("INSERT INTO match_messages (match_id,user_id,message) VALUES (?,?,?)").bind(matchId,user.id,message).run();
+      return json({ success: true }, 201);
+    }
+  }
+  if (path === "/api/resources" && method === "GET") {
+    const rows = await db.prepare("SELECT id,category,name,image_url FROM resources ORDER BY category,name").all();
+    return json({ resources: rows.results || [] });
+  }
+  if (path === "/api/resources" && method === "POST") {
+    if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    const body = await readBody(request), category = safeText(body.category, 20), name = safeText(body.name, 120), imageUrl = safeText(body.image_url, 1000);
+    if (!RESOURCE_CATEGORIES.includes(category) || !name) return json({ error: "Вкажіть коректну категорію та назву ресурсу" }, 400);
+    if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) return json({ error: "Посилання на зображення має починатися з https://" }, 400);
+    const result = await db.prepare("INSERT INTO resources (category,name,image_url) VALUES (?,?,?)").bind(category,name,imageUrl || null).run();
+    return json({ success: true, id: result.meta.last_row_id }, 201);
+  }
+  const resourceRoute = path.match(/^\/api\/resources\/(\d+)$/);
+  if (resourceRoute && method === "DELETE") {
+    if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    await db.prepare("DELETE FROM resources WHERE id=?").bind(Number(resourceRoute[1])).run();
+    return json({ success: true });
+  }
+  if (path === "/api/admin/players" && method === "PATCH") {
+    if (user.role !== "owner") return json({ error: "Змінювати ролі може лише власник" }, 403);
+    const body = await readBody(request), targetId = Number(body.user_id), role = safeText(body.role, 20);
+    if (!Number.isInteger(targetId) || !["player","deputy"].includes(role)) return json({ error: "Некоректні дані ролі" }, 400);
+    if (targetId === user.id) return json({ error: "Не можна змінити власну роль цим методом" }, 400);
+    const target = await db.prepare("SELECT id,role FROM users WHERE id=?").bind(targetId).first();
+    if (!target || target.role === "owner") return json({ error: "Користувача не знайдено або це інший власник" }, 404);
+    await db.prepare("UPDATE users SET role=? WHERE id=?").bind(role,targetId).run();
+    return json({ success: true });
+  }
   return json({ error: "Сторінку або API-метод не знайдено" }, 404);
 }
-
 export default {
   async fetch(request, env) {
     try {
