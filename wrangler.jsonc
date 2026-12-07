@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ug-neof-arena",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ug-neof-arena-db",
+      "database_id": "5a910308-6bae-48cb-9c93-39e674d45cbe"
+    }
+  ]
+}
