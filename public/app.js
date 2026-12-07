@@ -57,7 +57,7 @@ async function startBattleRoulette(){
  if(!gameId){toast("Вкажи ігровий ID гостя.");return;}
  button.disabled=true;button.textContent="РУЛЕТКА ЗАПУЩЕНА…";
  try{
-  const d=await post("/api/tournaments/"+currentBattle.tournamentId+"/roulette",{match_number:currentBattle.matchNumber,guest_game_id:gameId});
+  const d=await post("/tournaments/"+currentBattle.tournamentId+"/roulette",{match_number:currentBattle.matchNumber,guest_game_id:gameId});
   const [pd,rd]=await Promise.all([api("/players"),api("/resources")]);
   players=pd.players||[];battleResources=rd.resources||[];
   const guest=players.find(p=>String(p.game_id)===gameId);
