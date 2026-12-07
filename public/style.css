@@ -92,3 +92,8 @@ html{
 .tag.live-status{display:inline-flex;align-items:center;gap:7px;color:#75f2c5;border-color:#267b63;background:linear-gradient(110deg,#102f2b,#123a35);box-shadow:0 0 14px #36e0a522,inset 0 0 10px #36e0a50a;letter-spacing:.5px}
 .tag.live-status::before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#48f0ad;box-shadow:0 0 6px #48f0ad,0 0 13px #48f0ad;animation:livePulse 1.35s ease-in-out infinite}
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #48f0ad,0 0 12px #48f0ad}50%{opacity:.45;transform:scale(.72);box-shadow:0 0 2px #48f0ad,0 0 5px #48f0ad}}
+
+
+/* Header server online indicator */
+.status-pill.server-online{display:inline-flex;align-items:center;gap:9px;color:#75f2c5;border-color:#267b63;background:linear-gradient(110deg,#102f2b,#123a35);box-shadow:0 0 14px #36e0a522,inset 0 0 10px #36e0a50a;letter-spacing:.5px}
+.status-pill.server-online::before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#48f0ad;box-shadow:0 0 6px #48f0ad,0 0 13px #48f0ad;animation:livePulse 1.35s ease-in-out infinite}
