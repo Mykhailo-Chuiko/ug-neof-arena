@@ -74,9 +74,9 @@ async function recordBattleRound(){
  if(!currentBattle?.guest||!currentBattle?.opponent){toast("Спочатку запусти вибір учасників.");return;}
  await openMatch(currentBattle.matchId);
  $("roundMap").value=currentBattle.selections.map||"";
- $("roundWeapon").value=currentBattle.selections.guest_weapon||"";
- $("roundSkin").value=currentBattle.selections.guest_skin||"";
- $("roundArmor").value=currentBattle.selections.guest_armor||"";
+ $("roundWeapon").value="Гість: "+(currentBattle.selections.guest_weapon||"—")+" | Суперник: "+(currentBattle.selections.opponent_weapon||"—");
+ $("roundSkin").value="Гість: "+(currentBattle.selections.guest_skin||"—")+" | Суперник: "+(currentBattle.selections.opponent_skin||"—");
+ $("roundArmor").value="Гість: "+(currentBattle.selections.guest_armor||"—")+" | Суперник: "+(currentBattle.selections.opponent_armor||"—");
  toast("Ресурси гостя перенесено у форму результату раунду.");
 }
 async function openMatch(id){try{selectedMatch=id;const d=await api("/matches/"+id);$("matchDialog").classList.remove("hidden");$("matchDialogTitle").textContent="Матч #"+id+" — "+d.match.guest_score+":"+d.match.opponent_score;$("roundList").innerHTML=(d.rounds||[]).map(r=>'<div class="match-row"><span>Раунд '+r.round_number+'</span><b>'+esc(r.winner_nickname||"—")+'</b></div>').join("")||'<div class="empty">Раунди ще не внесені</div>';$("roundControls").classList.toggle("hidden",!isAdmin());if(isAdmin())$("roundWinner").innerHTML='<option value="'+d.match.guest_id+'">Гість (ID '+d.match.guest_id+')</option><option value="'+d.match.opponent_id+'">Суперник (ID '+d.match.opponent_id+')</option>';await loadMessages();}catch(e){toast(e.message);}}
