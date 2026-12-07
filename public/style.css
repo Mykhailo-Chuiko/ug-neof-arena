@@ -97,3 +97,8 @@ html{
 /* Header server online indicator */
 .status-pill.server-online{display:inline-flex;align-items:center;gap:9px;color:#75f2c5;border-color:#267b63;background:linear-gradient(110deg,#102f2b,#123a35);box-shadow:0 0 14px #36e0a522,inset 0 0 10px #36e0a50a;letter-spacing:.5px}
 .status-pill.server-online::before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#48f0ad;box-shadow:0 0 6px #48f0ad,0 0 13px #48f0ad;animation:livePulse 1.35s ease-in-out infinite}
+
+
+/* Keep the clickable sidebar logo visually identical to the original logo */
+button.logo-home{background:transparent;padding:0;color:var(--cyan);font:inherit;font-weight:900;appearance:none;-webkit-appearance:none;}
+button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightness(1.15);}
