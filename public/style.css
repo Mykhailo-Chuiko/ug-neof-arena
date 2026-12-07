@@ -265,3 +265,18 @@ img{transition:filter .2s ease}
  .wallet-admin-actions{align-items:stretch;flex-direction:column}
  .wallet-admin-actions .btn{width:100%;min-width:0}
 }
+
+
+/* Live password-strength indicator on authentication forms */
+.password-strength{margin:-5px 0 14px;padding:0 2px}
+.password-strength-track{height:6px;overflow:hidden;border-radius:20px;background:#1a3044;border:1px solid #29445b}
+.password-strength-track span{display:block;width:0;height:100%;border-radius:20px;background:#64748b;transition:width .22s ease,background .22s ease,box-shadow .22s ease}
+.password-strength small{display:block;margin-top:7px;color:#829bb0;font-size:11px;font-weight:700;letter-spacing:.15px;transition:color .2s ease}
+.password-strength[data-level="1"] .password-strength-track span{background:#ff5265;box-shadow:0 0 10px #ff526577}
+.password-strength[data-level="1"] small{color:#ff7180}
+.password-strength[data-level="2"] .password-strength-track span{background:#ff934d;box-shadow:0 0 10px #ff934d66}
+.password-strength[data-level="2"] small{color:#ffad70}
+.password-strength[data-level="3"] .password-strength-track span{background:#f2c94c;box-shadow:0 0 10px #f2c94c66}
+.password-strength[data-level="3"] small{color:#f2d66f}
+.password-strength[data-level="4"] .password-strength-track span{background:#35d69a;box-shadow:0 0 12px #35d69a77}
+.password-strength[data-level="4"] small{color:#55e6b0}
