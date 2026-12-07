@@ -5,3 +5,52 @@ button,input,select{font:inherit}button{cursor:pointer;border:0}.shell{display:f
 @media(max-width:600px){.main{padding:18px 12px}.page-title{font-size:24px}.hero{padding:23px}.hero h2{font-size:27px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:22px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.topbar{align-items:flex-start}.top-right .status-pill{display:none}}
 @media(max-width:420px){.top-right{gap:6px}.role-pill{display:none}.auth{padding:22px 18px}.btn{padding:10px 12px}}
 .modal{position:fixed;inset:0;background:#020811d9;z-index:40;display:grid;place-items:center;padding:18px}.modal-card{width:min(760px,100%);max-height:90vh;overflow:auto;background:#0b1d2e;border:1px solid #2b5878;border-radius:16px;padding:22px;box-shadow:0 20px 80px #000a}.match-admin{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:10px 0;padding:15px;border:1px solid var(--line);border-radius:12px;background:#0b1b2b}.resource-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);gap:12px}.chat-box{background:#071523;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:220px;overflow:auto}.chat-line{padding:8px 0;border-bottom:1px solid #1c354c}.chat-line:last-child{border:0}
+
+
+/* Dedicated battle arena */
+body.battle-open{overflow:hidden}
+.battle-modal{width:min(1440px,100%);max-height:94vh;overflow:auto;background:radial-gradient(ellipse at 82% 10%,#153c59 0,transparent 36%),linear-gradient(145deg,#081625,#0b1b2b 55%,#07111f);border:1px solid #2b6488;border-radius:20px;padding:24px;box-shadow:0 30px 100px #000c}
+.battle-topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:18px;border-bottom:1px solid #25435b}
+.battle-topbar h2{font-size:25px;letter-spacing:2px;margin:4px 0 0;font-weight:900}
+.battle-top-actions{display:flex;align-items:center;gap:12px}
+.battle-setup{max-width:650px;margin:38px auto 28px;text-align:center;padding:28px;border:1px solid #285573;border-radius:18px;background:linear-gradient(145deg,#102b42,#0b1b2b)}
+.battle-setup h3{font-size:22px;margin:0 0 8px}.battle-setup p{margin:8px 0 18px}
+.battle-setup-form{display:flex;gap:10px;margin:18px 0}.battle-setup-form .input{flex:1;min-width:0}
+.battle-arena{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);gap:18px;padding-top:20px}
+.battle-players-column{display:flex;flex-direction:column;gap:0;min-width:0}
+.fighter-card{position:relative;border-radius:17px;padding:18px 20px;overflow:hidden;background:linear-gradient(120deg,#102b42,#0a1a2a 72%);border:1px solid #2b5878}
+.guest-card{border-color:#2778a6;box-shadow:inset 0 0 30px #36baff0b}
+.opponent-card{border-color:#80642c;box-shadow:inset 0 0 30px #f3c45c0a}
+.fighter-heading{display:flex;align-items:center;gap:9px;color:#8ecff0;font-size:10px;font-weight:900;letter-spacing:1.7px}
+.opponent-card .fighter-heading{color:#f2cb76}
+.fighter-dot{width:8px;height:8px;border-radius:50%;background:#48c8ff;box-shadow:0 0 12px #48c8ff}
+.opponent-card .fighter-dot{background:#f3c45c;box-shadow:0 0 12px #f3c45c}
+.fighter-label{margin-left:auto;color:#6e8ba4;font-size:9px}
+.fighter-identity{display:flex;align-items:center;gap:14px;margin:17px 0}
+.fighter-avatar{width:58px;height:58px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:25px;font-weight:900;color:#dff7ff;background:linear-gradient(145deg,#1d85bb,#12334d);border:1px solid #4abfff66;box-shadow:0 8px 25px #0004}
+.opponent-card .fighter-avatar{background:linear-gradient(145deg,#9b752e,#3c2b16);border-color:#f3c45c66;color:#fff2ce}
+.fighter-identity h3{font-size:20px;margin:0 0 3px;overflow-wrap:anywhere}
+.loadout-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.loadout-slot{min-width:0;background:#071523;border:1px solid #1c3a53;border-radius:11px;padding:11px 12px;min-height:65px}
+.loadout-slot span,.map-caption span{display:block;font-size:9px;letter-spacing:1.5px;color:#7797b0;font-weight:850;margin-bottom:6px}
+.loadout-slot b{display:block;font-size:13px;overflow-wrap:anywhere}
+.opponent-card .loadout-slot{border-color:#4d4027}
+.versus-divider{height:38px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+.versus-divider:before{content:"";height:1px;background:linear-gradient(90deg,transparent,#3b6785,transparent);position:absolute;left:0;right:0}
+.versus-divider span{position:relative;background:#0b1b2b;border:1px solid #3a6683;border-radius:30px;padding:5px 17px;color:#dff5ff;font-weight:950;font-size:12px;letter-spacing:2px}
+.map-showcase{min-width:0;background:linear-gradient(160deg,#10283e,#091725);border:1px solid #315d7a;border-radius:18px;padding:17px;display:flex;flex-direction:column}
+.map-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#91b8d2;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.map-visual{height:360px;min-height:250px;margin:14px 0;border-radius:13px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 40%,#1c4965,#0a1929 72%);border:1px solid #294e68;display:grid;place-items:center}
+.map-visual img{width:100%;height:100%;object-fit:cover;display:block}
+.map-placeholder{display:flex;flex-direction:column;align-items:center;gap:9px;color:#9bc5df;text-align:center}
+.map-placeholder span{font-size:60px;line-height:1;color:#53caff;text-shadow:0 0 30px #39b9ff77}
+.map-placeholder b{font-size:16px;letter-spacing:2px}.map-placeholder small{color:#7895aa}
+.map-caption{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 2px 15px}
+.map-caption h3{margin:0;font-size:21px}.map-index{color:#5e829d;font-size:10px;letter-spacing:1.5px}
+.battle-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:auto}
+.battle-actions .btn{flex:1}
+.battle-footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #203c54;margin-top:18px;padding-top:13px;color:#64849e;font-size:9px;letter-spacing:1.5px;font-weight:800}
+.is-spinning{animation:roulettePulse .16s linear infinite;filter:brightness(1.5);color:#7ee1ff!important}
+@keyframes roulettePulse{0%{opacity:.55;transform:translateY(2px)}100%{opacity:1;transform:translateY(-2px)}}
+@media(max-width:950px){.battle-arena{grid-template-columns:1fr}.map-visual{height:300px}}
+@media(max-width:600px){.battle-modal{padding:14px;border-radius:14px}.battle-topbar{align-items:flex-start}.battle-topbar h2{font-size:19px}.battle-top-actions{flex-direction:column;align-items:flex-end}.battle-setup{padding:18px;margin:20px auto}.battle-setup-form{flex-direction:column}.fighter-card{padding:14px}.loadout-grid{gap:6px}.loadout-slot{padding:9px 7px}.loadout-slot b{font-size:11px}.map-visual{height:230px}.battle-actions{flex-direction:column}}
