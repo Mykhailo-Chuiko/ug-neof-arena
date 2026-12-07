@@ -125,7 +125,7 @@ async function requestPasswordReset(){
 async function checkPasswordResetStatus(){
  if(!passwordResetRequestId||!passwordResetRequestKey)return;
  try{
-  const d=await api("/password-reset/status?id="+encodeURIComponent(passwordResetRequestId)+"&key="+encodeURIComponent(passwordResetRequestKey));
+  const d=await post("/password-reset/status",{request_id:passwordResetRequestId,request_key:passwordResetRequestKey});
   if(d.status==="approved"){stopPasswordResetPolling();$("resetWaiting").classList.add("hidden");$("resetNewPasswordBox").classList.remove("hidden");$("resetMessage").textContent="Власник підтвердив запит. Створи новий пароль.";}
   else if(d.status==="rejected"||d.status==="completed"){stopPasswordResetPolling();$("resetWaiting").classList.add("hidden");$("resetMessage").textContent=d.status==="rejected"?"Власник відхилив запит на зміну пароля.":"Пароль уже змінено.";}
  }catch(e){stopPasswordResetPolling();$("resetWaiting").classList.add("hidden");$("resetMessage").textContent=e.message;}
