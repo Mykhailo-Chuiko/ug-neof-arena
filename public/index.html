@@ -22,7 +22,7 @@
    <h1>Вхід до арени</h1><p>Увійдіть, щоб перейти до турнірної платформи.</p>
    <form id="loginFormElement">
     <div class="field"><label for="loginEmail">Електронна пошта</label><input id="loginEmail" class="input" type="email" autocomplete="email" placeholder="name@email.com" required></div>
-    <div class="field"><label for="loginPassword">Пароль</label><input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Ваш пароль" required></div>
+    <div class="field"><label for="loginPassword">Пароль</label><input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Ваш пароль" required></div><div class="password-strength" id="loginPasswordStrength" aria-live="polite"><div class="password-strength-track"><span></span></div><small>Введіть пароль, щоб перевірити його надійність</small></div>
     <button class="btn primary" type="submit" style="width:100%;margin-top:8px">Увійти</button>
    </form>
    <p>Ще не маєте акаунта? <button class="text-button auth-switch" type="button" onclick="showRegister()">Зареєструватися</button></p>
@@ -34,7 +34,7 @@
     <div class="field"><label for="regGameId">Ігровий ID</label><input id="regGameId" class="input" maxlength="30" placeholder="Ваш ID" required></div>
     <div class="field"><label for="regEmail">Електронна пошта</label><input id="regEmail" class="input" type="email" autocomplete="email" placeholder="name@email.com" required></div>
     <div class="field"><label for="regTelegram">Telegram</label><input id="regTelegram" class="input" maxlength="100" placeholder="@username або посилання"></div>
-    <div class="field"><label for="regPassword">Пароль</label><input id="regPassword" class="input" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Мінімум 10 символів" required></div>
+    <div class="field"><label for="regPassword">Пароль</label><input id="regPassword" class="input" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Мінімум 10 символів" required></div><div class="password-strength" id="regPasswordStrength" aria-live="polite"><div class="password-strength-track"><span></span></div><small>Мінімум 10 символів</small></div>
     <button class="btn primary" type="submit" style="width:100%;margin-top:8px">Зареєструватися</button>
    </form>
    <p>Вже маєте акаунт? <button class="text-button auth-switch" type="button" onclick="showLogin()">Увійти</button></p>
