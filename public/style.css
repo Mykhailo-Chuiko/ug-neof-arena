@@ -239,3 +239,8 @@ img{transition:filter .2s ease}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* UG COINS balance in the top navigation */
+.wallet-topbar-balance{display:inline-flex;align-items:center;gap:5px;color:#f3cf79!important;border-color:#8a6a2b!important;background:#2b2415!important;white-space:nowrap}.wallet-topbar-balance b{font-variant-numeric:tabular-nums;color:#ffe5a0}.wallet-admin-panel{margin-top:26px;padding-top:4px;border-top:1px solid var(--line)}
+@media(max-width:760px){.top-right{gap:6px}.wallet-topbar-balance{font-size:10px;padding:6px 8px}}
