@@ -175,9 +175,13 @@ async function handleApi(request, env) {
       return json({ success: true });
     }
     if (action === "roulette" && method === "POST") {
-      const body = await readBody(request), matchNumber = Number(body.match_number), guestId = Number(body.guest_id);
+      const body = await readBody(request), matchNumber = Number(body.match_number), guestGameId = safeText(body.guest_game_id, 30);
       if (!Number.isInteger(matchNumber) || matchNumber < 1 || matchNumber > 6) return json({ error: "Некоректний номер матчу" }, 400);
-      if (!await db.prepare("SELECT id FROM users WHERE id=?").bind(guestId).first()) return json({ error: "Гравця не знайдено" }, 404);
+      if (!guestGameId) return json({ error: "Вкажи ігровий ID гостя" }, 400);
+      const guestRows = await db.prepare("SELECT id FROM users WHERE game_id=? LIMIT 2").bind(guestGameId).all();
+      if (!guestRows.results?.length) return json({ error: "Гравця з таким ігровим ID не знайдено" }, 404);
+      if (guestRows.results.length > 1) return json({ error: "Цей ігровий ID вказаний у кількох акаунтах. Звернись до адміністрації." }, 409);
+      const guestId = guestRows.results[0].id;
       const match = await db.prepare("SELECT id FROM matches WHERE tournament_id=? AND match_number=?").bind(tournamentId, matchNumber).first();
       if (!match) return json({ error: "Матч не знайдено" }, 404);
       const candidate = await db.prepare(`SELECT u.id,u.nickname,u.game_id FROM users u
