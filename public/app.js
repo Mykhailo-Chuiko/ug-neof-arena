@@ -79,6 +79,30 @@ async function removeAvatar(){
  finally{b.disabled=false;}
 }
 
+function passwordStrength(value){
+ const p=String(value||"");
+ if(!p)return {level:0,label:"Введіть пароль, щоб перевірити його надійність"};
+ let score=0;
+ if(p.length>=10)score++;
+ if(p.length>=12)score++;
+ if(/[a-zа-яіїєґ]/.test(p)&&/[A-ZА-ЯІЇЄҐ]/.test(p))score++;
+ if(/\\d/.test(p))score++;
+ if(/[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]/.test(p))score++;
+ if(score<=1)return {level:1,label:"Дуже слабкий пароль"};
+ if(score===2)return {level:2,label:"Слабкий пароль"};
+ if(score===3)return {level:3,label:"Середній пароль"};
+ return {level:4,label:"Надійний пароль"};
+}
+function updatePasswordStrength(inputId,meterId){
+ const input=$(inputId),meter=$(meterId);if(!input||!meter)return;
+ const result=passwordStrength(input.value);
+ meter.dataset.level=String(result.level);
+ meter.querySelector(".password-strength-track span").style.width=(result.level*25)+"%";
+ meter.querySelector("small").textContent=result.label;
+}
+["loginPassword","regPassword"].forEach((id)=>{
+ const input=$(id);if(input)input.addEventListener("input",()=>updatePasswordStrength(id,id==="loginPassword"?"loginPasswordStrength":"regPasswordStrength"));
+});
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});showApp(d.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();}
