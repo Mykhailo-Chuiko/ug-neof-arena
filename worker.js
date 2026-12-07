@@ -272,8 +272,11 @@ async function handleApi(request, env) {
     const target = targets.results[0];
     if (target.id === user.id) return json({ error: "Не можна змінити власну роль" }, 400);
     if (target.role === "owner") return json({ error: "Не можна змінювати роль власника" }, 403);
-    await db.prepare("UPDATE users SET role=? WHERE id=?").bind(role,target.id).run();
-    return json({ success: true });
+    await db.batch([
+      db.prepare("UPDATE users SET role=? WHERE id=?").bind(role,target.id),
+      db.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id)
+    ]);
+    return json({ success: true, sessions_revoked: true });
   }
   return json({ error: "Сторінку або API-метод не знайдено" }, 404);
 }
