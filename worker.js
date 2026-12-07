@@ -125,6 +125,7 @@ async function handleApi(request, env) {
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
 
   if (method === "GET" && path === "/api/players") {
+    if (!isAdmin(user)) return json({ error: "Список гравців доступний лише власнику та заступнику" }, 403);
     const result = await db.prepare(`SELECT u.id, u.nickname, u.game_id, u.telegram, u.role, u.created_at,
       (SELECT COUNT(*) FROM matches m WHERE (m.guest_id = u.id OR m.opponent_id = u.id) AND m.status = 'completed') AS matches,
       (SELECT COUNT(*) FROM matches m WHERE m.status = 'completed' AND ((m.guest_id = u.id AND m.guest_score > m.opponent_score) OR (m.opponent_id = u.id AND m.opponent_score > m.guest_score))) AS wins
