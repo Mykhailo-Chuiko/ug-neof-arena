@@ -86,7 +86,7 @@ function passwordStrength(value){
  if(p.length>=10)score++;
  if(p.length>=12)score++;
  if(/[a-zа-яіїєґ]/.test(p)&&/[A-ZА-ЯІЇЄҐ]/.test(p))score++;
- if(/\\d/.test(p))score++;
+ if(/\d/.test(p))score++;
  if(/[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]/.test(p))score++;
  if(score<=1)return {level:1,label:"Дуже слабкий пароль"};
  if(score===2)return {level:2,label:"Слабкий пароль"};
