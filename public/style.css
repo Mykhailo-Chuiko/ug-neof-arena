@@ -144,3 +144,9 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .avatar-editor input[type="file"]{padding:9px;background:#071827;border:1px solid #294b66;color:#9bb6ca;cursor:pointer}
 .avatar-editor input[type="file"]::file-selector-button{margin-right:12px;padding:9px 15px;border:1px solid #348fc0;border-radius:8px;background:linear-gradient(110deg,#17618e,#168fc5);color:#f1faff;font:700 13px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px #159eea22;transition:filter .2s,transform .2s}
 .avatar-editor input[type="file"]::file-selector-button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+
+
+/* Red animated LIVE badge for the stream section */
+.stream-live-indicator{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;color:#ffd5da;background:linear-gradient(110deg,#45121d,#2d1019);border:1px solid #a92f45;box-shadow:0 0 16px #ff304522,inset 0 0 10px #ff304511;font-weight:900;letter-spacing:1.2px}
+.stream-live-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff334f;box-shadow:0 0 6px #ff334f,0 0 13px #ff334f;animation:streamLivePulse 1.15s ease-in-out infinite}
+@keyframes streamLivePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #ff334f,0 0 13px #ff334f}50%{opacity:.42;transform:scale(.72);box-shadow:0 0 2px #ff334f,0 0 6px #ff334f}}
