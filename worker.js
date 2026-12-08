@@ -80,6 +80,7 @@ async function ensureResourceDimensions(db) {
   if (!names.has("image_height")) await db.prepare("ALTER TABLE resources ADD COLUMN image_height INTEGER NOT NULL DEFAULT 64").run();
   await db.prepare("UPDATE resources SET image_width=442,image_height=438 WHERE category IN ('skin_male','skin_female','skin') AND image_width=64 AND image_height=64").run();
 }
+async function ensureTournamentRegistrationTables(db){const columns=await db.prepare("PRAGMA table_info(tournaments)").all();const names=new Set((columns.results||[]).map(c=>c.name));if(!names.has("scheduled_at"))await db.prepare("ALTER TABLE tournaments ADD COLUMN scheduled_at TEXT").run();if(!names.has("capacity"))await db.prepare("ALTER TABLE tournaments ADD COLUMN capacity INTEGER NOT NULL DEFAULT 16").run();await db.prepare(`CREATE TABLE IF NOT EXISTS tournament_registrations(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,user_id INTEGER NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,telegram TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,user_id),UNIQUE(tournament_id,game_id))`).run();}
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -262,18 +263,24 @@ async function handleApi(request, env) {
     return json({ players: result.results || [] });
   }
   if (method === "GET" && path === "/api/tournaments") {
-    const result = await db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count
-      FROM tournaments t ORDER BY t.created_at DESC`).all();
+    await ensureTournamentRegistrationTables(db);
+    const result = await db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count,
+      (SELECT COUNT(*) FROM tournament_registrations r WHERE r.tournament_id=t.id) AS registration_count,
+      EXISTS(SELECT 1 FROM tournament_registrations r WHERE r.tournament_id=t.id AND r.user_id=?) AS is_registered
+      FROM tournaments t ORDER BY CASE WHEN t.status='upcoming' THEN 0 ELSE 1 END, t.scheduled_at ASC, t.created_at DESC`).bind(user.id).all();
     return json({ tournaments: result.results || [] });
   }
   if (method === "POST" && path === "/api/tournaments") {
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
-    const body = await readBody(request), title = safeText(body.title, 100), description = safeText(body.description, 1000);
+    await ensureTournamentRegistrationTables(db);
+    const body = await readBody(request), title = safeText(body.title, 100), description = safeText(body.description, 1000), scheduledAt=safeText(body.scheduled_at,40);
+    const scheduledDate=new Date(scheduledAt);
     if (title.length < 3) return json({ error: "Назва турніру має містити щонайменше 3 символи" }, 400);
-    const created = await db.prepare("INSERT INTO tournaments (title, description, status) VALUES (?, ?, 'upcoming')").bind(title, description || null).run();
+    if (!scheduledAt || !Number.isFinite(scheduledDate.getTime()) || scheduledDate.getTime()<=Date.now()) return json({error:"Вкажи коректні дату й час у майбутньому."},400);
+    const created = await db.prepare("INSERT INTO tournaments (title, description, status, scheduled_at, capacity) VALUES (?, ?, 'upcoming', ?, 16)").bind(title, description || null, scheduledDate.toISOString()).run();
     const id = created.meta.last_row_id;
     await db.batch(Array.from({ length: 6 }, (_, i) => db.prepare("INSERT INTO matches (tournament_id, match_number) VALUES (?, ?)").bind(id, i + 1)));
-    return json({ success: true, tournament: { id, title, description, status: "upcoming" } }, 201);
+    return json({ success: true, tournament: { id, title, description, status: "upcoming", scheduled_at:scheduledDate.toISOString(), capacity:16 } }, 201);
   }
   const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status|delete))?$/);
   if (tournamentMatch) {
@@ -281,10 +288,25 @@ async function handleApi(request, env) {
     const tournament = await db.prepare("SELECT * FROM tournaments WHERE id = ?").bind(tournamentId).first();
     if (!tournament) return json({ error: "Турнір не знайдено" }, 404);
     if (!action && method === "GET") {
-      const matches = await db.prepare(`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname
-        FROM matches m LEFT JOIN users g ON g.id=m.guest_id LEFT JOIN users o ON o.id=m.opponent_id
-        WHERE m.tournament_id=? ORDER BY m.match_number`).bind(tournamentId).all();
-      return json({ tournament, matches: matches.results || [] });
+      await ensureTournamentRegistrationTables(db);
+      const [matches,registrations]=await Promise.all([
+        db.prepare(`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname FROM matches m LEFT JOIN users g ON g.id=m.guest_id LEFT JOIN users o ON o.id=m.opponent_id WHERE m.tournament_id=? ORDER BY m.match_number`).bind(tournamentId).all(),
+        db.prepare("SELECT r.nickname,r.game_id,r.telegram,r.created_at FROM tournament_registrations r WHERE r.tournament_id=? ORDER BY r.created_at ASC").bind(tournamentId).all()
+      ]);
+      return json({ tournament, matches: matches.results || [], registrations:registrations.results||[] });
+    }
+    if(action==="register"&&method==="POST"){
+      await ensureTournamentRegistrationTables(db);
+      if(tournament.status!=="upcoming")return json({error:"Реєстрація на цей турнір уже закрита."},400);
+      if(tournament.scheduled_at&&new Date(tournament.scheduled_at).getTime()<=Date.now())return json({error:"Час реєстрації завершився."},400);
+      const body=await readBody(request),nickname=safeText(body.nickname,40),gameId=safeText(body.game_id,30),telegram=safeText(body.telegram,100);
+      if(nickname.length<2||!gameId||!telegram)return json({error:"Заповни нікнейм, ігровий ID та Telegram."},400);
+      if(await db.prepare("SELECT id FROM tournament_registrations WHERE tournament_id=? AND game_id=? AND user_id<>?").bind(tournamentId,gameId,user.id).first())return json({error:"Цей ігровий ID уже зареєстрований на турнір."},409);
+      const count=await db.prepare("SELECT COUNT(*) AS total FROM tournament_registrations WHERE tournament_id=?").bind(tournamentId).first();
+      const existing=await db.prepare("SELECT id FROM tournament_registrations WHERE tournament_id=? AND user_id=?").bind(tournamentId,user.id).first();
+      if(!existing&&Number(count?.total||0)>=Number(tournament.capacity||16))return json({error:"Усі місця на турнір уже зайняті."},409);
+      await db.prepare("INSERT INTO tournament_registrations(tournament_id,user_id,nickname,game_id,telegram) VALUES(?,?,?,?,?) ON CONFLICT(tournament_id,user_id) DO UPDATE SET nickname=excluded.nickname,game_id=excluded.game_id,telegram=excluded.telegram").bind(tournamentId,user.id,nickname,gameId,telegram).run();
+      return json({success:true});
     }
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
     if (action === "delete" && method === "DELETE") {
@@ -315,21 +337,23 @@ async function handleApi(request, env) {
       return json({ success: true });
     }
     if (action === "roulette" && method === "POST") {
+      await ensureTournamentRegistrationTables(db);
       const body = await readBody(request), matchNumber = Number(body.match_number), guestGameId = safeText(body.guest_game_id, 30);
       if (!Number.isInteger(matchNumber) || matchNumber < 1 || matchNumber > 6) return json({ error: "Некоректний номер матчу" }, 400);
       if (!guestGameId) return json({ error: "Вкажи ігровий ID гостя" }, 400);
-      const guestRows = await db.prepare("SELECT id FROM users WHERE game_id=? LIMIT 2").bind(guestGameId).all();
-      if (!guestRows.results?.length) return json({ error: "Гравця з таким ігровим ID не знайдено" }, 404);
-      if (guestRows.results.length > 1) return json({ error: "Цей ігровий ID вказаний у кількох акаунтах. Звернись до адміністрації." }, 409);
+      const guestRows = await db.prepare("SELECT u.id,u.nickname,u.game_id FROM users u JOIN tournament_registrations r ON r.user_id=u.id WHERE r.tournament_id=? AND r.game_id=? LIMIT 2").bind(tournamentId,guestGameId).all();
+      if (!guestRows.results?.length) return json({ error: "Цей гравець не зареєстрований на цей турнір." }, 404);
+      if (guestRows.results.length > 1) return json({ error: "Цей ігровий ID вказаний у кількох реєстраціях." }, 409);
       const guestId = guestRows.results[0].id;
-      const match = await db.prepare("SELECT id FROM matches WHERE tournament_id=? AND match_number=?").bind(tournamentId, matchNumber).first();
+      const match = await db.prepare("SELECT id,guest_id,opponent_id FROM matches WHERE tournament_id=? AND match_number=?").bind(tournamentId, matchNumber).first();
       if (!match) return json({ error: "Матч не знайдено" }, 404);
-      const candidate = await db.prepare(`SELECT u.id,u.nickname,u.game_id FROM users u
-        WHERE u.id <> ?
+      if(match.guest_id||match.opponent_id)return json({error:"Для цього матчу учасників уже визначено."},409);
+      const candidate = await db.prepare(`SELECT u.id,u.nickname,u.game_id FROM tournament_registrations r JOIN users u ON u.id=r.user_id
+        WHERE r.tournament_id=? AND u.id <> ?
         AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.tournament_id=? AND e.user_id=u.id)
         AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.tournament_id=? AND (m.guest_id=u.id OR m.opponent_id=u.id))
-        ORDER BY RANDOM() LIMIT 1`).bind(guestId, tournamentId, tournamentId).first();
-      if (!candidate) return json({ error: "Немає доступних суперників. Перевір виключення та вже використаних гравців." }, 409);
+        ORDER BY RANDOM() LIMIT 1`).bind(tournamentId,guestId,tournamentId,tournamentId).first();
+      if (!candidate) return json({ error: "Немає інших доступних учасників, зареєстрованих на цей турнір." }, 409);
       await db.prepare("UPDATE matches SET guest_id=?, opponent_id=?, status='waiting' WHERE id=?").bind(guestId, candidate.id, match.id).run();
       await db.prepare("UPDATE tournaments SET status='active' WHERE id=? AND status='upcoming'").bind(tournamentId).run();
       return json({ success: true, opponent: candidate, match_number: matchNumber });
