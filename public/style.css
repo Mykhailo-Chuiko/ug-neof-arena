@@ -643,10 +643,6 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 .resource-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 @media(max-width:600px){.resource-thumb-wrap{width:52px!important;height:52px!important;min-width:52px!important;max-width:52px!important;min-height:52px!important;max-height:52px!important;flex-basis:52px!important}.resource-pagination{justify-content:center}}
 
-.resource-bg-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
-.resource-bg-bulk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px;padding:12px;border:1px solid #294e68;border-radius:11px;background:#0a1b2a}
-.resource-bg-status{font-size:11px;color:#9dbbd0;line-height:1.5;min-width:180px;flex:1}
-.resource-bg-bulk button:disabled{opacity:.55;cursor:wait}
 .resource-thumb-wrap{background:#0b1d2d!important}
 .resource-thumb{background:transparent!important}
-@media(max-width:600px){.resource-bg-bulk{align-items:stretch;flex-direction:column}.resource-bg-bulk button{width:100%}}
+@media(max-width:600px){.resource-bg-bulk button{width:100%}}
