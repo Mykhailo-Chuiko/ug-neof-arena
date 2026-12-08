@@ -565,3 +565,28 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 .topbar>div:first-child .page-title{display:inline-block;vertical-align:middle;margin:0 11px 0 0}
 .topbar>div:first-child .format-pill{vertical-align:middle;margin-top:0}
 @media(max-width:700px){.topbar>div:first-child .page-title{margin-right:7px}.topbar>div:first-child .format-pill{margin-top:0}}
+
+
+/* Subtle pulsing neon chips for the tournament format beside the page title */
+.topbar>div:first-child .format-pill b{
+ display:inline-flex;align-items:center;justify-content:center;
+ padding:3px 8px;border:1px solid #2876a2;border-radius:20px;
+ background:linear-gradient(120deg,#123b58,#10283f);
+ color:#a8e8ff;
+ box-shadow:0 0 10px #39b9ff20,inset 0 0 8px #39b9ff0c;
+ animation:formatChipPulse 2.4s ease-in-out infinite;
+}
+.topbar>div:first-child .format-pill b:last-of-type{
+ animation-delay:1.2s;
+ border-color:#53669b;
+ background:linear-gradient(120deg,#202c50,#17233e);
+ color:#c4d0ff;
+ box-shadow:0 0 10px #819cff20,inset 0 0 8px #819cff0c;
+}
+@keyframes formatChipPulse{
+ 0%,100%{transform:translateY(0);box-shadow:0 0 7px #39b9ff18,inset 0 0 7px #39b9ff0a}
+ 50%{transform:translateY(-1px);box-shadow:0 0 14px #39b9ff55,inset 0 0 10px #39b9ff18}
+}
+@media(prefers-reduced-motion:reduce){
+ .topbar>div:first-child .format-pill b{animation:none}
+}
