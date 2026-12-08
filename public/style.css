@@ -530,3 +530,23 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
  .profile-match-stat span{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.profile-winrate-track span{transition:none}}
+
+
+/* Compact tournament format badge in the top header */
+.top-right .format-pill{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ padding:7px 12px;border:1px solid #354b70;border-radius:30px;
+ color:#dce9ff;background:linear-gradient(110deg,#151f36,#111b30);
+ box-shadow:inset 0 1px 0 #ffffff0a,0 3px 14px #080f2029;
+ white-space:nowrap;font-size:11px;letter-spacing:.2px;
+}
+.format-pill .format-label{color:#91a6c2;font-weight:500}
+.format-pill b{color:#f0f5ff;font-weight:850;letter-spacing:.35px}
+.format-pill .format-separator{color:#6c83a6;font-weight:900}
+@media(max-width:760px){
+ .top-right .format-pill{font-size:9px;padding:6px 8px;gap:4px}
+}
+@media(max-width:420px){
+ .top-right .format-pill{font-size:8px;padding:5px 7px;gap:3px}
+ .format-pill .format-label{display:none}
+}
