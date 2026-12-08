@@ -301,6 +301,7 @@ async function handleApi(request, env) {
       if(tournament.scheduled_at&&new Date(tournament.scheduled_at).getTime()<=Date.now())return json({error:"Час реєстрації завершився."},400);
       const body=await readBody(request),nickname=safeText(body.nickname,40),gameId=safeText(body.game_id,30),telegram=safeText(body.telegram,100);
       if(nickname.length<2||!gameId||!telegram)return json({error:"Заповни нікнейм, ігровий ID та Telegram."},400);
+      if(gameId!==String(user.game_id))return json({error:"Ігровий ID має збігатися з ID твого акаунта. Якщо він неправильний — зміни його в профілі."},400);
       if(await db.prepare("SELECT id FROM tournament_registrations WHERE tournament_id=? AND game_id=? AND user_id<>?").bind(tournamentId,gameId,user.id).first())return json({error:"Цей ігровий ID уже зареєстрований на турнір."},409);
       const count=await db.prepare("SELECT COUNT(*) AS total FROM tournament_registrations WHERE tournament_id=?").bind(tournamentId).first();
       const existing=await db.prepare("SELECT id FROM tournament_registrations WHERE tournament_id=? AND user_id=?").bind(tournamentId,user.id).first();
@@ -315,6 +316,7 @@ async function handleApi(request, env) {
         db.prepare("DELETE FROM rounds WHERE match_id IN (SELECT id FROM matches WHERE tournament_id=?)").bind(tournamentId),
         db.prepare("DELETE FROM matches WHERE tournament_id=?").bind(tournamentId),
         db.prepare("DELETE FROM exclusions WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM tournament_registrations WHERE tournament_id=?").bind(tournamentId),
         db.prepare("DELETE FROM tournaments WHERE id=?").bind(tournamentId)
       ]);
       return json({ success: true });
@@ -348,6 +350,7 @@ async function handleApi(request, env) {
       const match = await db.prepare("SELECT id,guest_id,opponent_id FROM matches WHERE tournament_id=? AND match_number=?").bind(tournamentId, matchNumber).first();
       if (!match) return json({ error: "Матч не знайдено" }, 404);
       if(match.guest_id||match.opponent_id)return json({error:"Для цього матчу учасників уже визначено."},409);
+      if(await db.prepare("SELECT id FROM matches WHERE tournament_id=? AND id<>? AND (guest_id=? OR opponent_id=?) LIMIT 1").bind(tournamentId,match.id,guestId,guestId).first())return json({error:"Цей учасник уже призначений в іншому матчі."},409);
       const candidate = await db.prepare(`SELECT u.id,u.nickname,u.game_id FROM tournament_registrations r JOIN users u ON u.id=r.user_id
         WHERE r.tournament_id=? AND u.id <> ?
         AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.tournament_id=? AND e.user_id=u.id)
