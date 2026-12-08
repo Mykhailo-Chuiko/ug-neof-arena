@@ -451,3 +451,52 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
  .card:hover,.stat:hover,.btn.primary:hover{transform:none}
  .wallet-transaction:hover{padding-left:2px;padding-right:2px;background:transparent}
 }
+
+
+/* Premium live-stream call-to-action on the home hero */
+.hero-actions .stream-cta{
+ display:inline-flex;align-items:center;justify-content:center;gap:11px;
+ min-height:46px;padding:11px 18px;border:1px solid #a83249;
+ border-radius:11px;color:#ffe8ec;
+ background:linear-gradient(115deg,#4a1422 0%,#321321 58%,#211626 100%);
+ box-shadow:0 7px 24px #ff30451c,inset 0 1px 0 #ffffff0c;
+ letter-spacing:.15px;font-weight:800;position:relative;overflow:hidden;
+}
+.hero-actions .stream-cta::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(105deg,transparent 25%,#ff718015 50%,transparent 75%);
+ transform:translateX(-110%);transition:transform .55s ease;
+}
+.hero-actions .stream-cta:hover{
+ color:#fff;background:linear-gradient(115deg,#65192b,#401827 62%,#2b1929);
+ border-color:#e34b63;box-shadow:0 9px 28px #ff304533,0 0 0 3px #ff304510;
+ transform:translateY(-2px);
+}
+.hero-actions .stream-cta:hover::before{transform:translateX(110%)}
+.stream-cta-dot{
+ position:relative;display:inline-block;width:9px;height:9px;flex:0 0 9px;
+ border-radius:50%;background:#ff344f;
+ box-shadow:0 0 7px #ff344f,0 0 15px #ff344f;
+ animation:streamCtaPulse 1.25s ease-in-out infinite;
+}
+.stream-cta-dot::after{
+ content:"";position:absolute;inset:-5px;border:1px solid #ff5268;
+ border-radius:50%;animation:streamCtaRing 1.65s ease-out infinite;
+}
+.stream-cta-arrow{font-size:16px;line-height:1;color:#ff9baa;transition:transform .2s ease}
+.hero-actions .stream-cta:hover .stream-cta-arrow{transform:translate(2px,-2px)}
+@keyframes streamCtaPulse{
+ 0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 7px #ff344f,0 0 15px #ff344f}
+ 50%{opacity:.72;transform:scale(.82);box-shadow:0 0 3px #ff344f,0 0 8px #ff344f}
+}
+@keyframes streamCtaRing{
+ 0%{opacity:.8;transform:scale(.65)}
+ 100%{opacity:0;transform:scale(1.8)}
+}
+@media(max-width:600px){
+ .hero-actions .stream-cta{min-height:44px;padding:10px 14px;gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .stream-cta-dot,.stream-cta-dot::after{animation:none}
+ .hero-actions .stream-cta::before{display:none}
+}
