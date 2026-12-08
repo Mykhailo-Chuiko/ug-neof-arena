@@ -678,3 +678,11 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 
 /* Prevent native browser dropdowns: all selects use the centered UG picker */
 select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%238baec8%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+
+/* Account logout is available only from the profile page */
+.profile-logout-area{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:22px;padding:17px 18px;border:1px solid rgba(226,92,105,.2);border-radius:14px;background:linear-gradient(110deg,rgba(151,52,67,.075),rgba(13,27,43,.4))}
+.profile-logout-area strong{display:block;color:#e6edf6;font-size:13px;font-weight:650}
+.profile-logout-area .sub{margin:5px 0 0;color:#8da2b8;font-size:12px}
+.profile-logout-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border-color:rgba(231,99,112,.35);transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+.profile-logout-btn:hover{transform:translateY(-1px);background:rgba(177,55,70,.18);box-shadow:0 5px 18px rgba(190,58,72,.12)}
+@media(max-width:560px){.profile-logout-area{align-items:stretch;flex-direction:column}.profile-logout-btn{width:100%}}
