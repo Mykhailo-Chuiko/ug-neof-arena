@@ -633,3 +633,12 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 .resource-size-label{font-size:10px;margin-top:3px}
 .resource-edit-grid label input{box-sizing:border-box}
 @media(max-width:600px){.resource-form-panel{padding:12px}.resource-form-actions>*{flex:1}.resource-thumb-wrap{max-width:100%;max-height:220px}}
+
+/* Resource thumbnails stay compact regardless of the configured image canvas size */
+.resource-thumb-wrap{position:relative!important;width:56px!important;height:56px!important;min-width:56px!important;max-width:56px!important;min-height:56px!important;max-height:56px!important;flex:0 0 56px!important;overflow:hidden!important;border:1px solid #294e68!important;border-radius:9px!important;background:#081726!important}
+.resource-thumb{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;display:block!important}
+.resource-thumb-empty{position:absolute;inset:0;display:grid;place-items:center;padding:4px;text-align:center;font-size:9px;line-height:1.25;color:#9bb6c9;background:#0b1d2d}
+.resource-thumb-empty.hidden{display:none!important}
+.resource-page-summary{font-size:11px;color:#8faec5}
+.resource-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:600px){.resource-thumb-wrap{width:52px!important;height:52px!important;min-width:52px!important;max-width:52px!important;min-height:52px!important;max-height:52px!important;flex-basis:52px!important}.resource-pagination{justify-content:center}}
