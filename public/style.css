@@ -590,3 +590,14 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  .topbar>div:first-child .format-pill b{animation:none}
 }
+
+
+/* Gender-aware skins and admin correction controls in battle arena */
+.battle-gender-label{display:inline-flex;margin:5px 0 0;padding:3px 8px;border:1px solid #315d7a;border-radius:20px;background:#0b2438;color:#8edcff;font-size:10px;font-weight:750}
+.opponent-card .battle-gender-label{border-color:#66522e;background:#2a2418;color:#f2ce7d}
+.battle-skin-override{margin-top:14px;padding:12px;border:1px dashed #37617c;border-radius:11px;background:#081a29}
+.battle-skin-override label{display:block;margin-bottom:7px;color:#9fc5dc;font-size:11px;font-weight:800;letter-spacing:.5px}
+.battle-skin-override>div{display:flex;align-items:center;gap:8px}
+.battle-skin-override .input{min-width:0;flex:1;padding:8px 10px;font-size:12px}
+.battle-skin-override .btn{flex:none;white-space:nowrap}
+@media(max-width:600px){.battle-skin-override>div{align-items:stretch;flex-direction:column}.battle-skin-override .btn{width:100%}}
