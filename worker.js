@@ -78,6 +78,7 @@ async function ensureResourceDimensions(db) {
   const names = new Set((columns.results || []).map(column => column.name));
   if (!names.has("image_width")) await db.prepare("ALTER TABLE resources ADD COLUMN image_width INTEGER NOT NULL DEFAULT 64").run();
   if (!names.has("image_height")) await db.prepare("ALTER TABLE resources ADD COLUMN image_height INTEGER NOT NULL DEFAULT 64").run();
+  await db.prepare("UPDATE resources SET image_width=442,image_height=438 WHERE category IN ('skin_male','skin_female','skin') AND image_width=64 AND image_height=64").run();
 }
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
