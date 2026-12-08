@@ -694,6 +694,11 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:u
 
 /* Independent snowfall layer mounted directly from the HTML shell */
 #ugSnowOverlay{position:fixed!important;inset:0!important;z-index:2147483000!important;display:block!important;overflow:hidden!important;pointer-events:none!important;contain:strict!important}
-#ugSnowOverlay .ug-snowflake{position:absolute!important;top:-28px!important;display:block!important;color:rgba(239,248,255,.92)!important;line-height:1!important;text-shadow:0 0 6px rgba(174,219,248,.5)!important;opacity:0;pointer-events:none!important;animation-name:ugSnowfall!important;animation-timing-function:linear!important;animation-iteration-count:infinite!important;will-change:transform,opacity}
-@keyframes ugSnowfall{0%{transform:translate3d(0,-35px,0) rotate(0deg);opacity:0}8%{opacity:var(--ug-alpha,.7)}48%{transform:translate3d(calc(var(--ug-drift,35px)*.45),52vh,0) rotate(180deg);opacity:var(--ug-alpha,.7)}90%{opacity:var(--ug-alpha,.7)}100%{transform:translate3d(var(--ug-drift,35px),110vh,0) rotate(360deg);opacity:0}}
+#ugSnowOverlay .ug-snowflake{position:absolute!important;top:-28px!important;display:block!important;color:rgba(239,248,255,.92)!important;line-height:1!important;text-shadow:0 0 6px rgba(174,219,248,.5)!important;opacity:0;pointer-events:none!important;will-change:transform,opacity;animation-name:ugSnowDrift,ugSnowFadeFull!important;animation-duration:var(--ug-fall,32s),var(--ug-fall,32s)!important;animation-delay:var(--ug-delay,0s)!important;animation-timing-function:linear,ease-in-out!important;animation-iteration-count:infinite!important}
+#ugSnowOverlay .ug-life-short{animation-name:ugSnowDrift,ugSnowFadeShort!important}
+#ugSnowOverlay .ug-life-mid{animation-name:ugSnowDrift,ugSnowFadeMid!important}
+@keyframes ugSnowDrift{0%{transform:translate3d(0,-35px,0) rotate(0deg)}20%{transform:translate3d(var(--ug-x1,25px),20vh,0) rotate(calc(var(--ug-spin,360deg)*.18))}45%{transform:translate3d(var(--ug-x2,-35px),45vh,0) rotate(calc(var(--ug-spin,360deg)*.45))}70%{transform:translate3d(var(--ug-x3,50px),70vh,0) rotate(calc(var(--ug-spin,360deg)*.72))}100%{transform:translate3d(var(--ug-x4,-20px),112vh,0) rotate(var(--ug-spin,360deg))}}
+@keyframes ugSnowFadeFull{0%,5%{opacity:0}13%,78%{opacity:var(--ug-alpha,.7)}92%{opacity:calc(var(--ug-alpha,.7)*.65)}100%{opacity:0}}
+@keyframes ugSnowFadeMid{0%,5%{opacity:0}13%,55%{opacity:var(--ug-alpha,.7)}72%,100%{opacity:0}}
+@keyframes ugSnowFadeShort{0%,5%{opacity:0}13%,32%{opacity:var(--ug-alpha,.7)}43%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#ugSnowOverlay{display:block!important}#ugSnowOverlay .ug-snowflake{animation-duration:28s!important}}
