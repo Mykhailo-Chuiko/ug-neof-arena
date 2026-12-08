@@ -691,3 +691,9 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:u
 .arena-snow{position:fixed;inset:0;z-index:99999;overflow:hidden;pointer-events:none;contain:strict;isolation:isolate}
 .arena-snowflake{position:absolute;top:-32px;display:block;color:rgba(235,247,255,.92);line-height:1;text-shadow:0 0 5px rgba(160,211,244,.42);opacity:0;will-change:transform,opacity;animation:arenaSnowFall var(--snow-duration,18s) linear var(--snow-delay,0s) infinite}
 @keyframes arenaSnowFall{0%{transform:translate3d(0,-28px,0) rotate(0deg);opacity:0}7%{opacity:var(--snow-opacity,.7)}45%{transform:translate3d(calc(var(--snow-drift,35px)*.48),50vh,0) rotate(165deg);opacity:var(--snow-opacity,.7)}88%{opacity:var(--snow-opacity,.7)}100%{transform:translate3d(var(--snow-drift,35px),110vh,0) rotate(360deg);opacity:0}}
+
+/* Independent snowfall layer mounted directly from the HTML shell */
+#ugSnowOverlay{position:fixed!important;inset:0!important;z-index:2147483000!important;display:block!important;overflow:hidden!important;pointer-events:none!important;contain:strict!important}
+#ugSnowOverlay .ug-snowflake{position:absolute!important;top:-28px!important;display:block!important;color:rgba(239,248,255,.92)!important;line-height:1!important;text-shadow:0 0 6px rgba(174,219,248,.5)!important;opacity:0;pointer-events:none!important;animation-name:ugSnowfall!important;animation-timing-function:linear!important;animation-iteration-count:infinite!important;will-change:transform,opacity}
+@keyframes ugSnowfall{0%{transform:translate3d(0,-35px,0) rotate(0deg);opacity:0}8%{opacity:var(--ug-alpha,.7)}48%{transform:translate3d(calc(var(--ug-drift,35px)*.45),52vh,0) rotate(180deg);opacity:var(--ug-alpha,.7)}90%{opacity:var(--ug-alpha,.7)}100%{transform:translate3d(var(--ug-drift,35px),110vh,0) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#ugSnowOverlay{display:block!important}#ugSnowOverlay .ug-snowflake{animation-duration:28s!important}}
