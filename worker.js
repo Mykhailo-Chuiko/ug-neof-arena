@@ -380,6 +380,16 @@ async function handleApi(request, env) {
     return json({ success: true, id: result.meta.last_row_id }, 201);
   }
   const resourceRoute = path.match(/^\/api\/resources\/(\d+)$/);
+  if (resourceRoute && method === "PATCH") {
+    if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    const body = await readBody(request);
+    const category = safeText(body.category, 20), name = safeText(body.name, 120), imageUrl = safeText(body.image_url, 1000);
+    if (!RESOURCE_CATEGORIES.includes(category) || !name) return json({ error: "Вкажіть коректну категорію та назву ресурсу" }, 400);
+    if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) return json({ error: "Посилання на зображення має починатися з https://" }, 400);
+    const result = await db.prepare("UPDATE resources SET category=?, name=?, image_url=? WHERE id=?").bind(category, name, imageUrl || null, Number(resourceRoute[1])).run();
+    if (!result.meta.changes) return json({ error: "Ресурс не знайдено" }, 404);
+    return json({ success: true });
+  }
   if (resourceRoute && method === "DELETE") {
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
     await db.prepare("DELETE FROM resources WHERE id=?").bind(Number(resourceRoute[1])).run();
