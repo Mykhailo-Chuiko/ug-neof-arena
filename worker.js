@@ -282,7 +282,7 @@ async function handleApi(request, env) {
     await db.batch(Array.from({ length: 6 }, (_, i) => db.prepare("INSERT INTO matches (tournament_id, match_number) VALUES (?, ?)").bind(id, i + 1)));
     return json({ success: true, tournament: { id, title, description, status: "upcoming", scheduled_at:scheduledDate.toISOString(), capacity:16 } }, 201);
   }
-  const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status|delete))?$/);
+  const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status|delete|register))?$/);
   if (tournamentMatch) {
     const tournamentId = Number(tournamentMatch[1]), action = tournamentMatch[2] || "";
     const tournament = await db.prepare("SELECT * FROM tournaments WHERE id = ?").bind(tournamentId).first();
