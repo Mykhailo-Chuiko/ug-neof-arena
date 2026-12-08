@@ -500,3 +500,33 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
  .stream-cta-dot,.stream-cta-dot::after{animation:none}
  .hero-actions .stream-cta::before{display:none}
 }
+
+
+/* Player card match performance */
+.profile-performance{margin:4px 0 22px;padding:18px;border:1px solid #244967;border-radius:14px;background:linear-gradient(145deg,#0a1a2b,#102940 58%,#0c2032);box-shadow:inset 0 1px 0 #ffffff08}
+.profile-winrate-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.profile-winrate-head>div{display:flex;flex-direction:column;gap:3px}
+.profile-stat-kicker{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#7e9bb4}
+.profile-winrate-head b{font-size:14px;color:#c8dbea}
+.profile-winrate-head>strong{font-size:25px;line-height:1;font-weight:900;letter-spacing:-.5px;color:#52dfb0;text-shadow:0 0 16px #39d6a433;font-variant-numeric:tabular-nums}
+.profile-winrate-track{height:8px;border-radius:20px;overflow:hidden;background:#1a3045;border:1px solid #28465f;box-shadow:inset 0 1px 3px #0006}
+.profile-winrate-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#27bd91,#39b9ff);box-shadow:0 0 12px #39b9ff66;transition:width .7s cubic-bezier(.2,.75,.25,1)}
+.profile-match-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px}
+.profile-match-stat{min-width:0;padding:12px 8px;text-align:center;border:1px solid #1e3a54;border-radius:11px;background:#071625a8}
+.profile-match-stat strong{display:block;font-size:22px;line-height:1.2;font-weight:900;color:#edf7ff;font-variant-numeric:tabular-nums}
+.profile-match-stat span{display:block;margin-top:4px;font-size:11px;color:#8ca5bc}
+.profile-match-stat.wins strong{color:#45d9a8}
+.profile-match-stat.losses strong{color:#ff8190}
+.profile-stat-note{margin:12px 0 0;color:#7794ad;font-size:11px}
+.profile-info-card{align-self:start}
+.profile-info-card h3{margin:10px 0}
+.profile-info-divider{height:1px;background:#1d3855;margin:16px 0 6px}
+@media(max-width:600px){
+ .profile-performance{padding:14px;margin-top:0}
+ .profile-winrate-head>strong{font-size:23px}
+ .profile-match-stats{gap:7px}
+ .profile-match-stat{padding:10px 5px}
+ .profile-match-stat strong{font-size:19px}
+ .profile-match-stat span{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.profile-winrate-track span{transition:none}}
