@@ -686,3 +686,9 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:u
 .profile-logout-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border-color:rgba(231,99,112,.35);transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
 .profile-logout-btn:hover{transform:translateY(-1px);background:rgba(177,55,70,.18);box-shadow:0 5px 18px rgba(190,58,72,.12)}
 @media(max-width:560px){.profile-logout-area{align-items:stretch;flex-direction:column}.profile-logout-btn{width:100%}}
+
+/* Subtle animated snowfall across authentication and the entire arena */
+.arena-snow{position:fixed;inset:0;z-index:9000;overflow:hidden;pointer-events:none;contain:strict}
+.arena-snowflake{position:absolute;top:-34px;display:block;color:rgba(215,239,255,.88);line-height:1;text-shadow:0 0 7px rgba(114,195,239,.35);opacity:0;will-change:transform,opacity;animation:arenaSnowFall var(--snow-duration,20s) linear var(--snow-delay,0s) infinite}
+@keyframes arenaSnowFall{0%{transform:translate3d(0,-25px,0) rotate(0deg);opacity:0}8%{opacity:var(--snow-opacity,.5)}48%{transform:translate3d(calc(var(--snow-drift,40px)*.45),52vh,0) rotate(170deg);opacity:var(--snow-opacity,.5)}88%{opacity:var(--snow-opacity,.5)}100%{transform:translate3d(var(--snow-drift,40px),110vh,0) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.arena-snow{display:none}}
