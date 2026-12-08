@@ -652,3 +652,26 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 
 /* Tournament countdown and registration */
 .home-tournament-countdown{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:18px 0 24px;padding:20px;border:1px solid #244763;border-radius:18px;background:linear-gradient(115deg,#0c2034,#0b1b2c 68%,#10253a);box-shadow:0 12px 38px #0003}.home-countdown-info h3{font-size:21px;margin:8px 0}.home-countdown-info p{margin:0 0 14px}.countdown-open{color:#6ed49b;border:1px solid #3c9568;border-radius:30px;padding:3px 8px;font-size:10px;letter-spacing:1px}.countdown-units{display:flex;gap:9px}.countdown-unit{min-width:72px;padding:12px 9px;border:1px solid #203c56;border-radius:13px;background:#091726;text-align:center}.countdown-unit b{display:block;color:#39caff;font-size:25px;font-variant-numeric:tabular-nums}.countdown-unit span{display:block;margin-top:6px;color:#8ba4bb;font-size:10px;letter-spacing:1px}.tournament-modal-body{padding:18px;display:grid;gap:13px;overflow:auto}.tournament-modal-body label{display:grid;gap:7px;color:#a9c1d5;font-size:12px}.tournament-form-modal{max-height:90vh}.tournament-row-main{min-width:180px;flex:1}.tournament-detail-meta{padding:12px 14px;margin-bottom:14px;border:1px solid #23435d;border-radius:12px;background:#0b1d2e;display:grid;gap:8px;color:#b8d4e9}.tournament-detail-meta span,.registered-players-list{font-size:12px;color:#91abc1}.registered-players-list{display:grid;gap:5px;padding-top:8px;border-top:1px solid #24445e}.registered-players-list b{color:#d9efff}@media(max-width:700px){.home-tournament-countdown{align-items:stretch;flex-direction:column}.countdown-units{display:grid;grid-template-columns:repeat(4,1fr)}.countdown-unit{min-width:0;padding:10px 4px}.countdown-unit b{font-size:20px}.tournament-row{flex-wrap:wrap}.tournament-row-main{flex-basis:100%}}
+
+/* Refined upcoming tournament card — inspired by the supplied reference */
+.home-tournament-countdown{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:28px;min-height:188px;margin:20px 0 26px;padding:22px 20px;border:1px solid rgba(73,133,177,.25);border-radius:19px;background:linear-gradient(112deg,#0d2034 0%,#0b1a2b 58%,#0d2035 100%);box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px 0 rgba(180,220,255,.035);overflow:hidden}
+.home-tournament-countdown:before{content:"";position:absolute;z-index:-1;right:18%;top:-110px;width:270px;height:270px;border-radius:50%;background:rgba(28,174,226,.07);filter:blur(55px);pointer-events:none}
+.home-countdown-info{flex:1;min-width:0}
+.home-countdown-kicker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#49c9e8;font-size:13px;font-weight:600;letter-spacing:1.25px}
+.home-countdown-kicker>i{font-style:normal;color:#58748b}
+.countdown-open{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid rgba(91,202,145,.52);border-radius:30px;background:rgba(44,155,103,.09);color:#75d9a4;font-size:10px;font-weight:600;letter-spacing:.8px;white-space:nowrap}
+.countdown-open-dot{width:6px;height:6px;border-radius:50%;background:#65d99a;box-shadow:0 0 9px rgba(101,217,154,.8);animation:countdownPulse 1.8s ease-in-out infinite}
+.home-countdown-info h3{margin:10px 0 8px;color:#e7f3ff;font-size:21px;font-weight:750;letter-spacing:.25px}
+.home-countdown-meta{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:#91a8bf;font-size:13px}
+.home-countdown-meta b{color:#d0e5f7;font-weight:650}
+.home-countdown-join{min-height:42px;padding:0 20px;border-radius:11px;box-shadow:0 5px 18px rgba(42,177,235,.15);transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+.home-countdown-join:hover{transform:translateY(-2px);box-shadow:0 8px 23px rgba(42,177,235,.25);filter:brightness(1.08)}
+.home-countdown-join span{margin-left:9px;font-size:17px;transition:transform .2s ease}
+.home-countdown-join:hover span{transform:translateX(3px)}
+.countdown-units{display:grid;grid-template-columns:repeat(4,minmax(66px,78px));gap:10px;flex-shrink:0}
+.countdown-unit{display:flex;min-height:92px;flex-direction:column;align-items:center;justify-content:center;padding:12px 8px;border:1px solid rgba(65,111,151,.24);border-radius:13px;background:linear-gradient(180deg,rgba(9,26,43,.92),rgba(8,21,36,.82));box-shadow:inset 0 1px 0 rgba(255,255,255,.025);transition:border-color .25s ease,transform .25s ease}
+.countdown-unit:hover{border-color:rgba(52,196,237,.45);transform:translateY(-2px)}
+.countdown-unit b{display:block;color:#39c9ef;font-size:27px;font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(57,201,239,.12)}
+.countdown-unit span{display:block;margin-top:10px;color:#829bb3;font-size:10px;font-weight:550;letter-spacing:1.2px}
+@keyframes countdownPulse{0%,100%{opacity:1;box-shadow:0 0 9px rgba(101,217,154,.8)}50%{opacity:.55;box-shadow:0 0 3px rgba(101,217,154,.35)}}
+@media(max-width:760px){.home-tournament-countdown{align-items:stretch;flex-direction:column;gap:20px;padding:18px}.countdown-units{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.countdown-unit{min-height:76px;padding:9px 4px}.countdown-unit b{font-size:22px}.countdown-unit span{margin-top:7px;font-size:9px}.home-countdown-kicker{font-size:11px}.home-countdown-info h3{font-size:19px}}
