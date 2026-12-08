@@ -164,7 +164,13 @@ async function handleApi(request, env) {
     const user = await requireUser(request, db);
     if (!user) return json({ authenticated: false }, 401);
     const profile = await db.prepare("SELECT avatar_data FROM user_profiles WHERE user_id=?").bind(user.id).first();
+    const stats = await db.prepare(`SELECT
+      COUNT(*) AS matches,
+      COALESCE(SUM(CASE WHEN (m.guest_id=? AND m.guest_score>m.opponent_score) OR (m.opponent_id=? AND m.opponent_score>m.guest_score) THEN 1 ELSE 0 END),0) AS wins
+      FROM matches m WHERE (m.guest_id=? OR m.opponent_id=?) AND m.status='completed'`).bind(user.id,user.id,user.id,user.id).first();
     user.avatar_data = profile?.avatar_data || null;
+    const matches = Number(stats?.matches || 0), wins = Number(stats?.wins || 0);
+    user.stats = { matches, wins, losses: Math.max(0,matches-wins) };
     return json({ authenticated: true, user });
   }
   if (method === "POST" && path === "/api/logout") {
