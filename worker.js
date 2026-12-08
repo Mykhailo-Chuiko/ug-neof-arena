@@ -2,7 +2,7 @@ const COOKIE_NAME = "ugna_session";
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
 const ADMIN_ROLES = ["owner", "deputy"];
-const RESOURCE_CATEGORIES = ["map", "weapon", "skin", "armor"];
+const RESOURCE_CATEGORIES = ["map", "weapon", "skin", "skin_male", "skin_female", "armor"];
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extraHeaders } });
