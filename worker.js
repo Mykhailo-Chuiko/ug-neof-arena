@@ -73,6 +73,12 @@ async function requireUser(request, db) {
   const user = await getCurrentUser(request, db);
   return user || null;
 }
+async function ensureResourceDimensions(db) {
+  const columns = await db.prepare("PRAGMA table_info(resources)").all();
+  const names = new Set((columns.results || []).map(column => column.name));
+  if (!names.has("image_width")) await db.prepare("ALTER TABLE resources ADD COLUMN image_width INTEGER NOT NULL DEFAULT 64").run();
+  if (!names.has("image_height")) await db.prepare("ALTER TABLE resources ADD COLUMN image_height INTEGER NOT NULL DEFAULT 64").run();
+}
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -368,25 +374,32 @@ async function handleApi(request, env) {
     }
   }
   if (path === "/api/resources" && method === "GET") {
-    const rows = await db.prepare("SELECT id,category,name,image_url FROM resources ORDER BY category,name").all();
+    await ensureResourceDimensions(db);
+    const rows = await db.prepare("SELECT id,category,name,image_url,image_width,image_height FROM resources ORDER BY category,name").all();
     return json({ resources: rows.results || [] });
   }
   if (path === "/api/resources" && method === "POST") {
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    await ensureResourceDimensions(db);
     const body = await readBody(request), category = safeText(body.category, 20), name = safeText(body.name, 120), imageUrl = safeText(body.image_url, 1000);
+    const imageWidth = Number(body.image_width ?? 64), imageHeight = Number(body.image_height ?? 64);
     if (!RESOURCE_CATEGORIES.includes(category) || !name) return json({ error: "Вкажіть коректну категорію та назву ресурсу" }, 400);
+    if (!Number.isInteger(imageWidth) || imageWidth < 20 || imageWidth > 1000 || !Number.isInteger(imageHeight) || imageHeight < 20 || imageHeight > 1000) return json({ error: "Розмір зображення має бути цілим числом від 20 до 1000 px" }, 400);
     if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) return json({ error: "Посилання на зображення має починатися з https://" }, 400);
-    const result = await db.prepare("INSERT INTO resources (category,name,image_url) VALUES (?,?,?)").bind(category,name,imageUrl || null).run();
+    const result = await db.prepare("INSERT INTO resources (category,name,image_url,image_width,image_height) VALUES (?,?,?,?,?)").bind(category,name,imageUrl || null,imageWidth,imageHeight).run();
     return json({ success: true, id: result.meta.last_row_id }, 201);
   }
   const resourceRoute = path.match(/^\/api\/resources\/(\d+)$/);
   if (resourceRoute && method === "PATCH") {
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
+    await ensureResourceDimensions(db);
     const body = await readBody(request);
     const category = safeText(body.category, 20), name = safeText(body.name, 120), imageUrl = safeText(body.image_url, 1000);
+    const imageWidth = Number(body.image_width ?? 64), imageHeight = Number(body.image_height ?? 64);
     if (!RESOURCE_CATEGORIES.includes(category) || !name) return json({ error: "Вкажіть коректну категорію та назву ресурсу" }, 400);
+    if (!Number.isInteger(imageWidth) || imageWidth < 20 || imageWidth > 1000 || !Number.isInteger(imageHeight) || imageHeight < 20 || imageHeight > 1000) return json({ error: "Розмір зображення має бути цілим числом від 20 до 1000 px" }, 400);
     if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) return json({ error: "Посилання на зображення має починатися з https://" }, 400);
-    const result = await db.prepare("UPDATE resources SET category=?, name=?, image_url=? WHERE id=?").bind(category, name, imageUrl || null, Number(resourceRoute[1])).run();
+    const result = await db.prepare("UPDATE resources SET category=?, name=?, image_url=?, image_width=?, image_height=? WHERE id=?").bind(category, name, imageUrl || null, imageWidth, imageHeight, Number(resourceRoute[1])).run();
     if (!result.meta.changes) return json({ error: "Ресурс не знайдено" }, 404);
     return json({ success: true });
   }
