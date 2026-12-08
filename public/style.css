@@ -559,3 +559,9 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
 .format-pill .format-separator{color:#6c83a6;font-weight:900}
 @media(max-width:700px){.topbar>div:first-child .format-pill{margin-top:7px;padding:5px 9px;font-size:9px;gap:4px}}
 @media(max-width:420px){.topbar>div:first-child .format-pill{font-size:8px;padding:5px 7px;gap:3px}.format-pill .format-label{display:none}}
+
+
+/* Keep format badge on the same line, immediately right of the page title */
+.topbar>div:first-child .page-title{display:inline-block;vertical-align:middle;margin:0 11px 0 0}
+.topbar>div:first-child .format-pill{vertical-align:middle;margin-top:0}
+@media(max-width:700px){.topbar>div:first-child .page-title{margin-right:7px}.topbar>div:first-child .format-pill{margin-top:0}}
