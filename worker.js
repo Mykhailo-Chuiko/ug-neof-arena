@@ -291,7 +291,7 @@ async function handleApi(request, env) {
       await ensureTournamentRegistrationTables(db);
       const [matches,registrations]=await Promise.all([
         db.prepare(`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname FROM matches m LEFT JOIN users g ON g.id=m.guest_id LEFT JOIN users o ON o.id=m.opponent_id WHERE m.tournament_id=? ORDER BY m.match_number`).bind(tournamentId).all(),
-        db.prepare("SELECT r.nickname,r.game_id,r.telegram,r.created_at FROM tournament_registrations r WHERE r.tournament_id=? ORDER BY r.created_at ASC").bind(tournamentId).all()
+        db.prepare("SELECT r.nickname,r.game_id,CASE WHEN ? = 'owner' OR ? = 'deputy' THEN r.telegram ELSE NULL END AS telegram,r.created_at FROM tournament_registrations r WHERE r.tournament_id=? ORDER BY r.created_at ASC").bind(user.role,user.role,tournamentId).all()
       ]);
       return json({ tournament, matches: matches.results || [], registrations:registrations.results||[] });
     }
