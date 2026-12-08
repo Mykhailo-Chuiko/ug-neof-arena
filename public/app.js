@@ -216,18 +216,57 @@ function openBattle(tournamentId,matchNumber,matchId){
  $("battleDialog").classList.remove("hidden");
 }
 function randomItem(category){const list=battleResources.filter(r=>r.category===category);return list.length?list[Math.floor(Math.random()*list.length)]:null;}
+function detectPlayerGender(nickname){
+ const first=String(nickname||"").replace(/_/g," ").trim().split(/\s+/)[0]?.toLocaleLowerCase("uk-UA").replace(/[^\p{L}’'-]/gu,"")||"";
+ if(!first)return null;
+ const female=new Set(["анастасія","анастасия","анна","марія","мария","олена","елена","катерина","екатерина","наталія","наталья","ірина","ирина","вікторія","виктория","дарина","дарья","софія","софия","єва","ева","поліна","полина","юлія","юлия","валерія","валерия","діана","диана","аліна","алина","ксенія","ксения","людмила","світлана","светлана","оксана","маргарита","вероніка","вероника","ярина","богдана","соломія","христина","емілія","эмилия","таїсія","таисия","злата","мілана","милана","віолетта","алла","надія","надежда","любов","віра","вера","галина","тетяна","татьяна","єлизавета","елизавета","лілія","лилия","каріна","карина","евеліна","олександра"]);
+ const male=new Set(["михайло","михаил","олександр","александр","андрій","андрей","максим","артем","артём","дмитро","дмитрий","іван","иван","владислав","богдан","данило","данил","роман","сергій","сергей","євген","евгений","павло","павел","віктор","виктор","юрій","юрий","олег","тарас","назар","микита","никита","ілля","илья","лука","лев","марк","матвій","матвей","тимур","кирил","кирилл","руслан","ярослав","григорій","григорий","костянтин","константин","валентин","петро","петр","степан","остап","денис","едуард","антон","віталій","витали"]);
+ if(female.has(first))return "female";
+ if(male.has(first))return "male";
+ if(["саша","женя","валя","шура","даня"].includes(first))return null;
+ if(/[ая]$/u.test(first))return "female";
+ if(/[бвгґджзйклмнпрстфхцчшщьо]$/u.test(first))return "male";
+ return null;
+}
+function genderLabel(player){const g=detectPlayerGender(player?.nickname);return g==="female"?"Жіночий скін":g==="male"?"Чоловічий скін":"Стать за ніком не визначена";}
 function showResourceImage(item){const visual=$("battleMapVisual");if(item?.image_url){visual.innerHTML='<img src="'+esc(item.image_url)+'" alt="'+esc(item.name)+'">';}else{visual.innerHTML='<div class="map-placeholder"><span>◎</span><b>'+esc(item?.name||"КАРТА НЕ ДОДАНА")+'</b><small>'+(item?"Зображення не вказане в ресурсах":"Додай карти в керуванні ресурсами")+'</small></div>';}}
-function spinSlot(id,category,selectionKey){
- const el=$(id),pool=battleResources.filter(r=>r.category===category),picked=randomItem(category);
+function spinSlotFromPool(id,pool,selectionKey){
+ const el=$(id),picked=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
  if(!pool.length){el.textContent="Не додано";currentBattle.selections[selectionKey]="";return Promise.resolve(null);}
  el.classList.add("is-spinning");let ticks=0;
  return new Promise(resolve=>{const timer=setInterval(()=>{el.textContent=pool[Math.floor(Math.random()*pool.length)].name;ticks++;if(ticks>=15){clearInterval(timer);el.textContent=picked.name;el.classList.remove("is-spinning");currentBattle.selections[selectionKey]=picked.name;resolve(picked);}},85);});
 }
+function spinSlot(id,category,selectionKey){return spinSlotFromPool(id,battleResources.filter(r=>r.category===category),selectionKey);}
+function spinPlayerSkin(id,player,selectionKey){
+ const gender=detectPlayerGender(player?.nickname);
+ const category=gender==="female"?"skin_female":gender==="male"?"skin_male":null;
+ const specific=category?battleResources.filter(r=>r.category===category):[];
+ const pool=specific.length?specific:battleResources.filter(r=>r.category==="skin");
+ return spinSlotFromPool(id,pool,selectionKey);
+}
+function renderBattleSkinOverrides(){
+ if(!isAdmin())return;
+ ["guest","opponent"].forEach(side=>{
+  const box=$(side+"SkinAdmin"),select=$(side+"SkinChoice");
+  if(!box||!select)return;
+  box.classList.remove("hidden");
+  const skins=battleResources.filter(r=>["skin_male","skin_female","skin"].includes(r.category));
+  select.innerHTML='<option value="">Обрати скін вручну…</option>'+skins.map(r=>'<option value="'+r.id+'">'+esc(r.name)+' · '+(r.category==="skin_female"?"жіночий":r.category==="skin_male"?"чоловічий":"універсальний")+'</option>').join("");
+ });
+}
+function applyBattleSkin(side){
+ if(!isAdmin()||!currentBattle)return;
+ const item=battleResources.find(r=>String(r.id)===$(side+"SkinChoice")?.value);
+ if(!item){toast("Спочатку обери скін зі списку.");return;}
+ currentBattle.selections[side+"_skin"]=item.name;
+ $(side+"Skin").textContent=item.name;
+ toast((side==="guest"?"Скін гостя":"Скін суперника")+" змінено вручну.");
+}
 async function spinBattleResources(){
  if(!currentBattle?.guest||!currentBattle?.opponent)return;
  const tasks=[
-  spinSlot("guestWeapon","weapon","guest_weapon"),spinSlot("guestSkin","skin","guest_skin"),spinSlot("guestArmor","armor","guest_armor"),
-  spinSlot("opponentWeapon","weapon","opponent_weapon"),spinSlot("opponentSkin","skin","opponent_skin"),spinSlot("opponentArmor","armor","opponent_armor"),
+  spinSlot("guestWeapon","weapon","guest_weapon"),spinPlayerSkin("guestSkin",currentBattle.guest,"guest_skin"),spinSlot("guestArmor","armor","guest_armor"),
+  spinSlot("opponentWeapon","weapon","opponent_weapon"),spinPlayerSkin("opponentSkin",currentBattle.opponent,"opponent_skin"),spinSlot("opponentArmor","armor","opponent_armor"),
   spinSlot("battleMapName","map","map")
  ];
  const results=await Promise.all(tasks);showResourceImage(results[6]);
@@ -250,6 +289,7 @@ async function animateOpponentRoulette(pool,finalOpponent){
  }
  nameEl.textContent=finalOpponent.nickname;
  idEl.textContent="GAME ID · "+finalOpponent.game_id;
+ $("battleOpponentGender").textContent=genderLabel(finalOpponent);
  avatarEl.textContent=(finalOpponent.nickname||"?")[0].toUpperCase();
  nameEl.classList.remove("is-spinning");idEl.classList.remove("is-spinning");
 }
@@ -263,7 +303,7 @@ async function startBattleRoulette(){
   const guest=players.find(p=>String(p.game_id)===gameId);
   if(!guest)throw Error("Не вдалося завантажити профіль гостя.");
   currentBattle.guest=guest;
-  $("battleGuestName").textContent=guest.nickname;$("battleGuestGameId").textContent="GAME ID · "+guest.game_id;$("battleGuestAvatar").textContent=(guest.nickname||"G")[0].toUpperCase();
+  $("battleGuestName").textContent=guest.nickname;$("battleGuestGameId").textContent="GAME ID · "+guest.game_id;$("battleGuestGender").textContent=genderLabel(guest);$("battleGuestAvatar").textContent=(guest.nickname||"G")[0].toUpperCase();
   $("battleOpponentName").textContent="Пошук суперника…";$("battleOpponentGameId").textContent="РУЛЕТКА ЗАПУЩЕНА";$("battleOpponentAvatar").textContent="?";
   $("battleSetup").classList.add("hidden");$("battleArena").classList.remove("hidden");$("battleFooter").classList.remove("hidden");
   const rouletteRequest=post("/tournaments/"+currentBattle.tournamentId+"/roulette",{match_number:currentBattle.matchNumber,guest_game_id:gameId});
@@ -271,6 +311,7 @@ async function startBattleRoulette(){
   if(!d.opponent)throw Error("Сервер не повернув суперника.");
   currentBattle.opponent=d.opponent;
   await animateOpponentRoulette(players,d.opponent);
+  renderBattleSkinOverrides();
   toast("Суперника обрано. Запускаємо рулетку ресурсів…");
   await spinBattleResources();
  }catch(e){toast(e.message);$("battleSetup").classList.remove("hidden");$("battleArena").classList.add("hidden");$("battleFooter").classList.add("hidden");}finally{button.disabled=false;button.textContent="ЗАПУСТИТИ ВИБІР";}
@@ -288,7 +329,7 @@ async function openMatch(id){try{selectedMatch=id;const d=await api("/matches/"+
 async function saveRound(){try{await post("/matches/"+selectedMatch+"/rounds",{round_number:Number($("roundNumber").value),winner_id:Number($("roundWinner").value),map_name:$("roundMap").value,weapon_name:$("roundWeapon").value,skin_name:$("roundSkin").value,armor_name:$("roundArmor").value});toast("Раунд збережено.");openMatch(selectedMatch);loadStats();}catch(e){toast(e.message);}}
 async function loadMessages(){try{const d=await api("/matches/"+selectedMatch+"/messages");$("matchMessages").innerHTML=(d.messages||[]).map(m=>'<div class="chat-line"><b>'+esc(m.nickname)+'</b><div>'+esc(m.message)+'</div></div>').join("")||'<div class="empty">Повідомлень поки немає</div>';}catch(e){$("matchMessages").textContent=e.message;}}
 async function sendMatchMessage(){try{await post("/matches/"+selectedMatch+"/messages",{message:$("matchMessageInput").value});$("matchMessageInput").value="";loadMessages();}catch(e){toast(e.message);}}
-async function loadResources(){try{const d=await api("/resources");$("resourceList").innerHTML=(d.resources||[]).map(r=>'<div class="resource-row"><div><b>'+esc(r.name)+'</b><div class="sub">'+esc(r.category)+'</div></div>'+(isAdmin()?'<button class="btn danger small" onclick="deleteResource('+r.id+')">Видалити</button>':"")+'</div>').join("")||'<div class="empty">Ресурсів поки немає</div>';}catch(e){$("resourceList").textContent=e.message;}}
+async function loadResources(){try{const d=await api("/resources");const labels={map:"Мапа",weapon:"Зброя",skin_male:"Чоловічі скіни",skin_female:"Жіночі скіни",skin:"Універсальний скін",armor:"Броня"};$("resourceList").innerHTML=(d.resources||[]).map(r=>'<div class="resource-row"><div><b>'+esc(r.name)+'</b><div class="sub">'+(labels[r.category]||esc(r.category))+'</div></div>'+(isAdmin()?'<button class="btn danger small" onclick="deleteResource('+r.id+')">Видалити</button>':"")+'</div>').join("")||'<div class="empty">Ресурсів поки немає</div>';}catch(e){$("resourceList").textContent=e.message;}}
 async function addResource(){try{await post("/resources",{category:$("resourceCategory").value,name:$("resourceName").value,image_url:$("resourceImage").value});$("resourceName").value="";$("resourceImage").value="";loadResources();toast("Ресурс додано.");}catch(e){toast(e.message);}}
 async function deleteResource(id){if(!await ugDialog({title:"Видалити ресурс?",message:"Цей ресурс буде видалено з арени.",confirmText:"Так, видалити",danger:true}))return;try{await api("/resources/"+id,{method:"DELETE"});loadResources();}catch(e){toast(e.message);}}
 async function creditWallet(all=false,operation="credit"){
@@ -318,5 +359,5 @@ async function debitWallet(){return creditWallet(false,"debit");}
 
 async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";if(currentUser?.role==="owner"){await loadPasswordResetRequests();if(!passwordResetAdminPoller)passwordResetAdminPoller=setInterval(()=>{if(currentUser?.role==="owner"&&$("page-control")?.classList.contains("active"))loadPasswordResetRequests();},15000);}}
 async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_id:$("roleUserId").value.trim(),role:$("roleValue").value})});toast("Роль оновлено.");$("roleUserId").value="";loadPlayers();}catch(e){toast(e.message);}}
-window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
+window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.applyBattleSkin=applyBattleSkin;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 loadProfile();
