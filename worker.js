@@ -47,11 +47,11 @@ async function verifyPassword(password, stored) {
     return difference === 0;
   } catch { return false; }
 }
-function cookieHeader(token) { return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`; }
+function cookieHeader(token) { const expires = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toUTCString(); return `${COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}; Expires=${expires}`; }
 function clearCookieHeader() { return `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`; }
 async function createSession(db, userId) {
   const token = randomToken(), tokenHash = await sha256(token);
-  await db.prepare("INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+7 days'))").bind(userId, tokenHash).run();
+  await db.prepare("INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").bind(userId, tokenHash).run();
   return token;
 }
 async function getCurrentUser(request, db) {
