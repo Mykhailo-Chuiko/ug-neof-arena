@@ -467,6 +467,8 @@ function renderFortuneWheel(){
   label.textContent=prize.label||prize.name;label.title=prize.name;
   label.style.left=(50+Math.sin(rad)*31)+"%";
   label.style.top=(50-Math.cos(rad)*31)+"%";
+  const initialReadable=mid>90&&mid<270?mid-180:mid;
+  label.style.setProperty("--label-rotation",initialReadable+"deg");
   wheel.appendChild(label);
  });
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
