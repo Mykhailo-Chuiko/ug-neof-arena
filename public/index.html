@@ -154,16 +154,28 @@
       f.style.setProperty("--ug-alpha",(0.42+Math.random()*.42).toFixed(2));
       return f;
     }
+    let snowBuildToken=0;
     function setSnowCount(count){
-      while(layer.children.length<count)layer.appendChild(createSnowflake());
-      while(layer.children.length>count)layer.lastElementChild.remove();
       amount=count;
+      const token=++snowBuildToken;
+      while(layer.children.length>count)layer.lastElementChild.remove();
+      if(layer.children.length>=count)return;
+      const addBatch=()=>{
+        if(token!==snowBuildToken)return;
+        let added=0;
+        while(layer.children.length<count&&added<6){
+          layer.appendChild(createSnowflake());
+          added++;
+        }
+        if(layer.children.length<count)requestAnimationFrame(addBatch);
+      };
+      requestAnimationFrame(addBatch);
     }
     window.ugSetSnowAmount=function(value){const next=Math.max(0,Math.min(180,Math.round(Number(value)||0)));setSnowCount(next);};
     window.ugSaveSnowAmount=function(){try{localStorage.setItem("ugSnowAmount",String(amount));}catch(e){}};
     window.ugGetSnowAmount=function(){return amount;};
-    setSnowCount(amount);
     document.body.appendChild(layer);
+    setSnowCount(amount);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountUGSnow,{once:true});
   else mountUGSnow();
