@@ -481,16 +481,25 @@ function spinFortuneWheel(){
  const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
  let roll=Math.random()*total,sector=fortuneWheelPrizes.findIndex(p=>(roll-=p.weight)<0);
  if(sector<0)sector=fortuneWheelPrizes.length-1;
- const mid=(sector+.5)*(360/fortuneWheelPrizes.length);
- const align=(360-mid)%360;
- fortuneWheelRotation+=360*7+align;
+ const slice=360/fortuneWheelPrizes.length;
+ const mid=(sector+.5)*slice;
+ // Pointer is fixed at 12 o'clock. Include the previous rotation when calculating the next stop.
+ const current=((fortuneWheelRotation%360)+360)%360;
+ const targetAngle=(360-mid)%360;
+ const delta=(targetAngle-current+360)%360;
+ const startRotation=fortuneWheelRotation;
+ fortuneWheelRotation=startRotation+360*7+delta;
  wheel.classList.add("has-spun","is-spinning");
+ wheel.style.animation="none";
  wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
- wheel.style.transition="none";wheel.style.transform="rotate("+(fortuneWheelRotation-360*7-align)+"deg)";
- void wheel.offsetWidth;wheel.style.transition="";wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
+ wheel.style.transition="none";
+ wheel.style.transform="rotate("+startRotation+"deg)";
+ void wheel.offsetWidth;
+ wheel.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
+ wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
  window.setTimeout(()=>{
   wheel.classList.remove("is-spinning");wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
-  result.textContent="Випало: "+fortuneWheelPrizes[sector].name+" · Шанс: "+fortuneWheelPrizes[sector].weight+"%";
+  result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
   result.classList.add("is-result");button.disabled=false;button.innerHTML="<span>✦</span> SPIN ЩЕ РАЗ <span>✦</span>";fortuneWheelBusy=false;
  },5900);
 }
