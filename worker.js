@@ -257,6 +257,11 @@ async function handleApi(request, env) {
       if(!result.meta.changes)return json({error:"Лист не знайдено."},404);
       return json({success:true,winner_selected:body.winner_selected});
     }
+    if(method==="DELETE"){
+      const result=await db.prepare("DELETE FROM gift_letters WHERE id=?").bind(id).run();
+      if(!result.meta.changes)return json({error:"Лист не знайдено або його вже видалено."},404);
+      return json({success:true});
+    }
     const status=safeText(body.status,20);
     if(status!=="reviewed")return json({error:"Некоректна дія з листом."},400);
     const result=await db.prepare("UPDATE gift_letters SET status='reviewed',reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='new'").bind(id).run();
