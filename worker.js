@@ -112,6 +112,20 @@ async function ensureWalletTables(db) {
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`).run();
 }
+async function ensureFortuneWheelTables(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS fortune_wheel_state (
+    user_id INTEGER PRIMARY KEY,
+    last_free_at TEXT
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS fortune_wheel_spins (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    prize_index INTEGER NOT NULL,
+    prize_name TEXT NOT NULL,
+    spin_type TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+}
 async function handleApi(request, env) {
   if (!env.DB) return json({ error: "База даних DB не підключена" }, 500);
   const db = env.DB, url = new URL(request.url), path = url.pathname, method = request.method;
@@ -276,6 +290,51 @@ async function handleApi(request, env) {
     const result=await db.prepare("UPDATE gift_letters SET status='reviewed',reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='new'").bind(id).run();
     if(!result.meta.changes)return json({error:"Лист не знайдено або його вже опрацьовано."},404);
     return json({success:true});
+  }
+
+  if (path === "/api/fortune-wheel" && (method === "GET" || method === "POST")) {
+    await ensureFortuneWheelTables(db);
+    await ensureWalletTables(db);
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id,balance) VALUES (?,0)").bind(user.id).run();
+    await db.prepare("INSERT OR IGNORE INTO fortune_wheel_state (user_id,last_free_at) VALUES (?,NULL)").bind(user.id).run();
+    if (method === "GET") {
+      const [state,wallet] = await Promise.all([
+        db.prepare("SELECT last_free_at,MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first(),
+        db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first()
+      ]);
+      const cooldown = Number(state?.cooldown_seconds || 0);
+      return json({ is_admin:isAdmin(user), free_available:isAdmin(user)||cooldown<=0, cooldown_seconds:isAdmin(user)?0:cooldown, balance:Number(wallet?.balance||0), paid_cost:150 });
+    }
+    const body=await readBody(request);
+    const mode=isAdmin(user)?"free":safeText(body.mode,10);
+    if(!["free","paid"].includes(mode))return json({error:"Некоректний тип обертання."},400);
+    if(mode==="free"){
+      const claim=await db.prepare("UPDATE fortune_wheel_state SET last_free_at=CURRENT_TIMESTAMP WHERE user_id=? AND (last_free_at IS NULL OR last_free_at<=datetime('now','-24 hours'))").bind(user.id).run();
+      if(!isAdmin(user)&&!claim.meta.changes){
+        const state=await db.prepare("SELECT MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first();
+        return json({error:"Безкоштовне обертання буде доступне через "+Math.ceil(Number(state?.cooldown_seconds||0)/60)+" хв.",cooldown_seconds:Number(state?.cooldown_seconds||0)},429);
+      }
+    } else {
+      const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-150,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=150 RETURNING balance").bind(user.id).first();
+      if(!debit)return json({error:"Недостатньо UG COINS. Для платного обертання потрібно 150 монет."},409);
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, -150, ?, 'debit', 'Платне обертання колеса фортуни')").bind(user.id,Number(debit.balance)).run();
+    }
+    const prizes=[
+      {name:"350 000 грн",weight:40},{name:"750 000 грн",weight:25},{name:"900 000 грн",weight:15},
+      {name:"15 UG coin",weight:5},{name:"50 UG coin",weight:4},{name:"100 UG coin",weight:3},
+      {name:"Бронежилети · 10 шт.",weight:3},{name:"5 000 000 грн",weight:2},
+      {name:"Джекпот · VIP статус",weight:1},{name:"+20% до шансу в розіграші",weight:2}
+    ];
+    const random=new Uint32Array(1);crypto.getRandomValues(random);
+    let roll=(random[0]/4294967296)*100,prizeIndex=prizes.findIndex(prize=>(roll-=prize.weight)<0);
+    if(prizeIndex<0)prizeIndex=prizes.length-1;
+    const prize=prizes[prizeIndex];
+    await db.prepare("INSERT INTO fortune_wheel_spins(user_id,prize_index,prize_name,spin_type) VALUES(?,?,?,?)").bind(user.id,prizeIndex,prize.name,mode).run();
+    const [wallet,state]=await Promise.all([
+      db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first()
+    ]);
+    return json({success:true,prize_index:prizeIndex,prize_name:prize.name,spin_type:mode,balance:Number(wallet?.balance||0),cooldown_seconds:isAdmin(user)?0:Number(state?.cooldown_seconds||0),free_available:isAdmin(user)||Number(state?.cooldown_seconds||0)<=0});
   }
 
   if (method === "GET" && path === "/api/wallet") {
