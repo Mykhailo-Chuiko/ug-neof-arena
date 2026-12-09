@@ -852,3 +852,35 @@ html,body{background-color:#06101d}
 .gift-delete-modal .gift-modal-actions{justify-content:center;margin-top:22px;gap:10px}
 .gift-delete-modal .btn.danger{background:linear-gradient(135deg,#d9435b,#a92d48);border:1px solid rgba(255,130,145,.35);color:white;box-shadow:0 8px 24px rgba(190,42,68,.2)}
 .gift-delete-modal .btn.danger:disabled{opacity:.55;cursor:wait}
+
+/* Floating 14-sector fortune wheel teaser */
+.fortune-wheel-dock{position:fixed;right:26px;bottom:26px;z-index:850;pointer-events:none}
+.fortune-wheel-launch{pointer-events:auto;position:relative;display:flex;align-items:center;gap:13px;padding:9px 18px 9px 9px;border:1px solid rgba(91,211,255,.32);border-radius:999px;background:linear-gradient(115deg,rgba(10,24,44,.97),rgba(13,43,68,.96));color:#effaff;box-shadow:0 10px 35px rgba(0,0,0,.38),0 0 26px rgba(38,181,255,.14),inset 0 1px rgba(255,255,255,.08);cursor:pointer;overflow:visible;transition:transform .25s,border-color .25s,box-shadow .25s}
+.fortune-wheel-launch:hover{transform:translateY(-4px) scale(1.025);border-color:rgba(104,225,255,.8);box-shadow:0 14px 42px rgba(0,0,0,.46),0 0 34px rgba(38,181,255,.25)}
+.fortune-wheel-mini{width:58px;height:58px;flex:0 0 58px;border-radius:50%;position:relative;border:3px solid #c6f4ff;box-shadow:0 0 0 3px rgba(69,193,255,.15),0 0 22px rgba(54,194,255,.45);background:conic-gradient(from -90deg,#48c9ed 0deg 25.714deg,#183b68 25.714deg 51.428deg,#70e0d2 51.428deg 77.142deg,#23538a 77.142deg 102.856deg,#49b5ed 102.856deg 128.57deg,#172e58 128.57deg 154.284deg,#7ce5d9 154.284deg 179.998deg,#214a78 179.998deg 205.712deg,#4bc8ed 205.712deg 231.426deg,#183b68 231.426deg 257.14deg,#70e0d2 257.14deg 282.854deg,#23538a 282.854deg 308.568deg,#49b5ed 308.568deg 334.282deg,#172e58 334.282deg 360deg);animation:fortuneWheelIdle 18s linear infinite}
+.fortune-wheel-mini:after,.fortune-wheel-large:after{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid rgba(255,255,255,.34);background:repeating-conic-gradient(from -90deg,transparent 0deg 25.45deg,rgba(3,14,29,.6) 25.45deg 25.714deg);pointer-events:none}
+.fortune-wheel-mini-center{position:absolute;z-index:2;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#e7fbff,#5bbfe9);color:#0a2945;font-size:9px;font-weight:1000;box-shadow:0 0 0 3px #123b5c}
+.fortune-wheel-launch-copy{display:grid;gap:4px;text-align:left;white-space:nowrap}
+.fortune-wheel-launch-copy b{font-size:11px;letter-spacing:1.15px}
+.fortune-wheel-launch-copy small{font-size:10px;color:#9bbbd0}
+.fortune-wheel-orbit{position:absolute;inset:-7px;border:1px solid rgba(72,204,255,.22);border-radius:999px;animation:fortuneOrbitPulse 2.8s ease-out infinite}
+.fortune-wheel-spark{position:absolute;right:10px;top:4px;color:#a9efff;font-size:14px;text-shadow:0 0 12px #51caff;animation:fortuneSpark 1.8s ease-in-out infinite}
+@keyframes fortuneWheelIdle{to{transform:rotate(360deg)}}
+@keyframes fortuneOrbitPulse{0%{transform:scale(.96);opacity:.7}80%,100%{transform:scale(1.09);opacity:0}}
+@keyframes fortuneSpark{0%,100%{transform:scale(.8) rotate(0);opacity:.45}50%{transform:scale(1.25) rotate(24deg);opacity:1}}
+.fortune-wheel-backdrop{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;padding:20px;background:rgba(2,8,18,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.fortune-wheel-backdrop.hidden{display:none}
+.fortune-wheel-card{width:min(460px,100%);position:relative;overflow:hidden;text-align:center;padding:30px 26px 25px;border-radius:25px;border:1px solid rgba(91,207,255,.25);background:radial-gradient(ellipse at 50% 0%,rgba(45,143,194,.2),transparent 54%),linear-gradient(155deg,#10243a,#081321 72%);box-shadow:0 28px 90px rgba(0,0,0,.58),0 0 50px rgba(36,171,230,.1)}
+.fortune-wheel-card:before{content:"";position:absolute;top:0;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,#5edaff,transparent)}
+.fortune-wheel-close{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#dceefa;font-size:24px;cursor:pointer}
+.fortune-wheel-eyebrow{font-size:9px;letter-spacing:2.2px;color:#6edaff;font-weight:800}
+.fortune-wheel-card h2{margin:9px 0 7px;font-size:26px;color:#f2faff}
+.fortune-wheel-card>p{margin:0 auto;color:#9db4c9;font-size:12px;max-width:320px;line-height:1.6}
+.fortune-wheel-stage{position:relative;width:min(290px,78vw);aspect-ratio:1;margin:27px auto 22px;display:grid;place-items:center}
+.fortune-wheel-large{width:100%;height:100%;position:relative;border-radius:50%;border:7px solid #d1f5ff;box-shadow:0 0 0 5px rgba(57,174,226,.18),0 0 45px rgba(48,187,255,.22),0 14px 30px rgba(0,0,0,.4);background:conic-gradient(from -90deg,#48c9ed 0deg 25.714deg,#183b68 25.714deg 51.428deg,#70e0d2 51.428deg 77.142deg,#23538a 77.142deg 102.856deg,#49b5ed 102.856deg 128.57deg,#172e58 128.57deg 154.284deg,#7ce5d9 154.284deg 179.998deg,#214a78 179.998deg 205.712deg,#4bc8ed 205.712deg 231.426deg,#183b68 231.426deg 257.14deg,#70e0d2 257.14deg 282.854deg,#23538a 282.854deg 308.568deg,#49b5ed 308.568deg 334.282deg,#172e58 334.282deg 360deg);animation:fortuneWheelIdle 28s linear infinite}
+.fortune-wheel-large-center{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;display:grid;place-items:center;border:4px solid #d8f7ff;background:linear-gradient(145deg,#e9fbff,#5bbfe9 58%,#2478aa);color:#08233e;font-weight:1000;font-size:20px;letter-spacing:-1px;box-shadow:0 0 0 5px rgba(5,24,42,.7),0 0 30px rgba(101,225,255,.6)}
+.fortune-wheel-pointer{position:absolute;z-index:4;top:-9px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:31px solid #f3fdff;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+.fortune-wheel-coming{display:flex;align-items:center;justify-content:center;gap:9px;color:#a9c4d8;font-size:11px;padding:12px 14px;border-radius:12px;background:rgba(94,190,230,.07);border:1px solid rgba(94,190,230,.13)}
+.fortune-wheel-live-dot{width:7px;height:7px;border-radius:50%;background:#64e6c2;box-shadow:0 0 12px #64e6c2;animation:fortuneSpark 1.5s infinite}
+@media(max-width:700px){.fortune-wheel-dock{right:13px;bottom:calc(15px + env(safe-area-inset-bottom))}.fortune-wheel-launch{gap:9px;padding:7px 13px 7px 7px}.fortune-wheel-mini{width:49px;height:49px;flex-basis:49px}.fortune-wheel-launch-copy b{font-size:9px;letter-spacing:.7px}.fortune-wheel-launch-copy small{font-size:9px}.fortune-wheel-card{padding:27px 18px 19px}.fortune-wheel-card h2{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.fortune-wheel-mini,.fortune-wheel-large,.fortune-wheel-orbit,.fortune-wheel-spark,.fortune-wheel-live-dot{animation:none}}
