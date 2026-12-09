@@ -457,21 +457,20 @@ let fortuneWheelBusy=false;let fortuneWheelRotation=0;
 function renderFortuneWheel(){
  const wheel=$("fortuneWheelLarge");
  if(!wheel||wheel.dataset.prizesReady)return;
- const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
- let cursor=0;const stops=[];
- fortuneWheelPrizes.forEach(prize=>{
-  const start=cursor/total*360;cursor+=prize.weight;const end=cursor/total*360;
-  stops.push(prize.color+" "+start.toFixed(3)+"deg "+end.toFixed(3)+"deg");
-  const mid=(start+end)/2,rad=mid*Math.PI/180;
+ const slice=360/fortuneWheelPrizes.length,stops=[];
+ fortuneWheelPrizes.forEach((prize,index)=>{
+  const a=index*slice,b=(index+1)*slice;
+  stops.push(prize.color+" "+a.toFixed(3)+"deg "+b.toFixed(3)+"deg");
+  const mid=(a+b)/2,rad=mid*Math.PI/180;
   const label=document.createElement("span");label.className="fortune-wheel-sector-label";
   label.textContent=prize.label||prize.name;label.title=prize.name;
-  label.style.left=(50+Math.sin(rad)*30)+"%";
-  label.style.top=(50-Math.cos(rad)*30)+"%";
-  let rotation=mid+90;if(mid>90&&mid<270)rotation+=180;
-  label.style.setProperty("--label-rotation",rotation+"deg");
+  label.style.left=(50+Math.sin(rad)*31)+"%";
+  label.style.top=(50-Math.cos(rad)*31)+"%";
+  const readable=mid>90&&mid<270?mid-180:mid;
+  label.style.setProperty("--label-rotation",readable+"deg");
   wheel.appendChild(label);
  });
- wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
+ wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
  wheel.dataset.prizesReady="1";
 }
 function spinFortuneWheel(){
@@ -482,8 +481,7 @@ function spinFortuneWheel(){
  const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
  let roll=Math.random()*total,sector=fortuneWheelPrizes.findIndex(p=>(roll-=p.weight)<0);
  if(sector<0)sector=fortuneWheelPrizes.length-1;
- const before=fortuneWheelPrizes.slice(0,sector).reduce((sum,p)=>sum+p.weight,0);
- const mid=(before+fortuneWheelPrizes[sector].weight/2)/total*360;
+ const mid=(sector+.5)*(360/fortuneWheelPrizes.length);
  const align=(360-mid)%360;
  fortuneWheelRotation+=360*7+align;
  wheel.classList.add("has-spun","is-spinning");
