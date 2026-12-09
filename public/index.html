@@ -90,7 +90,7 @@
   <div class="profile-match-stat losses"><strong id="profileLosses">0</strong><span>Поразок</span></div>
  </div>
  <p class="profile-stat-note" id="profileStatsNote">Статистика оновлюється після завершення матчів.</p>
-</div><div class="avatar-editor"><h3>Аватар профілю</h3><p class="muted">Завантаж зображення у форматі JPG, PNG або WebP. Воно автоматично оптимізується.</p><input id="avatarFile" class="input" type="file" accept="image/png,image/jpeg,image/webp"><div class="avatar-editor-actions"><button class="btn primary" id="saveAvatarBtn" type="button" onclick="saveAvatar()">Зберегти аватарку</button><button class="btn secondary" id="removeAvatarBtn" type="button" onclick="removeAvatar()">Прибрати</button></div><p class="sub" id="avatarMessage">Максимальний розмір після оптимізації — 120 КБ.</p></div><div class="match-row"><span>Ігровий ID</span><b id="profileId">—</b></div><div class="match-row"><span>Поточний Telegram</span><b id="profileTelegram">Не вказано</b></div><div class="match-row"><span>Роль</span><b id="profileRole">Гравець</b></div><div class="contact-editor"><h3>Контактні дані</h3><p class="muted">Онови пошту для входу та свій Telegram.</p><label for="editEmail">Електронна пошта</label><input id="editEmail" class="input" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"><label for="editTelegram">Telegram</label><input id="editTelegram" class="input" type="text" maxlength="100" placeholder="@username або посилання"><button class="btn primary" id="saveContactBtn" type="button" onclick="saveContact()">Зберегти контактні дані</button><p class="sub" id="contactMessage"></p></div></div><div class="card profile-info-card"><div class="eyebrow">PLAYER PERFORMANCE</div><h3>Твоя ефективність</h3><p class="muted">Winrate показує частку виграних матчів від загальної кількості завершених поєдинків.</p><div class="profile-info-divider"></div><div class="match-row"><span>Формула</span><b>Перемоги ÷ матчі × 100%</b></div><div class="match-row"><span>Оновлення</span><b>Після внесення результату</b></div><p class="sub">Незавершені матчі не враховуються у статистиці.</p></div></div></section>
+</div><div class="snow-settings"><div class="snow-settings-head"><div><h3>Налаштування снігопаду</h3><p class="muted">Зміни кількість сніжинок на екрані. Налаштування збережеться на цьому пристрої.</p></div><strong id="snowAmountValue">92</strong></div><input id="snowAmount" class="snow-range" type="range" min="0" max="180" step="1" value="92" aria-label="Кількість сніжинок"><div class="snow-range-labels"><span>Без снігу</span><span>Максимум</span></div></div><div class="avatar-editor"><h3>Аватар профілю</h3><p class="muted">Завантаж зображення у форматі JPG, PNG або WebP. Воно автоматично оптимізується.</p><input id="avatarFile" class="input" type="file" accept="image/png,image/jpeg,image/webp"><div class="avatar-editor-actions"><button class="btn primary" id="saveAvatarBtn" type="button" onclick="saveAvatar()">Зберегти аватарку</button><button class="btn secondary" id="removeAvatarBtn" type="button" onclick="removeAvatar()">Прибрати</button></div><p class="sub" id="avatarMessage">Максимальний розмір після оптимізації — 120 КБ.</p></div><div class="match-row"><span>Ігровий ID</span><b id="profileId">—</b></div><div class="match-row"><span>Поточний Telegram</span><b id="profileTelegram">Не вказано</b></div><div class="match-row"><span>Роль</span><b id="profileRole">Гравець</b></div><div class="contact-editor"><h3>Контактні дані</h3><p class="muted">Онови пошту для входу та свій Telegram.</p><label for="editEmail">Електронна пошта</label><input id="editEmail" class="input" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"><label for="editTelegram">Telegram</label><input id="editTelegram" class="input" type="text" maxlength="100" placeholder="@username або посилання"><button class="btn primary" id="saveContactBtn" type="button" onclick="saveContact()">Зберегти контактні дані</button><p class="sub" id="contactMessage"></p></div></div><div class="card profile-info-card"><div class="eyebrow">PLAYER PERFORMANCE</div><h3>Твоя ефективність</h3><p class="muted">Winrate показує частку виграних матчів від загальної кількості завершених поєдинків.</p><div class="profile-info-divider"></div><div class="match-row"><span>Формула</span><b>Перемоги ÷ матчі × 100%</b></div><div class="match-row"><span>Оновлення</span><b>Після внесення результату</b></div><p class="sub">Незавершені матчі не враховуються у статистиці.</p></div></div></section>
  <section id="page-wallet" class="page">
   <div class="wallet-hero">
    <div><div class="eyebrow">UG NEOF ARENA · DIGITAL WALLET</div><h2>Твій гаманець</h2><p>Внутрішня валюта платформи UG COINS</p></div>
@@ -133,8 +133,12 @@
     layer.id="ugSnowOverlay";
     layer.setAttribute("aria-hidden","true");
     const glyphs=["❄","❅","❆","✻"];
-    const amount=window.matchMedia("(max-width:700px)").matches?52:92;
-    for(let i=0;i<amount;i++){
+    const defaultAmount=window.matchMedia("(max-width:700px)").matches?52:92;
+    let savedAmount=Number(localStorage.getItem("ugSnowAmount"));
+    let amount=Number.isFinite(savedAmount)&&localStorage.getItem("ugSnowAmount")!==null?Math.max(0,Math.min(180,savedAmount)):defaultAmount;
+    function buildSnow(count){
+      layer.innerHTML="";
+      for(let i=0;i<count;i++){
       const f=document.createElement("span");
       f.className="ug-snowflake";
       f.textContent=glyphs[Math.floor(Math.random()*glyphs.length)];
@@ -151,7 +155,11 @@
       f.style.setProperty("--ug-spin",((Math.random()>.5?1:-1)*(180+Math.random()*540))+"deg");
       f.style.setProperty("--ug-alpha",(0.42+Math.random()*.42).toFixed(2));
       layer.appendChild(f);
+      }
     }
+    window.ugSetSnowAmount=function(value){amount=Math.max(0,Math.min(180,Math.round(Number(value)||0)));try{localStorage.setItem("ugSnowAmount",String(amount));}catch(e){}buildSnow(amount);};
+    window.ugGetSnowAmount=function(){return amount;};
+    buildSnow(amount);
     document.body.appendChild(layer);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountUGSnow,{once:true});
