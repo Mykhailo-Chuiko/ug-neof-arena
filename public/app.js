@@ -474,24 +474,44 @@ function renderFortuneWheel(){
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
  wheel.dataset.prizesReady="1";
 }
+let fortuneWheelCooldownUntil=0,fortuneWheelCooldownTimer=null,fortuneWheelBalance=0;
+function updateFortuneWheelCountdown(){
+ const free=$("fortuneWheelSpinBtn"),note=$("fortuneWheelAvailability");
+ if(!free||!note||!fortuneWheelCooldownUntil)return;
+ const remaining=Math.max(0,Math.ceil((fortuneWheelCooldownUntil-Date.now())/1000));
+ if(remaining<=0){
+  free.disabled=false;free.innerHTML="<span>✦</span> БЕЗКОШТОВНО <span>✦</span>";
+  note.textContent="Безкоштовне обертання вже доступне! Баланс: "+fortuneWheelBalance.toLocaleString("uk-UA")+" UG COIN.";
+  fortuneWheelCooldownUntil=0;
+  if(fortuneWheelCooldownTimer){clearInterval(fortuneWheelCooldownTimer);fortuneWheelCooldownTimer=null;}
+  return;
+ }
+ free.disabled=true;free.innerHTML="БЕЗКОШТОВНО · ОЧІКУВАННЯ";
+ note.textContent="Наступне безкоштовне обертання через "+formatWheelCooldown(remaining)+". Баланс: "+fortuneWheelBalance.toLocaleString("uk-UA")+" UG COIN.";
+}
 async function loadFortuneWheelStatus(){
  try{
   const d=await api("/fortune-wheel");
   const free=$("fortuneWheelSpinBtn"),paid=$("fortuneWheelPaidBtn"),note=$("fortuneWheelAvailability");
   if(!free||!paid||!note)return;
   free.classList.remove("hidden");paid.classList.toggle("hidden",!!d.is_admin);
-  if(d.is_admin){free.disabled=false;free.innerHTML="<span>✦</span> SPIN БЕЗ ОБМЕЖЕНЬ <span>✦</span>";note.textContent="Для адміністрації обертання без обмежень.";}
+  fortuneWheelBalance=Number(d.balance)||0;
+  if(fortuneWheelCooldownTimer){clearInterval(fortuneWheelCooldownTimer);fortuneWheelCooldownTimer=null;}
+  if(d.is_admin){fortuneWheelCooldownUntil=0;free.disabled=false;free.innerHTML="<span>✦</span> SPIN БЕЗ ОБМЕЖЕНЬ <span>✦</span>";note.textContent="Для адміністрації обертання без обмежень.";}
   else{
-   free.disabled=!d.free_available;
-   free.innerHTML=d.free_available?"<span>✦</span> БЕЗКОШТОВНО <span>✦</span>":"БЕЗКОШТОВНО · ОЧІКУВАННЯ";
-   paid.disabled=Number(d.balance)<150;
+   paid.disabled=fortuneWheelBalance<150;
    paid.innerHTML="SPIN ЗА 150 UG COIN";
-   note.textContent=d.free_available?"Безкоштовне обертання доступне! Наступне — через 24 години після використання.":"Наступне безкоштовне обертання через "+formatWheelCooldown(d.cooldown_seconds)+". Баланс: "+Number(d.balance).toLocaleString("uk-UA")+" UG COIN.";
+   if(d.free_available){fortuneWheelCooldownUntil=0;free.disabled=false;free.innerHTML="<span>✦</span> БЕЗКОШТОВНО <span>✦</span>";note.textContent="Безкоштовне обертання доступне! Баланс: "+fortuneWheelBalance.toLocaleString("uk-UA")+" UG COIN.";}
+   else{
+    fortuneWheelCooldownUntil=Date.now()+Math.max(0,Number(d.cooldown_seconds)||0)*1000;
+    updateFortuneWheelCountdown();
+    fortuneWheelCooldownTimer=window.setInterval(updateFortuneWheelCountdown,250);
+   }
   }
  }catch(e){const note=$("fortuneWheelAvailability");if(note)note.textContent=e.message;}
 }
 function formatWheelCooldown(seconds){
- const s=Math.max(0,Number(seconds)||0),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+ const s=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
  return [h,m,r].map(v=>String(v).padStart(2,"0")).join(":");
 }
 async function spinFortuneWheel(mode="free"){
