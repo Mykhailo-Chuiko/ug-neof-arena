@@ -1,5 +1,5 @@
 const COOKIE_NAME = "ugna_session";
-const SESSION_DAYS = 7;
+const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 100000;
 const ADMIN_ROLES = ["owner", "deputy"];
 const RESOURCE_CATEGORIES = ["map", "weapon", "skin", "skin_male", "skin_female", "armor"];
@@ -186,6 +186,12 @@ async function handleApi(request, env) {
     await ensureUserProfileTable(db);
     const user = await requireUser(request, db);
     if (!user) return json({ authenticated: false }, 401);
+    // Продовжуємо термін сесії під час активного користування та повторно
+    // встановлюємо HttpOnly cookie, щоб авторизація зберігалася після F5.
+    const sessionToken = getCookie(request, COOKIE_NAME);
+    if (sessionToken) {
+      await db.prepare("UPDATE sessions SET expires_at=datetime('now', '+30 days') WHERE token_hash=?").bind(await sha256(sessionToken)).run();
+    }
     const profile = await db.prepare("SELECT avatar_data,snow_amount FROM user_profiles WHERE user_id=?").bind(user.id).first();
     const stats = await db.prepare(`SELECT
       COUNT(*) AS matches,
@@ -195,7 +201,7 @@ async function handleApi(request, env) {
     user.snow_amount = profile?.snow_amount == null ? null : Number(profile.snow_amount);
     const matches = Number(stats?.matches || 0), wins = Number(stats?.wins || 0);
     user.stats = { matches, wins, losses: Math.max(0,matches-wins) };
-    return json({ authenticated: true, user });
+    return json({ authenticated: true, user }, 200, sessionToken ? { "Set-Cookie": cookieHeader(sessionToken) } : {});
   }
   if (method === "POST" && path === "/api/logout") {
     const token = getCookie(request, COOKIE_NAME);
