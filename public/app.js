@@ -17,7 +17,7 @@ function startPresenceHeartbeat(){const ping=()=>{api("/presence",{method:"POST"
 function applySnowAmount(amount){const n=Math.max(0,Math.min(180,Math.round(Number(amount)||0))),slider=$("snowAmount"),value=$("snowAmountValue");if(slider)slider.value=String(n);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}
 async function saveSnowPreference(amount){try{await api("/me/preferences",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({snow_amount:amount})});if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}catch(e){toast("Не вдалося зберегти налаштування снігу: "+e.message);}}
 function initSnowControl(serverAmount=null){const slider=$("snowAmount"),value=$("snowAmountValue");if(!slider)return;const initial=serverAmount!==null&&serverAmount!==undefined?serverAmount:(window.ugGetSnowAmount?window.ugGetSnowAmount():Number(slider.value));applySnowAmount(initial);if(slider.dataset.bound)return;slider.dataset.bound="1";slider.addEventListener("input",()=>{const n=Number(slider.value);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);});slider.addEventListener("change",()=>saveSnowPreference(Number(slider.value)));}
-function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");renderFortuneWheel();currentUser=u;initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
+function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");renderFortuneWheel();currentUser=u;loadFortuneWheelStatus();initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
 function renderProfileStats(stats={}){
  const matches=Math.max(0,Number(stats.matches)||0),wins=Math.max(0,Number(stats.wins)||0),losses=Math.max(0,Number(stats.losses)||0);
  const rate=matches?Math.min(100,Math.max(0,wins/matches*100)):0;
@@ -474,45 +474,62 @@ function renderFortuneWheel(){
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
  wheel.dataset.prizesReady="1";
 }
-function spinFortuneWheel(){
- const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),result=$("fortuneWheelResult");
+async function loadFortuneWheelStatus(){
+ try{
+  const d=await api("/fortune-wheel");
+  const free=$("fortuneWheelSpinBtn"),paid=$("fortuneWheelPaidBtn"),note=$("fortuneWheelAvailability");
+  if(!free||!paid||!note)return;
+  free.classList.remove("hidden");paid.classList.toggle("hidden",!!d.is_admin);
+  if(d.is_admin){free.disabled=false;free.innerHTML="<span>✦</span> SPIN БЕЗ ОБМЕЖЕНЬ <span>✦</span>";note.textContent="Для адміністрації обертання без обмежень.";}
+  else{
+   free.disabled=!d.free_available;
+   free.innerHTML=d.free_available?"<span>✦</span> БЕЗКОШТОВНО <span>✦</span>":"БЕЗКОШТОВНО · ОЧІКУВАННЯ";
+   paid.disabled=Number(d.balance)<150;
+   paid.innerHTML="SPIN ЗА 150 UG COIN";
+   note.textContent=d.free_available?"Безкоштовне обертання доступне! Наступне — через 24 години після використання.":"Наступне безкоштовне обертання через "+formatWheelCooldown(d.cooldown_seconds)+". Баланс: "+Number(d.balance).toLocaleString("uk-UA")+" UG COIN.";
+  }
+ }catch(e){const note=$("fortuneWheelAvailability");if(note)note.textContent=e.message;}
+}
+function formatWheelCooldown(seconds){
+ const s=Math.max(0,Number(seconds)||0),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+ return [h,m,r].map(v=>String(v).padStart(2,"0")).join(":");
+}
+async function spinFortuneWheel(mode="free"){
+ const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),paidButton=$("fortuneWheelPaidBtn"),result=$("fortuneWheelResult");
  if(!wheel||!button||fortuneWheelBusy)return;
- renderFortuneWheel();fortuneWheelBusy=true;button.disabled=true;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
+ renderFortuneWheel();fortuneWheelBusy=true;button.disabled=true;if(paidButton)paidButton.disabled=true;
+ const originalText=button.innerHTML;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
  result.classList.remove("is-result");result.textContent="Колесо обирає твій сектор…";
- const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
- let roll=Math.random()*total,sector=fortuneWheelPrizes.findIndex(p=>(roll-=p.weight)<0);
- if(sector<0)sector=fortuneWheelPrizes.length-1;
- const slice=360/fortuneWheelPrizes.length;
- const mid=(sector+.5)*slice;
- // Pointer is fixed at 12 o'clock. Include the previous rotation when calculating the next stop.
- const current=((fortuneWheelRotation%360)+360)%360;
- const targetAngle=(360-mid)%360;
- const delta=(targetAngle-current+360)%360;
- const startRotation=fortuneWheelRotation;
- fortuneWheelRotation=startRotation+360*7+delta;
- // Keep each label radial but upright in the final screen orientation.
- const finalAngle=((fortuneWheelRotation%360)+360)%360;
- wheel.querySelectorAll(".fortune-wheel-sector-label").forEach(label=>{
-  const index=Number(label.dataset.sectorIndex);
-  const middle=(index+.5)*slice;
-  const screenAngle=((middle+finalAngle)%360+360)%360;
-  const upright=screenAngle>90&&screenAngle<270?screenAngle-180:screenAngle;
-  label.style.setProperty("--label-rotation",(upright-finalAngle)+"deg");
- });
- wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
- wheel.classList.add("has-spun","is-spinning");
- wheel.style.animation="none";
- wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
- wheel.style.transition="none";
- wheel.style.transform="rotate("+startRotation+"deg)";
- void wheel.offsetWidth;
- wheel.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
- wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
- window.setTimeout(()=>{
-  wheel.classList.remove("is-spinning");wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
-  result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
-  result.classList.add("is-result");button.disabled=false;button.innerHTML="<span>✦</span> SPIN ЩЕ РАЗ <span>✦</span>";fortuneWheelBusy=false;
- },5900);
+ try{
+  const spin=await post("/fortune-wheel",{mode});
+  const sector=Number(spin.prize_index);
+  if(!Number.isInteger(sector)||sector<0||sector>=fortuneWheelPrizes.length)throw Error("Сервер повернув некоректний результат.");
+  const slice=360/fortuneWheelPrizes.length,mid=(sector+.5)*slice;
+  const current=((fortuneWheelRotation%360)+360)%360,targetAngle=(360-mid)%360,delta=(targetAngle-current+360)%360;
+  const startRotation=fortuneWheelRotation;fortuneWheelRotation=startRotation+360*7+delta;
+  const finalAngle=((fortuneWheelRotation%360)+360)%360;
+  wheel.querySelectorAll(".fortune-wheel-sector-label").forEach(label=>{
+   const index=Number(label.dataset.sectorIndex),middle=(index+.5)*slice,screenAngle=((middle+finalAngle)%360+360)%360;
+   const upright=screenAngle>90&&screenAngle<270?screenAngle-180:screenAngle;
+   label.style.setProperty("--label-rotation",(upright-finalAngle)+"deg");
+  });
+  wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
+  wheel.classList.add("has-spun","is-spinning");wheel.style.animation="none";
+  wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
+  wheel.style.transition="none";wheel.style.transform="rotate("+startRotation+"deg)";
+  void wheel.offsetWidth;wheel.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
+  wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
+  window.setTimeout(async()=>{
+   wheel.classList.remove("is-spinning");wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
+   result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
+   result.classList.add("is-result");button.innerHTML=originalText;fortuneWheelBusy=false;
+   await loadFortuneWheelStatus();loadWallet();
+  },5900);
+ }catch(e){
+  result.textContent=e.message;button.innerHTML=originalText;fortuneWheelBusy=false;
+  if(e.status===429||e.status===409)await loadFortuneWheelStatus();
+  if(paidButton)paidButton.disabled=false;
+ }
 }
 window.spinFortuneWheel=spinFortuneWheel;
 function toggleFortuneWheel(){const modal=$("fortuneWheelModal");if(!modal)return;modal.classList.toggle("hidden");}
