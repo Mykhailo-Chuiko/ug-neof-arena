@@ -808,3 +808,25 @@ html,body{background-color:#06101d}
 @keyframes winnerConfettiFall{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate3d(var(--confetti-x),110vh,0) rotate(var(--confetti-rotate))}}
 @media(max-width:650px){.admin-gifts-entry{align-items:flex-start;flex-direction:column}.admin-gifts-entry .btn{width:100%}.admin-gift-letters-panel{padding:12px}.admin-gift-letter-summary{gap:8px;flex-wrap:wrap}.admin-gift-letter-player{min-width:calc(100% - 70px)}.admin-gift-letter-badges{margin-left:56px}.admin-gift-expand{margin-left:auto}.admin-gift-letter-details{padding:0 12px 14px}.admin-gift-letter-actions{justify-content:stretch}.admin-gift-letter-actions .btn{flex:1}.winner-announcement-card{padding:30px 21px 24px}.winner-trophy{font-size:55px}}
 @media(prefers-reduced-motion:reduce){.winner-announcement-card,.winner-trophy,.winner-confetti-piece{animation:none!important}}
+
+/* Gifts page: application process */
+.gifts-process-section{position:relative;margin-top:24px;padding:25px;border:1px solid #234c68;border-radius:18px;background:radial-gradient(ellipse at 100% 0%,#16476a55,transparent 42%),linear-gradient(145deg,#0d2134,#091725);overflow:hidden}
+.gifts-process-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.gifts-process-heading h3{font-size:21px;margin:7px 0}
+.gifts-process-heading p{font-size:12px;color:#8ba8bd;margin:0}
+.gifts-process-emblem{display:grid;place-items:center;width:54px;height:54px;flex:none;border:1px solid #397da0;border-radius:16px;background:#12344b;color:#7ce0ff;font-size:28px;box-shadow:0 0 35px #35b9ed1c}
+.gifts-process-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.gifts-process-step{position:relative;min-height:188px;padding:19px;border:1px solid #21445d;border-radius:14px;background:linear-gradient(145deg,#112a40,#0b1b2b)}
+.gifts-step-number{position:absolute;top:15px;right:16px;color:#47718c;font-size:11px;font-weight:900;letter-spacing:1px}
+.gifts-step-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #2e6687;border-radius:12px;background:#0d3048;font-size:19px;margin-bottom:16px}
+.gifts-process-step h4{margin:0 0 8px;font-size:14px;color:#e4f5ff}
+.gifts-process-step p{margin:0;color:#8da8bc;font-size:11px;line-height:1.65}
+.gifts-process-foot{display:flex;align-items:center;gap:12px;margin-top:15px;padding:14px 16px;border:1px solid #28516c;border-radius:12px;background:#0b263a}
+.gifts-process-pulse{width:8px;height:8px;flex:none;border-radius:50%;background:#6de2b4;box-shadow:0 0 0 5px #6de2b41b,0 0 14px #6de2b4;animation:giftsPulse 1.8s infinite}
+.gifts-process-foot b{display:block;color:#cceeff;font-size:11px}
+.gifts-process-foot p{margin:4px 0 0;color:#7898b0;font-size:10px}
+.gifts-foot-sparkle{margin-left:auto;color:#72d8ff;font-size:24px}
+@keyframes giftsPulse{50%{box-shadow:0 0 0 8px #6de2b40b,0 0 18px #6de2b4}}
+.admin-gift-letter-actions .btn.danger{background:#351a24;border:1px solid #8d4052;color:#ff9caf}
+.admin-gift-letter-actions .btn.danger:hover{background:#52202f;border-color:#d45d78}
+@media(max-width:700px){.gifts-process-section{padding:18px}.gifts-process-steps{grid-template-columns:1fr}.gifts-process-step{min-height:0;padding:16px}.gifts-process-step p{max-width:440px}.gifts-process-heading h3{font-size:18px}.gifts-process-emblem{width:45px;height:45px}}
