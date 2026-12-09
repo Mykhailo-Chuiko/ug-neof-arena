@@ -923,3 +923,14 @@ html,body{background-color:#06101d}
  .fortune-wheel-legend-item{padding:7px 6px;gap:5px}
  .fortune-wheel-legend-name,.fortune-wheel-legend-chance{font-size:9px}
 }
+
+/* Sector labels are visible again: compact, radial and always upright */
+.fortune-wheel-sector-label{display:flex!important;position:absolute;z-index:2;left:50%;top:50%;width:clamp(46px,22%,76px);max-height:none;overflow:visible;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;color:#f7fbff;font-size:var(--label-size,8px);line-height:1.08;font-weight:900;letter-spacing:-.15px;text-shadow:0 1px 3px #00101f,0 0 6px rgba(0,0,0,.95);padding:1px;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--label-rotation))}
+.fortune-wheel-large{overflow:hidden}
+.fortune-wheel-large-center{z-index:4}
+.fortune-wheel-stage{width:min(350px,86vw);margin:20px auto 16px}
+.fortune-wheel-legend{margin-top:0}
+@media(max-width:420px){
+ .fortune-wheel-stage{width:min(320px,86vw)}
+ .fortune-wheel-sector-label{width:clamp(42px,23%,68px);font-size:var(--label-size,7px);line-height:1.05}
+}
