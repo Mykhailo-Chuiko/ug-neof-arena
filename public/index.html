@@ -225,8 +225,15 @@
     }
     let snowBuildToken=0;
     function setSnowCount(count){
-      amount=count;
+      amount=Math.max(0,Math.min(180,Math.round(Number(count)||0)));
       const token=++snowBuildToken;
+      if(amount===0){
+        layer.replaceChildren();
+        layer.style.setProperty("display","none","important");
+        return;
+      }
+      layer.style.removeProperty("display");
+      count=amount;
       while(layer.children.length>count)layer.lastElementChild.remove();
       if(layer.children.length>=count)return;
       const addBatch=()=>{
