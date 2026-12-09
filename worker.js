@@ -212,6 +212,52 @@ async function handleApi(request, env) {
     return json({ success: true });
   }
 
+  if (path === "/api/gifts" && method === "POST") {
+    await db.prepare(`CREATE TABLE IF NOT EXISTS gift_letters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      nickname TEXT NOT NULL,
+      game_id TEXT NOT NULL,
+      telegram TEXT NOT NULL,
+      letter TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      reviewed_at TEXT
+    )`).run();
+    const body = await readBody(request);
+    const nickname = safeText(body.nickname, 40), gameId = safeText(body.game_id, 30);
+    const telegram = safeText(body.telegram, 100), letter = safeText(body.letter, 3000);
+    if (nickname.length < 2 || !gameId || !telegram || letter.length < 20) return json({ error: "Заповни всі поля. Лист має містити щонайменше 20 символів." }, 400);
+    const result = await db.prepare("INSERT INTO gift_letters (user_id,nickname,game_id,telegram,letter) VALUES (?,?,?,?,?)").bind(user.id,nickname,gameId,telegram,letter).run();
+    return json({ success: true, id: result.meta.last_row_id }, 201);
+  }
+  if (path === "/api/gifts" && method === "GET") {
+    await db.prepare(`CREATE TABLE IF NOT EXISTS gift_letters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      nickname TEXT NOT NULL,
+      game_id TEXT NOT NULL,
+      telegram TEXT NOT NULL,
+      letter TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      reviewed_at TEXT
+    )`).run();
+    const rows = isAdmin(user)
+      ? await db.prepare("SELECT id,nickname,game_id,telegram,letter,status,created_at FROM gift_letters ORDER BY id DESC LIMIT 200").all()
+      : await db.prepare("SELECT id,nickname,game_id,telegram,letter,status,created_at FROM gift_letters WHERE user_id=? ORDER BY id DESC LIMIT 50").bind(user.id).all();
+    return json({ gifts: rows.results || [] });
+  }
+  const giftRoute = path.match(/^\/api\/gifts\/(\d+)$/);
+  if (giftRoute && method === "PATCH") {
+    if (!isAdmin(user)) return json({ error: "Перегляд та опрацювання листів доступні лише адміністрації." }, 403);
+    const body = await readBody(request), status = safeText(body.status, 20);
+    if (status !== "reviewed") return json({ error: "Некоректний статус листа." }, 400);
+    const result = await db.prepare("UPDATE gift_letters SET status='reviewed',reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='new'").bind(Number(giftRoute[1])).run();
+    if (!result.meta.changes) return json({ error: "Лист не знайдено або його вже опрацьовано." }, 404);
+    return json({ success: true });
+  }
+
   if (method === "GET" && path === "/api/wallet") {
     await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(user.id).run();
