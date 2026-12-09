@@ -970,3 +970,11 @@ html,body{background-color:#06101d}
 /* Deterministic wheel orientation: prevent idle animation from desynchronizing the pointer and prize. */
 .fortune-wheel-large{animation:none!important;transform:rotate(var(--fortune-current,0deg))}
 .fortune-wheel-large.is-spinning{animation:none!important;transition:transform 5.8s cubic-bezier(.12,.72,.12,1)}
+
+/* Mobile: keep the floating wheel launcher clear of the fixed bottom navigation. */
+@media(max-width:700px){
+ .fortune-wheel-dock{right:12px!important;bottom:calc(94px + env(safe-area-inset-bottom))!important;z-index:90!important}
+ .fortune-wheel-launch{max-width:min(245px,calc(100vw - 24px))}
+}
+/* Counter-rotate the center badge so the UG mark remains upright after every spin. */
+.fortune-wheel-large-center{transform:translate(-50%,-50%) rotate(var(--fortune-counter,0deg))!important}
