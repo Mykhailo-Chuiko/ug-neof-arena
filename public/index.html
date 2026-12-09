@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261209-gift-winners">
-<script src="app.js?v=20261209-gift-winners" defer></script>
+<link rel="stylesheet" href="style.css?v=20261209-gift-inbox-delete">
+<script src="app.js?v=20261209-gift-inbox-delete" defer></script>
 </head>
 <body>
 <div id="authScreen" class="auth-wrap">
@@ -101,8 +101,15 @@
    <button class="btn primary gifts-submit-cta" type="button" onclick="openGiftLetter()">✉ Подати лист</button>
    <div class="gifts-hero-note"><span class="gifts-note-dot"></span> Заявки розглядаються адміністрацією платформи</div>
   </div>
-  <div class="section-head gifts-list-head"><div><h3 id="giftLettersHeading">Мої листи</h3><p class="muted" id="giftLettersHint">Тут відображатимуться подані тобою листи.</p></div><span class="tag" id="giftLettersCount">0 ЛИСТІВ</span></div>
-  <div id="giftLettersList" class="gift-letters-list"><div class="empty">Завантаження листів…</div></div>
+  <div class="gifts-process-section">
+   <div class="gifts-process-heading"><div><div class="eyebrow">YOUR MOMENT · YOUR REWARD</div><h3>Як отримати подарунок?</h3><p>Усе просто — залиш свій лист, а ми подбаємо про решту.</p></div><div class="gifts-process-emblem" aria-hidden="true">✦</div></div>
+   <div class="gifts-process-steps">
+    <article class="gifts-process-step"><span class="gifts-step-number">01</span><div class="gifts-step-icon">✍️</div><h4>Подай лист</h4><p>Розкажи про себе, свою ідею та подарунок, який хотів би отримати.</p></article>
+    <article class="gifts-process-step"><span class="gifts-step-number">02</span><div class="gifts-step-icon">⌛</div><h4>Дочекайся вибору</h4><p>Команда ознайомиться із заявками та обере найцікавіші історії.</p></article>
+    <article class="gifts-process-step"><span class="gifts-step-number">03</span><div class="gifts-step-icon">🏆</div><h4>Отримай привітання</h4><p>Якщо тебе оберуть, після входу на сайт з’явиться особливе повідомлення.</p></article>
+   </div>
+   <div class="gifts-process-foot"><span class="gifts-process-pulse"></span><div><b>Не забудь вказати актуальний Telegram</b><p>Саме через нього адміністрація зможе зв’язатися з тобою.</p></div><span class="gifts-foot-sparkle">✧</span></div>
+  </div>
  </section>
  <section id="page-wallet" class="page">
   <div class="wallet-hero">
