@@ -978,3 +978,10 @@ html,body{background-color:#06101d}
 }
 /* Counter-rotate the center badge so the UG mark remains upright after every spin. */
 .fortune-wheel-large-center{transform:translate(-50%,-50%) rotate(var(--fortune-counter,0deg))!important}
+
+/* Fortune wheel free and paid spin controls */
+.fortune-wheel-spin-actions{display:flex;flex-direction:column;align-items:center;gap:9px}
+.fortune-wheel-spin-actions .fortune-wheel-spin-btn{width:min(100%,310px);margin:0}
+.fortune-wheel-paid-btn{background:linear-gradient(110deg,#4b3b20,#8c6729)!important;border-color:rgba(255,213,120,.55)!important;color:#fff3d1!important}
+.fortune-wheel-availability{max-width:100%;color:#9fb8cc;font-size:11px;line-height:1.45;text-align:center}
+.fortune-wheel-spin-btn:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed;transform:none!important}
