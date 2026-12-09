@@ -455,7 +455,7 @@ const fortuneWheelPrizes=[
 ];
 let fortuneWheelBusy=false;let fortuneWheelRotation=0;
 function renderFortuneWheel(){
- const wheel=$("fortuneWheelLarge"),legend=$("fortuneWheelLegend");
+ const wheel=$("fortuneWheelLarge");
  if(!wheel||wheel.dataset.prizesReady)return;
  const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
  let cursor=0;const stops=[];
@@ -464,24 +464,14 @@ function renderFortuneWheel(){
   stops.push(prize.color+" "+start.toFixed(3)+"deg "+end.toFixed(3)+"deg");
   const mid=(start+end)/2,rad=mid*Math.PI/180;
   const label=document.createElement("span");label.className="fortune-wheel-sector-label";
-  label.textContent=prize.label||prize.name;label.title=prize.name+" · "+prize.weight+"%";
-  label.style.left=(50+Math.sin(rad)*34)+"%";
-  label.style.top=(50-Math.cos(rad)*34)+"%";
-  label.style.setProperty("--label-rotation",(mid>90&&mid<270?180-mid:-mid)+"deg");
-  label.style.setProperty("--label-size",prize.weight<=5?"7px":prize.weight<=8?"8px":"9px");
+  label.textContent=prize.label||prize.name;label.title=prize.name;
+  label.style.left=(50+Math.sin(rad)*30)+"%";
+  label.style.top=(50-Math.cos(rad)*30)+"%";
+  let rotation=mid+90;if(mid>90&&mid<270)rotation+=180;
+  label.style.setProperty("--label-rotation",rotation+"deg");
   wheel.appendChild(label);
  });
  wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
- if(legend){
-  legend.replaceChildren();
-  fortuneWheelPrizes.forEach(prize=>{
-   const item=document.createElement("div");item.className="fortune-wheel-legend-item";
-   const swatch=document.createElement("span");swatch.className="fortune-wheel-legend-swatch";swatch.style.background=prize.color;
-   const name=document.createElement("span");name.className="fortune-wheel-legend-name";name.textContent=prize.name;
-   const chance=document.createElement("b");chance.className="fortune-wheel-legend-chance";chance.textContent=prize.weight+"%";
-   item.append(swatch,name,chance);legend.appendChild(item);
-  });
- }
  wheel.dataset.prizesReady="1";
 }
 function spinFortuneWheel(){
@@ -510,6 +500,4 @@ window.spinFortuneWheel=spinFortuneWheel;
 function toggleFortuneWheel(){const modal=$("fortuneWheelModal");if(!modal)return;modal.classList.toggle("hidden");}
 function closeFortuneWheel(){$("fortuneWheelModal")?.classList.add("hidden");}
 window.toggleFortuneWheel=toggleFortuneWheel;window.closeFortuneWheel=closeFortuneWheel;
-function initArenaSnow(){if(document.getElementById("arenaSnow"))return;const layer=document.createElement("div");layer.id="arenaSnow";layer.className="arena-snow";layer.setAttribute("aria-hidden","true");const symbols=["❄","❅","❆","✻"];const mobile=window.matchMedia("(max-width: 700px)").matches;const count=mobile?38:68;for(let i=0;i<count;i++){const flake=document.createElement("span");flake.className="arena-snowflake";flake.textContent=symbols[Math.floor(Math.random()*symbols.length)];flake.style.left=(Math.random()*100).toFixed(2)+"%";flake.style.fontSize=(9+Math.random()*12).toFixed(1)+"px";flake.style.setProperty("--snow-duration",(11+Math.random()*13).toFixed(1)+"s");flake.style.setProperty("--snow-delay",(-Math.random()*24).toFixed(1)+"s");flake.style.setProperty("--snow-drift",((Math.random()-.5)*100).toFixed(0)+"px");flake.style.setProperty("--snow-opacity",(0.48+Math.random()*.42).toFixed(2));layer.appendChild(flake);}document.body.appendChild(layer);}
-initArenaSnow();
 loadProfile();
