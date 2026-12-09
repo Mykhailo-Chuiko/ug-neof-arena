@@ -246,6 +246,14 @@ async function handleApi(request, env) {
     return json({gifts:rows.results||[]});
   }
   const giftRoute=path.match(/^\/api\/gifts\/(\d+)$/);
+  if(giftRoute&&method==="DELETE"){
+    if(!isAdmin(user))return json({error:"Видаляти листи може лише адміністрація."},403);
+    await ensureGiftLettersTable(db);
+    const id=Number(giftRoute[1]);
+    const result=await db.prepare("DELETE FROM gift_letters WHERE id=?").bind(id).run();
+    if(!result.meta.changes)return json({error:"Лист не знайдено або його вже видалено."},404);
+    return json({success:true});
+  }
   if(giftRoute&&method==="PATCH"){
     if(!isAdmin(user))return json({error:"Перегляд та опрацювання листів доступні лише адміністрації."},403);
     await ensureGiftLettersTable(db);
@@ -256,11 +264,6 @@ async function handleApi(request, env) {
         :await db.prepare("UPDATE gift_letters SET winner_selected=0,winner_selected_at=NULL,winner_notified_at=NULL WHERE id=?").bind(id).run();
       if(!result.meta.changes)return json({error:"Лист не знайдено."},404);
       return json({success:true,winner_selected:body.winner_selected});
-    }
-    if(method==="DELETE"){
-      const result=await db.prepare("DELETE FROM gift_letters WHERE id=?").bind(id).run();
-      if(!result.meta.changes)return json({error:"Лист не знайдено або його вже видалено."},404);
-      return json({success:true});
     }
     const status=safeText(body.status,20);
     if(status!=="reviewed")return json({error:"Некоректна дія з листом."},400);
