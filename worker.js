@@ -329,6 +329,11 @@ async function handleApi(request, env) {
     let roll=(random[0]/4294967296)*100,prizeIndex=prizes.findIndex(prize=>(roll-=prize.weight)<0);
     if(prizeIndex<0)prizeIndex=prizes.length-1;
     const prize=prizes[prizeIndex];
+    const coinReward={3:15,4:50,5:100}[prizeIndex]||0;
+    if(coinReward){
+      const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(coinReward,user.id).first();
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,coinReward,Number(credited?.balance||0),"Приз колеса фортуни: "+prize.name).run();
+    }
     await db.prepare("INSERT INTO fortune_wheel_spins(user_id,prize_index,prize_name,spin_type) VALUES(?,?,?,?)").bind(user.id,prizeIndex,prize.name,mode).run();
     const [wallet,state]=await Promise.all([
       db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
