@@ -463,11 +463,10 @@ function renderFortuneWheel(){
   stops.push(prize.color+" "+a.toFixed(3)+"deg "+b.toFixed(3)+"deg");
   const mid=(a+b)/2,rad=mid*Math.PI/180;
   const label=document.createElement("span");label.className="fortune-wheel-sector-label";
+  label.dataset.sectorIndex=String(index);
   label.textContent=prize.label||prize.name;label.title=prize.name;
   label.style.left=(50+Math.sin(rad)*31)+"%";
   label.style.top=(50-Math.cos(rad)*31)+"%";
-  const readable=mid>90&&mid<270?mid-180:mid;
-  label.style.setProperty("--label-rotation",readable+"deg");
   wheel.appendChild(label);
  });
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
@@ -489,6 +488,16 @@ function spinFortuneWheel(){
  const delta=(targetAngle-current+360)%360;
  const startRotation=fortuneWheelRotation;
  fortuneWheelRotation=startRotation+360*7+delta;
+ // Keep each label radial but upright in the final screen orientation.
+ const finalAngle=((fortuneWheelRotation%360)+360)%360;
+ wheel.querySelectorAll(".fortune-wheel-sector-label").forEach(label=>{
+  const index=Number(label.dataset.sectorIndex);
+  const middle=(index+.5)*slice;
+  const screenAngle=((middle+finalAngle)%360+360)%360;
+  const upright=screenAngle>90&&screenAngle<270?screenAngle-180:screenAngle;
+  label.style.setProperty("--label-rotation",(upright-finalAngle)+"deg");
+ });
+ wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
  wheel.classList.add("has-spun","is-spinning");
  wheel.style.animation="none";
  wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
