@@ -97,14 +97,14 @@
    <div class="gifts-hero-glow" aria-hidden="true">✧</div>
    <div class="eyebrow">UG NEOF ARENA · COMMUNITY REWARDS</div>
    <h2>Подарунки <span>для своїх</span></h2>
-   <p>Маєш ідею або хочеш подати креативний лист із побажанням призу? Розкажи нам про це — команда UG NEOF ARENA ознайомиться з кожною заявкою.</p>
+   <p>Хочеш стати частиною святкової історії UG NEOF ARENA? Напиши нам щирий, креативний лист — здивуй команду своєю ідеєю та настроєм!</p>
    <button class="btn primary gifts-submit-cta" type="button" onclick="openGiftLetter()">✉ Подати лист</button>
    <div class="gifts-hero-note"><span class="gifts-note-dot"></span> Заявки розглядаються адміністрацією платформи</div>
   </div>
   <div class="gifts-process-section">
    <div class="gifts-process-heading"><div><div class="eyebrow">YOUR MOMENT · YOUR REWARD</div><h3>Як отримати подарунок?</h3><p>Усе просто — залиш свій лист, а ми подбаємо про решту.</p></div><div class="gifts-process-emblem" aria-hidden="true">✦</div></div>
    <div class="gifts-process-steps">
-    <article class="gifts-process-step"><span class="gifts-step-number">01</span><div class="gifts-step-icon">✍️</div><h4>Подай лист</h4><p>Розкажи про себе, свою ідею та подарунок, який хотів би отримати.</p></article>
+    <article class="gifts-process-step"><span class="gifts-step-number">01</span><div class="gifts-step-icon">✍️</div><h4>Подай лист</h4><p>Напиши креативного листа, поділися своєю історією та створи святковий настрій.</p></article>
     <article class="gifts-process-step"><span class="gifts-step-number">02</span><div class="gifts-step-icon">⌛</div><h4>Дочекайся вибору</h4><p>Команда ознайомиться із заявками та обере найцікавіші історії.</p></article>
     <article class="gifts-process-step"><span class="gifts-step-number">03</span><div class="gifts-step-icon">🏆</div><h4>Отримай привітання</h4><p>Якщо тебе оберуть, після входу на сайт з’явиться особливе повідомлення.</p></article>
    </div>
@@ -126,13 +126,13 @@
 </main></div>
 <div id="giftLetterModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="giftLetterTitle">
  <div class="modal-card gift-letter-modal">
-  <div class="gift-modal-head"><div><div class="eyebrow">UG NEOF ARENA · GIFT REQUEST</div><h2 id="giftLetterTitle">Твій лист із побажанням</h2><p class="muted">Заповни дані та напиши листа команді платформи.</p></div><button class="btn secondary small" type="button" onclick="closeGiftLetter()">Закрити</button></div>
+  <div class="gift-modal-head"><div><div class="eyebrow">UG NEOF ARENA · GIFT REQUEST</div><h2 id="giftLetterTitle">Твій креативний лист</h2><p class="muted">Заповни дані та напиши листа команді платформи.</p></div><button class="btn secondary small" type="button" onclick="closeGiftLetter()">Закрити</button></div>
   <form id="giftLetterForm" onsubmit="submitGiftLetter(event)">
    <div class="form-grid gift-form-grid">
     <div class="field"><label for="giftNickname">Ігровий нік</label><input id="giftNickname" class="input" maxlength="40" required placeholder="Твій нік"></div>
     <div class="field"><label for="giftGameId">Ігровий ID</label><input id="giftGameId" class="input" maxlength="30" required placeholder="Твій ID"></div>
     <div class="field full"><label for="giftTelegram">Telegram для зворотного зв’язку</label><input id="giftTelegram" class="input" maxlength="100" required placeholder="@username або посилання на Telegram"></div>
-    <div class="field full"><label for="giftLetterText">Креативний лист</label><textarea id="giftLetterText" class="input gift-letter-textarea" rows="7" maxlength="3000" required placeholder="Привіт, команда UG NEOF ARENA!\n\nХочу"></textarea><div class="gift-letter-counter"><span>Розкажи, який приз ти хотів би отримати та чому.</span><span id="giftLetterCounter">0 / 3000</span></div></div>
+    <div class="field full"><label for="giftLetterText">Креативний лист</label><textarea id="giftLetterText" class="input gift-letter-textarea" rows="7" maxlength="3000" required placeholder="Привіт, команда UG NEOF ARENA!\n\nХочу"></textarea><div class="gift-letter-counter"><span>Не потрібно вказувати конкретний подарунок — який саме приз буде розіграно, команда UG NEOF ARENA вирішить разом із керівництвом. Просто напиши креативного листа!</span><span id="giftLetterCounter">0 / 3000</span></div></div>
    </div>
    <div class="gift-modal-actions"><button class="btn secondary" type="button" onclick="closeGiftLetter()">Скасувати</button><button id="giftLetterSubmitBtn" class="btn primary" type="submit">Надіслати лист ✦</button></div>
   </form>
