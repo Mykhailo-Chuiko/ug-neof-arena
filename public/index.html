@@ -136,9 +136,7 @@
     const defaultAmount=window.matchMedia("(max-width:700px)").matches?52:92;
     let savedAmount=Number(localStorage.getItem("ugSnowAmount"));
     let amount=Number.isFinite(savedAmount)&&localStorage.getItem("ugSnowAmount")!==null?Math.max(0,Math.min(180,savedAmount)):defaultAmount;
-    function buildSnow(count){
-      layer.innerHTML="";
-      for(let i=0;i<count;i++){
+    function createSnowflake(){
       const f=document.createElement("span");
       f.className="ug-snowflake";
       f.textContent=glyphs[Math.floor(Math.random()*glyphs.length)];
@@ -154,12 +152,17 @@
       f.style.setProperty("--ug-x4",((Math.random()-.5)*130)+"px");
       f.style.setProperty("--ug-spin",((Math.random()>.5?1:-1)*(180+Math.random()*540))+"deg");
       f.style.setProperty("--ug-alpha",(0.42+Math.random()*.42).toFixed(2));
-      layer.appendChild(f);
-      }
+      return f;
     }
-    window.ugSetSnowAmount=function(value){amount=Math.max(0,Math.min(180,Math.round(Number(value)||0)));try{localStorage.setItem("ugSnowAmount",String(amount));}catch(e){}buildSnow(amount);};
+    function setSnowCount(count){
+      while(layer.children.length<count)layer.appendChild(createSnowflake());
+      while(layer.children.length>count)layer.lastElementChild.remove();
+      amount=count;
+    }
+    window.ugSetSnowAmount=function(value){const next=Math.max(0,Math.min(180,Math.round(Number(value)||0)));setSnowCount(next);};
+    window.ugSaveSnowAmount=function(){try{localStorage.setItem("ugSnowAmount",String(amount));}catch(e){}};
     window.ugGetSnowAmount=function(){return amount;};
-    buildSnow(amount);
+    setSnowCount(amount);
     document.body.appendChild(layer);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountUGSnow,{once:true});
