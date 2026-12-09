@@ -957,3 +957,12 @@ html,body{background-color:#06101d}
  .fortune-wheel-stage{width:min(330px,86vw);margin:16px auto}
  .fortune-wheel-sector-label{width:72px;font-size:7.5px}
 }
+
+/* Wheel typography rebuilt for ten equal visual slices */
+.fortune-wheel-large{background-origin:border-box;border:7px solid #c4d9e9;box-shadow:0 0 0 4px rgba(100,150,185,.13),0 14px 34px rgba(0,0,0,.42);overflow:hidden}
+.fortune-wheel-large:after{inset:5px;border-color:rgba(224,239,250,.22);background:repeating-conic-gradient(from 0deg,transparent 0deg 35.82deg,rgba(3,15,28,.55) 35.82deg 36deg)}
+.fortune-wheel-sector-label{display:flex!important;position:absolute;z-index:2;left:50%;top:50%;width:clamp(64px,27%,88px);height:24px;max-height:none;align-items:center;justify-content:center;overflow:visible;white-space:nowrap;overflow-wrap:normal;text-align:center;color:#f7fbff;font-size:clamp(8px,2.3vw,10px);line-height:1;font-weight:850;letter-spacing:-.2px;text-shadow:0 1px 3px rgba(0,0,0,.98),0 0 6px rgba(0,0,0,.85);padding:0;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--label-rotation))}
+.fortune-wheel-legend{display:none!important}
+.fortune-wheel-stage{width:min(390px,88vw);margin:18px auto 14px}
+.fortune-wheel-card{width:min(520px,100%);background:linear-gradient(155deg,#10243a,#091522 78%);border-color:rgba(155,190,215,.2)}
+@media(max-width:420px){.fortune-wheel-stage{width:min(350px,88vw)}.fortune-wheel-sector-label{width:clamp(56px,27%,76px);font-size:8px}}
