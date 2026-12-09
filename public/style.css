@@ -884,3 +884,16 @@ html,body{background-color:#06101d}
 .fortune-wheel-live-dot{width:7px;height:7px;border-radius:50%;background:#64e6c2;box-shadow:0 0 12px #64e6c2;animation:fortuneSpark 1.5s infinite}
 @media(max-width:700px){.fortune-wheel-dock{right:13px;bottom:calc(15px + env(safe-area-inset-bottom))}.fortune-wheel-launch{gap:9px;padding:7px 13px 7px 7px}.fortune-wheel-mini{width:49px;height:49px;flex-basis:49px}.fortune-wheel-launch-copy b{font-size:9px;letter-spacing:.7px}.fortune-wheel-launch-copy small{font-size:9px}.fortune-wheel-card{padding:27px 18px 19px}.fortune-wheel-card h2{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.fortune-wheel-mini,.fortune-wheel-large,.fortune-wheel-orbit,.fortune-wheel-spark,.fortune-wheel-live-dot{animation:none}}
+
+/* Fortune wheel spin interaction */
+.fortune-wheel-large.has-spun{animation:none;transform:rotate(var(--fortune-current,0deg))}
+.fortune-wheel-large.is-spinning{animation:none!important;transition:transform 5.8s cubic-bezier(.12,.72,.12,1)}
+.fortune-wheel-spin-actions{display:grid;justify-items:center;gap:13px;margin-top:2px}
+.fortune-wheel-spin-btn{min-width:176px;padding:13px 28px;border:1px solid rgba(199,245,255,.9);border-radius:999px;background:linear-gradient(110deg,#8beaff,#37aee8 52%,#2377c4);color:#06213a;font-weight:1000;font-size:14px;letter-spacing:2px;cursor:pointer;box-shadow:0 7px 25px rgba(45,174,235,.27),inset 0 1px rgba(255,255,255,.65);transition:transform .2s,box-shadow .2s,filter .2s}
+.fortune-wheel-spin-btn span{font-size:12px;margin:0 5px}
+.fortune-wheel-spin-btn:hover{transform:translateY(-2px) scale(1.035);filter:brightness(1.08);box-shadow:0 10px 32px rgba(45,174,235,.42),inset 0 1px rgba(255,255,255,.65)}
+.fortune-wheel-spin-btn:active{transform:scale(.97)}
+.fortune-wheel-spin-btn:disabled{opacity:.55;cursor:wait;transform:none;filter:grayscale(.2)}
+.fortune-wheel-result{min-height:17px;color:#9dbbd0;font-size:11px;text-align:center;line-height:1.5}
+.fortune-wheel-result.is-result{color:#c9f5ff;font-weight:800;text-shadow:0 0 15px rgba(83,210,255,.38)}
+@media(prefers-reduced-motion:reduce){.fortune-wheel-large.is-spinning{transition-duration:.01ms}}
