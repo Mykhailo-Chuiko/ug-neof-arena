@@ -830,3 +830,15 @@ html,body{background-color:#06101d}
 .admin-gift-letter-actions .btn.danger{background:#351a24;border:1px solid #8d4052;color:#ff9caf}
 .admin-gift-letter-actions .btn.danger:hover{background:#52202f;border-color:#d45d78}
 @media(max-width:700px){.gifts-process-section{padding:18px}.gifts-process-steps{grid-template-columns:1fr}.gifts-process-step{min-height:0;padding:16px}.gifts-process-step p{max-width:440px}.gifts-process-heading h3{font-size:18px}.gifts-process-emblem{width:45px;height:45px}}
+
+/* Gift letter delete confirmation */
+.gift-delete-modal{width:min(440px,calc(100vw - 32px));text-align:center;padding:30px 26px 24px;position:relative;overflow:hidden}
+.gift-delete-modal:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#f05268,#ff9b76,transparent)}
+.gift-delete-icon{width:58px;height:58px;border-radius:18px;margin:0 auto 18px;display:grid;place-items:center;font-size:28px;color:#ff7184;background:rgba(240,82,104,.12);border:1px solid rgba(240,82,104,.28);box-shadow:0 0 32px rgba(240,82,104,.12)}
+.gift-delete-modal h2{margin:8px 0 10px;font-size:25px}
+.gift-delete-modal>p{margin:8px 0}
+.gift-delete-player{margin:16px 0;padding:13px 15px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035);font-weight:700;color:#eef4ff;overflow-wrap:anywhere}
+.gift-delete-warning{font-size:12px;color:#f29aa5!important}
+.gift-delete-modal .gift-modal-actions{justify-content:center;margin-top:22px;gap:10px}
+.gift-delete-modal .btn.danger{background:linear-gradient(135deg,#d9435b,#a92d48);border:1px solid rgba(255,130,145,.35);color:white;box-shadow:0 8px 24px rgba(190,42,68,.2)}
+.gift-delete-modal .btn.danger:disabled{opacity:.55;cursor:wait}
