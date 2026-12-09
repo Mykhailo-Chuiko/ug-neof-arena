@@ -462,6 +462,14 @@ function renderFortuneWheel(){
  fortuneWheelPrizes.forEach(prize=>{
   const start=cursor/total*360;cursor+=prize.weight;const end=cursor/total*360;
   stops.push(prize.color+" "+start.toFixed(3)+"deg "+end.toFixed(3)+"deg");
+  const mid=(start+end)/2,rad=mid*Math.PI/180;
+  const label=document.createElement("span");label.className="fortune-wheel-sector-label";
+  label.textContent=prize.label||prize.name;label.title=prize.name+" · "+prize.weight+"%";
+  label.style.left=(50+Math.sin(rad)*34)+"%";
+  label.style.top=(50-Math.cos(rad)*34)+"%";
+  label.style.setProperty("--label-rotation",(mid>90&&mid<270?180-mid:-mid)+"deg");
+  label.style.setProperty("--label-size",prize.weight<=5?"7px":prize.weight<=8?"8px":"9px");
+  wheel.appendChild(label);
  });
  wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
  if(legend){
