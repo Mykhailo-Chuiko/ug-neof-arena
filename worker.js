@@ -81,6 +81,12 @@ async function ensureResourceDimensions(db) {
   await db.prepare("UPDATE resources SET image_width=442,image_height=438 WHERE category IN ('skin_male','skin_female','skin') AND image_width=64 AND image_height=64").run();
 }
 async function ensureTournamentRegistrationTables(db){const columns=await db.prepare("PRAGMA table_info(tournaments)").all();const names=new Set((columns.results||[]).map(c=>c.name));if(!names.has("scheduled_at"))await db.prepare("ALTER TABLE tournaments ADD COLUMN scheduled_at TEXT").run();if(!names.has("capacity"))await db.prepare("ALTER TABLE tournaments ADD COLUMN capacity INTEGER NOT NULL DEFAULT 16").run();await db.prepare(`CREATE TABLE IF NOT EXISTS tournament_registrations(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,user_id INTEGER NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,telegram TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,user_id),UNIQUE(tournament_id,game_id))`).run();}
+async function ensureUserProfileTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, snow_amount INTEGER, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+  const columns = await db.prepare("PRAGMA table_info(user_profiles)").all();
+  const names = new Set((columns.results || []).map(column => column.name));
+  if (!names.has("snow_amount")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN snow_amount INTEGER").run();
+}
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -168,15 +174,16 @@ async function handleApi(request, env) {
     return json({ success: true });
   }
   if (method === "GET" && path === "/api/me") {
-    await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+    await ensureUserProfileTable(db);
     const user = await requireUser(request, db);
     if (!user) return json({ authenticated: false }, 401);
-    const profile = await db.prepare("SELECT avatar_data FROM user_profiles WHERE user_id=?").bind(user.id).first();
+    const profile = await db.prepare("SELECT avatar_data,snow_amount FROM user_profiles WHERE user_id=?").bind(user.id).first();
     const stats = await db.prepare(`SELECT
       COUNT(*) AS matches,
       COALESCE(SUM(CASE WHEN (m.guest_id=? AND m.guest_score>m.opponent_score) OR (m.opponent_id=? AND m.opponent_score>m.guest_score) THEN 1 ELSE 0 END),0) AS wins
       FROM matches m WHERE (m.guest_id=? OR m.opponent_id=?) AND m.status='completed'`).bind(user.id,user.id,user.id,user.id).first();
     user.avatar_data = profile?.avatar_data || null;
+    user.snow_amount = profile?.snow_amount == null ? null : Number(profile.snow_amount);
     const matches = Number(stats?.matches || 0), wins = Number(stats?.wins || 0);
     user.stats = { matches, wins, losses: Math.max(0,matches-wins) };
     return json({ authenticated: true, user });
@@ -231,8 +238,16 @@ async function handleApi(request, env) {
     }
     return json({ success: true, user: { id:user.id, nickname:user.nickname, game_id:user.game_id, email, telegram:telegram || null, role:user.role } });
   }
+  if (path === "/api/me/preferences" && method === "PUT") {
+    await ensureUserProfileTable(db);
+    const body = await readBody(request), snowAmount = Number(body.snow_amount);
+    if (!Number.isInteger(snowAmount) || snowAmount < 0 || snowAmount > 180) return json({ error: "Кількість сніжинок має бути від 0 до 180" }, 400);
+    await db.prepare("INSERT INTO user_profiles (user_id,snow_amount,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET snow_amount=excluded.snow_amount,updated_at=CURRENT_TIMESTAMP").bind(user.id,snowAmount).run();
+    return json({ success: true, snow_amount: snowAmount });
+  }
+
   if (path === "/api/me/avatar" && (method === "PUT" || method === "DELETE")) {
-    await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+    await ensureUserProfileTable(db);
     if (method === "DELETE") {
       await db.prepare("DELETE FROM user_profiles WHERE user_id=?").bind(user.id).run();
       return json({ success: true });
