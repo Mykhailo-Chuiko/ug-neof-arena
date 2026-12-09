@@ -5,7 +5,7 @@ const roles={owner:"Власник",deputy:"Заступник",player:"Грав
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
 function ugDialog({title="Підтвердження",message="",placeholder="",confirmText="Підтвердити",cancelText="Скасувати",danger=false,input=false}={}){return new Promise(resolve=>{const modal=$("ugDialog"),field=$("ugDialogInput");$("ugDialogTitle").textContent=title;$("ugDialogMessage").textContent=message;$("ugDialogConfirm").textContent=confirmText;$("ugDialogCancel").textContent=cancelText;$("ugDialogConfirm").classList.toggle("danger",danger);field.classList.toggle("hidden",!input);field.placeholder=placeholder;field.value="";modal.classList.remove("hidden");const finish=result=>{modal.classList.add("hidden");$("ugDialogConfirm").onclick=null;$("ugDialogCancel").onclick=null;modal.onclick=null;resolve(result);};$("ugDialogConfirm").onclick=()=>finish(input?field.value:true);$("ugDialogCancel").onclick=()=>finish(null);modal.onclick=e=>{if(e.target===modal)finish(null);};if(input)field.focus();else $("ugDialogConfirm").focus();});}
 function toast(m){const n=$("toast");if(!n)return;n.textContent=m;n.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove("show"),3000);}
-async function api(path,opts={}){const r=await fetch(API+path,{credentials:"same-origin",...opts,headers:{...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Помилка запиту");return d;}
+async function api(path,opts={}){const r=await fetch(API+path,{credentials:"same-origin",cache:"no-store",...opts,headers:{...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const error=Error(d.error||"Помилка запиту");error.status=r.status;throw error;}return d;}
 const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
 function showForgotPassword(){$("loginForm").classList.add("hidden");$("registerForm").classList.add("hidden");$("forgotPassword").classList.remove("hidden");$("authMessage").textContent="";$("resetMessage").textContent="";}
 function showLoginFromReset(){$("forgotPassword").classList.add("hidden");showLogin();}
@@ -49,7 +49,20 @@ async function loadWallet(){
  }catch(e){if(history)history.innerHTML='<div class="empty">'+esc(e.message)+'</div>';if(balance)balance.textContent="—";}
 }
 async function logout(){const confirmed=await ugDialog({title:"Вийти з акаунта?",message:"Ти впевнений, що хочеш завершити поточний сеанс і вийти зі свого акаунта?",confirmText:"Так, вийти",cancelText:"Залишитися",danger:true});if(!confirmed)return;try{await api("/logout",{method:"POST"});showAuth();}catch(e){toast(e.message);}}
-async function loadProfile(){try{const d=await api("/me");showApp(d.user);}catch{showAuth();}}
+async function loadProfile(){
+ let lastError=null;
+ for(let attempt=0;attempt<3;attempt++){
+  try{const d=await api("/me",{cache:"no-store"});showApp(d.user);return;}
+  catch(e){
+   lastError=e;
+   if(e.status===401){showAuth();return;}
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+  }
+ }
+ // Не скидаємо користувача на екран входу через тимчасову помилку мережі/сервера.
+ $("authMessage").textContent="Не вдалося перевірити сесію. Онови сторінку ще раз або спробуй пізніше.";
+ console.warn("UG NEOF ARENA: session check failed",lastError);
+}
 
 let pendingAvatarData=null;
 $("avatarFile").addEventListener("change",async e=>{
