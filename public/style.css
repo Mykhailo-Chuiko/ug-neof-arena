@@ -152,7 +152,7 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 
 /* Custom avatar file picker */
 .avatar-editor input[type="file"]{padding:9px;background:#071827;border:1px solid #294b66;color:#9bb6ca;cursor:pointer}
-.avatar-editor input[type="file"]::file-selector-button{margin-right:12px;padding:9px 15px;border:1px solid #348fc0;border-radius:8px;background:linear-gradient(110deg,#17618e,#168fc5);color:#f1faff;font:700 13px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px #159eea22;transition:filter .2s,transform .2s}
+.avatar-editor input[type="file"]::file-selector-button{margin-right:12px;padding:9px 15px;border:1px solid #348fc0;border-radius:8px;background:linear-gradient(110deg,#17618e,#168fc5);color:#f1faff;font:700 13px "Gotham Pro",Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px #159eea22;transition:filter .2s,transform .2s}
 .avatar-editor input[type="file"]::file-selector-button:hover{filter:brightness(1.2);transform:translateY(-1px)}
 
 
