@@ -442,16 +442,16 @@ async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:
 window.openGiftLetter=openGiftLetter;window.closeGiftLetter=closeGiftLetter;window.submitGiftLetter=submitGiftLetter;window.markGiftLetterReviewed=markAdminGiftReviewed;window.toggleAdminGiftLetters=toggleAdminGiftLetters;window.toggleAdminGiftLetter=toggleAdminGiftLetter;window.toggleGiftWinner=toggleGiftWinner;window.markAdminGiftReviewed=markAdminGiftReviewed;window.deleteGiftLetter=deleteGiftLetter;window.acknowledgeWinnerAnnouncement=acknowledgeWinnerAnnouncement;window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.closeCreateTournament=closeCreateTournament;window.submitTournamentCreate=submitTournamentCreate;window.openTournamentRegistration=openTournamentRegistration;window.closeTournamentRegistration=closeTournamentRegistration;window.submitTournamentRegistration=submitTournamentRegistration;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.applyBattleSkin=applyBattleSkin;window.chooseBattleSkinGender=chooseBattleSkinGender;window.closeSelectPicker=closeSelectPicker;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.changeResourcePage=changeResourcePage;window.toggleResourceForm=toggleResourceForm;window.toggleResourceEdit=toggleResourceEdit;window.saveResource=saveResource;window.previewResourceImage=previewResourceImage;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 
 const fortuneWheelPrizes=[
- {name:"350 000 грн",label:"350K грн",weight:20,color:"#183b60"},
- {name:"750 000 грн",label:"750K грн",weight:12,color:"#21496f"},
- {name:"900 000 грн",label:"900K грн",weight:8,color:"#294f76"},
- {name:"15 UG coin",label:"15 UG",weight:18,color:"#173653"},
- {name:"50 UG coin",label:"50 UG",weight:12,color:"#244568"},
- {name:"100 UG coin",label:"100 UG",weight:8,color:"#1b3d5d"},
- {name:"Бронежилети · 10 шт.",label:"10 бронеж.",weight:10,color:"#315675"},
- {name:"5 000 000 грн",label:"5 млн грн",weight:5,color:"#203f63"},
- {name:"Джекпот · VIP статус",label:"VIP",weight:2,color:"#365b78"},
- {name:"+20% до шансу в розіграші",label:"+20% шанс",weight:5,color:"#17344f"}
+ {name:"350 000 грн",label:"350K грн",weight:40,color:"#183b60"},
+ {name:"750 000 грн",label:"750K грн",weight:25,color:"#21496f"},
+ {name:"900 000 грн",label:"900K грн",weight:15,color:"#294f76"},
+ {name:"15 UG coin",label:"15 UG",weight:5,color:"#173653"},
+ {name:"50 UG coin",label:"50 UG",weight:4,color:"#244568"},
+ {name:"100 UG coin",label:"100 UG",weight:3,color:"#1b3d5d"},
+ {name:"Бронежилети · 10 шт.",label:"10 бронеж.",weight:3,color:"#315675"},
+ {name:"5 000 000 грн",label:"5 млн грн",weight:2,color:"#203f63"},
+ {name:"Джекпот · VIP статус",label:"VIP",weight:1,color:"#365b78"},
+ {name:"+20% до шансу в розіграші",label:"+20% шанс",weight:2,color:"#17344f"}
 ];
 let fortuneWheelBusy=false;let fortuneWheelRotation=0;
 function renderFortuneWheel(){
