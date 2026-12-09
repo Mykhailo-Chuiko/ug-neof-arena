@@ -391,12 +391,21 @@ async function loadAdminGiftLetters(){const list=$("adminGiftLettersList");if(!l
  }catch(e){list.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
 function toggleAdminGiftLetter(id){const details=$("adminGiftLetterDetails"+id);if(!details)return;const opening=details.classList.contains("hidden");details.classList.toggle("hidden",!opening);const button=details.parentElement?.querySelector(".admin-gift-expand");if(button)button.textContent=opening?"Згорнути⌃":"Розгорнути⌄";}
 async function toggleGiftWinner(id,selected){const choose=selected===true||selected==="true";try{await api("/gifts/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({winner_selected:choose})});toast(choose?"Переможця обрано! Під час наступного входу він побачить привітання.":"Статус переможця знято.");await loadAdminGiftLetters();}catch(e){toast(e.message);}}
-async function deleteGiftLetter(id){
+let pendingGiftDeleteId=null;
+function deleteGiftLetter(id){
  const card=$("adminGiftLetterDetails"+id)?.closest(".admin-gift-letter-card");
  const nickname=card?.querySelector(".admin-gift-letter-player b")?.textContent||"цей лист";
- if(!confirm("Видалити лист №"+id+" ("+nickname+")? Цю дію неможливо скасувати."))return;
- try{await api("/gifts/"+id,{method:"DELETE"});toast("Лист №"+id+" видалено.");await loadAdminGiftLetters();}
+ pendingGiftDeleteId=Number(id);
+ $("giftDeleteLetterName").textContent=nickname+" · лист №"+id;
+ $("giftDeleteModal").classList.remove("hidden");
+}
+function closeGiftDeleteModal(){pendingGiftDeleteId=null;$("giftDeleteModal").classList.add("hidden");}
+async function confirmGiftLetterDelete(){
+ const id=pendingGiftDeleteId;if(!id)return;
+ const button=$("giftDeleteConfirmBtn");button.disabled=true;
+ try{await api("/gifts/"+id,{method:"DELETE"});closeGiftDeleteModal();toast("Лист №"+id+" видалено.");await loadAdminGiftLetters();}
  catch(e){toast(e.message||"Не вдалося видалити лист.");}
+ finally{button.disabled=false;}
 }
 async function markAdminGiftReviewed(id){try{await api("/gifts/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"reviewed"})});toast("Лист позначено як опрацьований.");await loadAdminGiftLetters();}catch(e){toast(e.message);}}
 let winnerConfettiMounted=false;
