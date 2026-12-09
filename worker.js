@@ -87,6 +87,15 @@ async function ensureUserProfileTable(db) {
   const names = new Set((columns.results || []).map(column => column.name));
   if (!names.has("snow_amount")) await db.prepare("ALTER TABLE user_profiles ADD COLUMN snow_amount INTEGER").run();
 }
+async function ensureGiftLettersTable(db){
+  await db.prepare(`CREATE TABLE IF NOT EXISTS gift_letters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,telegram TEXT NOT NULL,letter TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'new',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT
+  )`).run();
+  const columns=await db.prepare("PRAGMA table_info(gift_letters)").all(),names=new Set((columns.results||[]).map(c=>c.name));
+  if(!names.has("winner_selected"))await db.prepare("ALTER TABLE gift_letters ADD COLUMN winner_selected INTEGER NOT NULL DEFAULT 0").run();
+  if(!names.has("winner_selected_at"))await db.prepare("ALTER TABLE gift_letters ADD COLUMN winner_selected_at TEXT").run();
+  if(!names.has("winner_notified_at"))await db.prepare("ALTER TABLE gift_letters ADD COLUMN winner_notified_at TEXT").run();
+}
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -197,6 +206,16 @@ async function handleApi(request, env) {
 
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+  if(path==="/api/me/winner-notice"&&method==="GET"){
+    await ensureGiftLettersTable(db);
+    const winner=await db.prepare("SELECT id,nickname,game_id,winner_selected_at FROM gift_letters WHERE user_id=? AND winner_selected=1 AND winner_notified_at IS NULL ORDER BY winner_selected_at DESC,id DESC LIMIT 1").bind(user.id).first();
+    return json({winner:winner||null});
+  }
+  if(path==="/api/me/winner-notice/ack"&&method==="POST"){
+    await ensureGiftLettersTable(db);
+    await db.prepare("UPDATE gift_letters SET winner_notified_at=CURRENT_TIMESTAMP WHERE user_id=? AND winner_selected=1 AND winner_notified_at IS NULL").bind(user.id).run();
+    return json({success:true});
+  }
   if (path === "/api/admin/password-reset-requests" && method === "GET") {
     if (user.role !== "owner") return json({ error: "Перегляд запитів доступний лише власнику" }, 403);
     await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
@@ -213,49 +232,36 @@ async function handleApi(request, env) {
   }
 
   if (path === "/api/gifts" && method === "POST") {
-    await db.prepare(`CREATE TABLE IF NOT EXISTS gift_letters (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      nickname TEXT NOT NULL,
-      game_id TEXT NOT NULL,
-      telegram TEXT NOT NULL,
-      letter TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'new',
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      reviewed_at TEXT
-    )`).run();
-    const body = await readBody(request);
-    const nickname = safeText(body.nickname, 40), gameId = safeText(body.game_id, 30);
-    const telegram = safeText(body.telegram, 100), letter = safeText(body.letter, 3000);
-    if (nickname.length < 2 || !gameId || !telegram || letter.length < 20) return json({ error: "Заповни всі поля. Лист має містити щонайменше 20 символів." }, 400);
-    const result = await db.prepare("INSERT INTO gift_letters (user_id,nickname,game_id,telegram,letter) VALUES (?,?,?,?,?)").bind(user.id,nickname,gameId,telegram,letter).run();
-    return json({ success: true, id: result.meta.last_row_id }, 201);
+    await ensureGiftLettersTable(db);
+    const body = await readBody(request), nickname = safeText(body.nickname,40), gameId = safeText(body.game_id,30), telegram = safeText(body.telegram,100), letter = safeText(body.letter,3000);
+    if(nickname.length<2||!gameId||!telegram||letter.length<20)return json({error:"Заповни всі поля. Лист має містити щонайменше 20 символів."},400);
+    const result=await db.prepare("INSERT INTO gift_letters (user_id,nickname,game_id,telegram,letter) VALUES (?,?,?,?,?)").bind(user.id,nickname,gameId,telegram,letter).run();
+    return json({success:true,id:result.meta.last_row_id},201);
   }
   if (path === "/api/gifts" && method === "GET") {
-    await db.prepare(`CREATE TABLE IF NOT EXISTS gift_letters (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      nickname TEXT NOT NULL,
-      game_id TEXT NOT NULL,
-      telegram TEXT NOT NULL,
-      letter TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'new',
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      reviewed_at TEXT
-    )`).run();
-    const rows = isAdmin(user)
-      ? await db.prepare("SELECT id,nickname,game_id,telegram,letter,status,created_at FROM gift_letters ORDER BY id DESC LIMIT 200").all()
-      : await db.prepare("SELECT id,nickname,game_id,telegram,letter,status,created_at FROM gift_letters WHERE user_id=? ORDER BY id DESC LIMIT 50").bind(user.id).all();
-    return json({ gifts: rows.results || [] });
+    await ensureGiftLettersTable(db);
+    const rows=isAdmin(user)
+      ?await db.prepare("SELECT id,nickname,game_id,telegram,letter,status,created_at,winner_selected,winner_selected_at FROM gift_letters ORDER BY id DESC LIMIT 300").all()
+      :await db.prepare("SELECT id,nickname,game_id,telegram,letter,status,created_at,winner_selected FROM gift_letters WHERE user_id=? ORDER BY id DESC LIMIT 50").bind(user.id).all();
+    return json({gifts:rows.results||[]});
   }
-  const giftRoute = path.match(/^\/api\/gifts\/(\d+)$/);
-  if (giftRoute && method === "PATCH") {
-    if (!isAdmin(user)) return json({ error: "Перегляд та опрацювання листів доступні лише адміністрації." }, 403);
-    const body = await readBody(request), status = safeText(body.status, 20);
-    if (status !== "reviewed") return json({ error: "Некоректний статус листа." }, 400);
-    const result = await db.prepare("UPDATE gift_letters SET status='reviewed',reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='new'").bind(Number(giftRoute[1])).run();
-    if (!result.meta.changes) return json({ error: "Лист не знайдено або його вже опрацьовано." }, 404);
-    return json({ success: true });
+  const giftRoute=path.match(/^\/api\/gifts\/(\d+)$/);
+  if(giftRoute&&method==="PATCH"){
+    if(!isAdmin(user))return json({error:"Перегляд та опрацювання листів доступні лише адміністрації."},403);
+    await ensureGiftLettersTable(db);
+    const body=await readBody(request),id=Number(giftRoute[1]);
+    if(typeof body.winner_selected==="boolean"){
+      const result=body.winner_selected
+        ?await db.prepare("UPDATE gift_letters SET winner_selected=1,winner_selected_at=CURRENT_TIMESTAMP,winner_notified_at=NULL,status='reviewed',reviewed_at=COALESCE(reviewed_at,CURRENT_TIMESTAMP) WHERE id=?").bind(id).run()
+        :await db.prepare("UPDATE gift_letters SET winner_selected=0,winner_selected_at=NULL,winner_notified_at=NULL WHERE id=?").bind(id).run();
+      if(!result.meta.changes)return json({error:"Лист не знайдено."},404);
+      return json({success:true,winner_selected:body.winner_selected});
+    }
+    const status=safeText(body.status,20);
+    if(status!=="reviewed")return json({error:"Некоректна дія з листом."},400);
+    const result=await db.prepare("UPDATE gift_letters SET status='reviewed',reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='new'").bind(id).run();
+    if(!result.meta.changes)return json({error:"Лист не знайдено або його вже опрацьовано."},404);
+    return json({success:true});
   }
 
   if (method === "GET" && path === "/api/wallet") {
