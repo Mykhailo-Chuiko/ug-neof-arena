@@ -249,7 +249,7 @@ async function handleApi(request, env) {
   if (path === "/api/me/avatar" && (method === "PUT" || method === "DELETE")) {
     await ensureUserProfileTable(db);
     if (method === "DELETE") {
-      await db.prepare("DELETE FROM user_profiles WHERE user_id=?").bind(user.id).run();
+      await db.prepare("UPDATE user_profiles SET avatar_data=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
       return json({ success: true });
     }
     const body = await readBody(request), avatarData = String(body.avatar_data || "");
