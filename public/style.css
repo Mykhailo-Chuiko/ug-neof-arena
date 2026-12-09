@@ -966,3 +966,7 @@ html,body{background-color:#06101d}
 .fortune-wheel-stage{width:min(390px,88vw);margin:18px auto 14px}
 .fortune-wheel-card{width:min(520px,100%);background:linear-gradient(155deg,#10243a,#091522 78%);border-color:rgba(155,190,215,.2)}
 @media(max-width:420px){.fortune-wheel-stage{width:min(350px,88vw)}.fortune-wheel-sector-label{width:clamp(56px,27%,76px);font-size:8px}}
+
+/* Deterministic wheel orientation: prevent idle animation from desynchronizing the pointer and prize. */
+.fortune-wheel-large{animation:none!important;transform:rotate(var(--fortune-current,0deg))}
+.fortune-wheel-large.is-spinning{animation:none!important;transition:transform 5.8s cubic-bezier(.12,.72,.12,1)}
