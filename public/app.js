@@ -269,6 +269,18 @@ function spinPlayerSkin(id,player,selectionKey){
  return spinSlotFromPool(id,pool,selectionKey);
 }
 function renderBattleSkinOverrides(){if(!isAdmin())return;["guest","opponent"].forEach(side=>{const box=$(side+"SkinAdmin");if(!box)return;box.classList.remove("hidden");box.innerHTML='<label>Коригування скіну · '+(side==="guest"?"Гість":"Суперник")+'</label><div class="skin-gender-picker"><button type="button" class="btn secondary small" data-skin-gender="male" onclick="chooseBattleSkinGender(\''+side+'\',\'male\')">♂ Чоловічий</button><button type="button" class="btn secondary small" data-skin-gender="female" onclick="chooseBattleSkinGender(\''+side+'\',\'female\')">♀ Жіночий</button></div><small class="sub skin-random-hint">Обери стать — скін підбереться випадково.</small>';});}
+function applyBattleSkin(side){
+ if(!isAdmin()||!currentBattle||!["guest","opponent"].includes(side))return;
+ const select=$(side+"SkinChoice");
+ const name=select?.value?.trim();
+ if(!name){toast("Спочатку обери скін зі списку.");return;}
+ const item=battleResources.find(r=>r.name===name&&["skin","skin_male","skin_female"].includes(r.category));
+ if(!item){toast("Обраний скін не знайдено серед ресурсів.");return;}
+ currentBattle.selections[side+"_skin"]=item.name;
+ const display=$(side+"Skin");
+ if(display)display.textContent=item.name;
+ toast("Скін для "+(side==="guest"?"гостя":"суперника")+" застосовано.");
+}
 function chooseBattleSkinGender(side,gender){if(!isAdmin()||!currentBattle||!["guest","opponent"].includes(side)||!["male","female"].includes(gender))return;const category=gender==="female"?"skin_female":"skin_male";let pool=battleResources.filter(r=>r.category===category);if(!pool.length)pool=battleResources.filter(r=>r.category==="skin");if(!pool.length){toast("У цій категорії ще немає скінів.");return;}const item=pool[Math.floor(Math.random()*pool.length)];currentBattle.selections[side+"_skin"]=item.name;$(side+"Skin").textContent=item.name;const box=$(side+"SkinAdmin");box.querySelectorAll("[data-skin-gender]").forEach(b=>b.classList.toggle("selected",b.dataset.skinGender===gender));toast((side==="guest"?"Гостю":"Супернику")+" випадково підібрано "+(gender==="female"?"жіночий":"чоловічий")+" скін.");}
 async function spinBattleResources(){
  if(!currentBattle?.guest||!currentBattle?.opponent)return;
