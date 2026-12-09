@@ -897,3 +897,9 @@ html,body{background-color:#06101d}
 .fortune-wheel-result{min-height:17px;color:#9dbbd0;font-size:11px;text-align:center;line-height:1.5}
 .fortune-wheel-result.is-result{color:#c9f5ff;font-weight:800;text-shadow:0 0 15px rgba(83,210,255,.38)}
 @media(prefers-reduced-motion:reduce){.fortune-wheel-large.is-spinning{transition-duration:.01ms}}
+
+/* Weighted 10-prize fortune wheel */
+.fortune-wheel-sector-label{position:absolute;z-index:1;transform:translate(-50%,-50%) rotate(var(--label-rotation));width:76px;max-height:34px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:#f4fbff;font-size:8px;line-height:1.12;font-weight:900;letter-spacing:-.15px;text-shadow:0 1px 3px #00101f,0 0 7px #00101f;pointer-events:none;padding:2px}
+.fortune-wheel-large-center{z-index:3}
+.fortune-wheel-large:after{background:repeating-conic-gradient(from -90deg,transparent 0deg 35.65deg,rgba(3,14,29,.72) 35.65deg 36deg)}
+@media(max-width:420px){.fortune-wheel-stage{width:min(280px,82vw)}.fortune-wheel-sector-label{width:68px;font-size:7px}}
