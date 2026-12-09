@@ -138,6 +138,17 @@
   </form>
  </div>
 </div>
+<div id="giftDeleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="giftDeleteTitle">
+ <div class="modal-card gift-delete-modal">
+  <div class="gift-delete-icon" aria-hidden="true">⌫</div>
+  <div class="eyebrow">UG NEOF ARENA · ADMIN ACTION</div>
+  <h2 id="giftDeleteTitle">Видалити лист?</h2>
+  <p class="muted">Ти збираєшся назавжди видалити заявку від:</p>
+  <div class="gift-delete-player" id="giftDeleteLetterName">Гравець · лист №0</div>
+  <p class="gift-delete-warning">Цю дію неможливо скасувати. Лист зникне зі списку заявок.</p>
+  <div class="gift-modal-actions"><button class="btn secondary" type="button" onclick="closeGiftDeleteModal()">Скасувати</button><button id="giftDeleteConfirmBtn" class="btn danger" type="button" onclick="confirmGiftLetterDelete()">Так, видалити</button></div>
+ </div>
+</div>
 <div id="winnerAnnouncement" class="winner-announcement hidden" role="dialog" aria-modal="true" aria-labelledby="winnerAnnouncementTitle"><div class="winner-confetti" id="winnerConfetti" aria-hidden="true"></div><div class="winner-announcement-card"><div class="winner-trophy" aria-hidden="true">🏆</div><div class="eyebrow">UG NEOF ARENA · WINNER ANNOUNCEMENT</div><div class="winner-sparkles" aria-hidden="true">✦ ✧ ✦</div><h2 id="winnerAnnouncementTitle">Вітаємо, ти переможець!</h2><p class="winner-player-name" id="winnerAnnouncementName"></p><p class="winner-announcement-copy">Твій лист обрали переможцем! З тобою зв’яжеться <strong>ГС / ЗГС неофіційних організацій</strong> для уточнення деталей та вручення подарунка.</p><div class="winner-announcement-number" id="winnerAnnouncementNumber"></div><button class="btn primary winner-claim-btn" id="winnerAnnouncementConfirm" type="button" onclick="acknowledgeWinnerAnnouncement()">Дякую! ✨</button></div></div>
 <div id="battleDialog" class="modal hidden">
  <div class="battle-modal">
