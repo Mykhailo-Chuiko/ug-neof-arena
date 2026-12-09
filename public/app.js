@@ -17,7 +17,7 @@ function startPresenceHeartbeat(){const ping=()=>{api("/presence",{method:"POST"
 function applySnowAmount(amount){const n=Math.max(0,Math.min(180,Math.round(Number(amount)||0))),slider=$("snowAmount"),value=$("snowAmountValue");if(slider)slider.value=String(n);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}
 async function saveSnowPreference(amount){try{await api("/me/preferences",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({snow_amount:amount})});if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}catch(e){toast("Не вдалося зберегти налаштування снігу: "+e.message);}}
 function initSnowControl(serverAmount=null){const slider=$("snowAmount"),value=$("snowAmountValue");if(!slider)return;const initial=serverAmount!==null&&serverAmount!==undefined?serverAmount:(window.ugGetSnowAmount?window.ugGetSnowAmount():Number(slider.value));applySnowAmount(initial);if(slider.dataset.bound)return;slider.dataset.bound="1";slider.addEventListener("input",()=>{const n=Number(slider.value);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);});slider.addEventListener("change",()=>saveSnowPreference(Number(slider.value)));}
-function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");currentUser=u;initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
+function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");renderFortuneWheel();currentUser=u;initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
 function renderProfileStats(stats={}){
  const matches=Math.max(0,Number(stats.matches)||0),wins=Math.max(0,Number(stats.wins)||0),losses=Math.max(0,Number(stats.losses)||0);
  const rate=matches?Math.min(100,Math.max(0,wins/matches*100)):0;
@@ -441,28 +441,57 @@ async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),lo
 async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_id:$("roleUserId").value.trim(),role:$("roleValue").value})});toast("Роль оновлено.");$("roleUserId").value="";loadPlayers();}catch(e){toast(e.message);}}
 window.openGiftLetter=openGiftLetter;window.closeGiftLetter=closeGiftLetter;window.submitGiftLetter=submitGiftLetter;window.markGiftLetterReviewed=markAdminGiftReviewed;window.toggleAdminGiftLetters=toggleAdminGiftLetters;window.toggleAdminGiftLetter=toggleAdminGiftLetter;window.toggleGiftWinner=toggleGiftWinner;window.markAdminGiftReviewed=markAdminGiftReviewed;window.deleteGiftLetter=deleteGiftLetter;window.acknowledgeWinnerAnnouncement=acknowledgeWinnerAnnouncement;window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.closeCreateTournament=closeCreateTournament;window.submitTournamentCreate=submitTournamentCreate;window.openTournamentRegistration=openTournamentRegistration;window.closeTournamentRegistration=closeTournamentRegistration;window.submitTournamentRegistration=submitTournamentRegistration;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.applyBattleSkin=applyBattleSkin;window.chooseBattleSkinGender=chooseBattleSkinGender;window.closeSelectPicker=closeSelectPicker;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.changeResourcePage=changeResourcePage;window.toggleResourceForm=toggleResourceForm;window.toggleResourceEdit=toggleResourceEdit;window.saveResource=saveResource;window.previewResourceImage=previewResourceImage;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 
+const fortuneWheelPrizes=[
+ {name:"350 000 грн",weight:20,color:"#48c9ed"},
+ {name:"750 000 грн",weight:12,color:"#183b68"},
+ {name:"900 000 грн",weight:8,color:"#70e0d2"},
+ {name:"15 UG coin",weight:18,color:"#23538a"},
+ {name:"50 UG coin",weight:12,color:"#49b5ed"},
+ {name:"100 UG coin",weight:8,color:"#172e58"},
+ {name:"Бронежилети · 10 шт.",weight:10,color:"#7ce5d9"},
+ {name:"5 000 000 грн",weight:5,color:"#214a78"},
+ {name:"Джекпот · VIP статус",weight:2,color:"#4bc8ed"},
+ {name:"+20% до шансу в розіграші",weight:5,color:"#102b50"}
+];
 let fortuneWheelBusy=false;let fortuneWheelRotation=0;
+function renderFortuneWheel(){
+ const wheel=$("fortuneWheelLarge");if(!wheel||wheel.dataset.prizesReady)return;
+ const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
+ let cursor=0;const stops=[];
+ fortuneWheelPrizes.forEach((prize,index)=>{
+  const start=cursor/total*360;cursor+=prize.weight;const end=cursor/total*360;
+  stops.push(prize.color+" "+start.toFixed(3)+"deg "+end.toFixed(3)+"deg");
+  const mid=(start+end)/2,rad=mid*Math.PI/180,radius=96;
+  const label=document.createElement("span");label.className="fortune-wheel-sector-label";
+  label.textContent=prize.name;label.title=prize.name;
+  label.style.left=(50+Math.sin(rad)*radius/290*100)+"%";
+  label.style.top=(50-Math.cos(rad)*radius/290*100)+"%";
+  label.style.setProperty("--label-rotation",(-mid)+"deg");
+  wheel.appendChild(label);
+ });
+ wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
+ wheel.dataset.prizesReady="1";
+}
 function spinFortuneWheel(){
  const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),result=$("fortuneWheelResult");
  if(!wheel||!button||fortuneWheelBusy)return;
- fortuneWheelBusy=true;button.disabled=true;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
+ renderFortuneWheel();fortuneWheelBusy=true;button.disabled=true;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
  result.classList.remove("is-result");result.textContent="Колесо обирає твій сектор…";
- const sector=Math.floor(Math.random()*14),sectorAngle=360/14;
- const align=(360-((sector+.5)*sectorAngle))%360;
+ const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
+ let roll=Math.random()*total,sector=fortuneWheelPrizes.findIndex(p=>(roll-=p.weight)<0);
+ if(sector<0)sector=fortuneWheelPrizes.length-1;
+ const before=fortuneWheelPrizes.slice(0,sector).reduce((sum,p)=>sum+p.weight,0);
+ const mid=(before+fortuneWheelPrizes[sector].weight/2)/total*360;
+ const align=(360-mid)%360;
  fortuneWheelRotation+=360*7+align;
  wheel.classList.add("has-spun","is-spinning");
  wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
  wheel.style.transition="none";wheel.style.transform="rotate("+(fortuneWheelRotation-360*7-align)+"deg)";
- void wheel.offsetWidth;
- wheel.style.transition="";
- wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
+ void wheel.offsetWidth;wheel.style.transition="";wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
  window.setTimeout(()=>{
-  wheel.classList.remove("is-spinning");
-  wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
-  result.textContent="Колесо зупинилося на секторі №"+(sector+1)+" · Наповнення секторів додамо пізніше";
-  result.classList.add("is-result");
-  button.disabled=false;button.innerHTML="<span>✦</span> SPIN ЩЕ РАЗ <span>✦</span>";
-  fortuneWheelBusy=false;
+  wheel.classList.remove("is-spinning");wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
+  result.textContent="Випало: "+fortuneWheelPrizes[sector].name+" · Шанс: "+fortuneWheelPrizes[sector].weight+"%";
+  result.classList.add("is-result");button.disabled=false;button.innerHTML="<span>✦</span> SPIN ЩЕ РАЗ <span>✦</span>";fortuneWheelBusy=false;
  },5900);
 }
 window.spinFortuneWheel=spinFortuneWheel;
