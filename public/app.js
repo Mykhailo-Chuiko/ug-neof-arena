@@ -441,6 +441,31 @@ async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),lo
 async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_id:$("roleUserId").value.trim(),role:$("roleValue").value})});toast("Роль оновлено.");$("roleUserId").value="";loadPlayers();}catch(e){toast(e.message);}}
 window.openGiftLetter=openGiftLetter;window.closeGiftLetter=closeGiftLetter;window.submitGiftLetter=submitGiftLetter;window.markGiftLetterReviewed=markAdminGiftReviewed;window.toggleAdminGiftLetters=toggleAdminGiftLetters;window.toggleAdminGiftLetter=toggleAdminGiftLetter;window.toggleGiftWinner=toggleGiftWinner;window.markAdminGiftReviewed=markAdminGiftReviewed;window.deleteGiftLetter=deleteGiftLetter;window.acknowledgeWinnerAnnouncement=acknowledgeWinnerAnnouncement;window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.closeCreateTournament=closeCreateTournament;window.submitTournamentCreate=submitTournamentCreate;window.openTournamentRegistration=openTournamentRegistration;window.closeTournamentRegistration=closeTournamentRegistration;window.submitTournamentRegistration=submitTournamentRegistration;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.applyBattleSkin=applyBattleSkin;window.chooseBattleSkinGender=chooseBattleSkinGender;window.closeSelectPicker=closeSelectPicker;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.changeResourcePage=changeResourcePage;window.toggleResourceForm=toggleResourceForm;window.toggleResourceEdit=toggleResourceEdit;window.saveResource=saveResource;window.previewResourceImage=previewResourceImage;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 
+let fortuneWheelBusy=false;let fortuneWheelRotation=0;
+function spinFortuneWheel(){
+ const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),result=$("fortuneWheelResult");
+ if(!wheel||!button||fortuneWheelBusy)return;
+ fortuneWheelBusy=true;button.disabled=true;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
+ result.classList.remove("is-result");result.textContent="Колесо обирає твій сектор…";
+ const sector=Math.floor(Math.random()*14),sectorAngle=360/14;
+ const align=(360-((sector+.5)*sectorAngle))%360;
+ fortuneWheelRotation+=360*7+align;
+ wheel.classList.add("has-spun","is-spinning");
+ wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
+ wheel.style.transition="none";wheel.style.transform="rotate("+(fortuneWheelRotation-360*7-align)+"deg)";
+ void wheel.offsetWidth;
+ wheel.style.transition="";
+ wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
+ window.setTimeout(()=>{
+  wheel.classList.remove("is-spinning");
+  wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
+  result.textContent="Колесо зупинилося на секторі №"+(sector+1)+" · Наповнення секторів додамо пізніше";
+  result.classList.add("is-result");
+  button.disabled=false;button.innerHTML="<span>✦</span> SPIN ЩЕ РАЗ <span>✦</span>";
+  fortuneWheelBusy=false;
+ },5900);
+}
+window.spinFortuneWheel=spinFortuneWheel;
 function toggleFortuneWheel(){const modal=$("fortuneWheelModal");if(!modal)return;modal.classList.toggle("hidden");}
 function closeFortuneWheel(){$("fortuneWheelModal")?.classList.add("hidden");}
 window.toggleFortuneWheel=toggleFortuneWheel;window.closeFortuneWheel=closeFortuneWheel;
