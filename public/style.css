@@ -716,3 +716,7 @@ html,body{background-color:#06101d}
  .topbar,.top-right,.card,.hero,.form-grid{min-width:0}
  .sidebar{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
 }
+
+
+/* Profile snowfall intensity control */
+.snow-settings{margin:18px 0 22px;padding:17px 18px;border:1px solid #244967;border-radius:14px;background:linear-gradient(145deg,#0a1a2b,#102940 58%,#0c2032)}.snow-settings-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.snow-settings-head h3{margin:0 0 5px;font-size:15px}.snow-settings-head p{margin:0;font-size:12px;line-height:1.5}.snow-settings-head>strong{display:grid;place-items:center;min-width:48px;height:40px;padding:0 10px;border:1px solid #2876a2;border-radius:11px;background:#10314a;color:#65d5ff;font-size:17px;font-variant-numeric:tabular-nums}.snow-range{display:block;width:100%;margin:20px 0 8px;accent-color:#39bdf2;cursor:pointer}.snow-range-labels{display:flex;justify-content:space-between;color:#7895aa;font-size:10px}@media(max-width:560px){.snow-settings{padding:14px}.snow-settings-head{align-items:flex-start}.snow-settings-head>strong{min-width:42px;height:36px}}
