@@ -455,22 +455,25 @@ const fortuneWheelPrizes=[
 ];
 let fortuneWheelBusy=false;let fortuneWheelRotation=0;
 function renderFortuneWheel(){
- const wheel=$("fortuneWheelLarge");if(!wheel||wheel.dataset.prizesReady)return;
+ const wheel=$("fortuneWheelLarge"),legend=$("fortuneWheelLegend");
+ if(!wheel||wheel.dataset.prizesReady)return;
  const total=fortuneWheelPrizes.reduce((sum,p)=>sum+p.weight,0);
  let cursor=0;const stops=[];
- fortuneWheelPrizes.forEach((prize,index)=>{
+ fortuneWheelPrizes.forEach(prize=>{
   const start=cursor/total*360;cursor+=prize.weight;const end=cursor/total*360;
   stops.push(prize.color+" "+start.toFixed(3)+"deg "+end.toFixed(3)+"deg");
-  const mid=(start+end)/2,rad=mid*Math.PI/180,radius=105;
-  const label=document.createElement("span");label.className="fortune-wheel-sector-label";
-  label.textContent=prize.label||prize.name;label.title=prize.name;
-  label.style.left=(50+Math.sin(rad)*radius/290*100)+"%";
-  label.style.top=(50-Math.cos(rad)*radius/290*100)+"%";
-  const readableRotation=mid>90&&mid<270?180-mid:-mid;
-  label.style.setProperty("--label-rotation",readableRotation+"deg");
-  wheel.appendChild(label);
  });
  wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
+ if(legend){
+  legend.replaceChildren();
+  fortuneWheelPrizes.forEach(prize=>{
+   const item=document.createElement("div");item.className="fortune-wheel-legend-item";
+   const swatch=document.createElement("span");swatch.className="fortune-wheel-legend-swatch";swatch.style.background=prize.color;
+   const name=document.createElement("span");name.className="fortune-wheel-legend-name";name.textContent=prize.name;
+   const chance=document.createElement("b");chance.className="fortune-wheel-legend-chance";chance.textContent=prize.weight+"%";
+   item.append(swatch,name,chance);legend.appendChild(item);
+  });
+ }
  wheel.dataset.prizesReady="1";
 }
 function spinFortuneWheel(){
