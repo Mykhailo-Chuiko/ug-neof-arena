@@ -770,3 +770,41 @@ html,body{background-color:#06101d}
  .gift-modal-actions .btn{width:100%}
  .gift-letter-counter{font-size:9px}
 }
+
+/* Admin gift inbox */
+.admin-gifts-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:22px 0;padding:18px 20px;border:1px solid #285575;border-radius:14px;background:linear-gradient(120deg,#102b42,#0b1b2b)}
+.admin-gifts-entry h3{margin:0 0 5px}.admin-gifts-entry p{margin:0;font-size:12px}
+.admin-gift-letters-panel{margin:18px 0 26px;padding:18px;border:1px solid #254a65;border-radius:14px;background:#081827}
+.admin-gift-letters-panel .section-head{margin-top:0}
+.admin-gift-letter-card{margin:10px 0;border:1px solid #254b68;border-radius:12px;background:linear-gradient(145deg,#10243a,#0a1929);overflow:hidden}
+.admin-gift-letter-summary{display:flex;align-items:center;gap:13px;padding:13px 15px}
+.admin-gift-letter-number{display:grid;place-items:center;flex:none;width:48px;height:42px;border:1px solid #337ba1;border-radius:10px;background:#0d2d45;color:#70d9ff;font-weight:900;font-size:15px}
+.admin-gift-letter-player{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.admin-gift-letter-player b{font-size:14px;overflow-wrap:anywhere}
+.admin-gift-letter-player span,.admin-gift-letter-contact span{font-size:9px;letter-spacing:1px;color:#779ab4;font-weight:800}
+.admin-gift-letter-badges{display:flex;align-items:center}
+.admin-gift-expand{flex:none;min-width:112px}
+.admin-gift-letter-details{padding:0 16px 16px 76px}
+.admin-gift-letter-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;color:#d8e9f5;padding:15px;border:1px solid #1e3e58;border-radius:10px;background:#071523}
+.admin-gift-letter-contact{display:flex;flex-direction:column;gap:5px;margin-top:13px}
+.admin-gift-letter-contact b{color:#73d8ff;font-size:14px}
+.admin-gift-letter-date{margin-top:9px;color:#69869e;font-size:10px}
+.admin-gift-letter-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.gift-letter-status.winner-selected{color:#ffe08b;border-color:#9b7735;background:#352a15}
+.winner-announcement{position:fixed;inset:0;z-index:120;background:radial-gradient(ellipse at 50% 40%,#173a58ef 0%,#020812f5 72%);display:grid;place-items:center;padding:18px;overflow:hidden}
+.winner-announcement-card{position:relative;z-index:2;width:min(520px,100%);padding:38px 32px 30px;text-align:center;border:1px solid #4e9bc1;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#1d5271 0%,transparent 55%),linear-gradient(145deg,#10283e,#091827);box-shadow:0 0 0 1px #75d8ff18,0 25px 100px #000b,0 0 65px #38bdf833;animation:winnerCardPop .65s cubic-bezier(.2,.9,.25,1.2) both}
+.winner-trophy{font-size:64px;line-height:1;margin-bottom:17px;filter:drop-shadow(0 0 20px #ffd36b88);animation:winnerTrophyFloat 2.4s ease-in-out infinite}
+.winner-announcement-card h2{font-size:clamp(27px,5vw,38px);line-height:1.12;letter-spacing:-1px;margin:12px 0;color:#f3fbff}
+.winner-sparkles{color:#ffd36b;letter-spacing:12px;font-size:16px;margin-top:14px}
+.winner-player-name{color:#6edbff;font-weight:900;font-size:18px;margin:8px 0}
+.winner-announcement-copy{color:#b8cddd;line-height:1.75;font-size:14px;margin:15px auto;max-width:410px}
+.winner-announcement-copy strong{color:#e9f8ff}
+.winner-announcement-number{display:inline-block;margin:6px 0 22px;padding:8px 13px;border:1px solid #3b7595;border-radius:30px;background:#0b263b;color:#8bdfff;font-size:10px;font-weight:900;letter-spacing:1px}
+.winner-claim-btn{display:block;width:100%;padding:14px;font-weight:900}
+.winner-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.winner-confetti-piece{position:absolute;top:-24px;width:9px;height:15px;border-radius:var(--confetti-shape);background:var(--confetti-color);opacity:0;animation:winnerConfettiFall var(--confetti-duration) linear var(--confetti-delay) infinite}
+@keyframes winnerCardPop{0%{opacity:0;transform:translateY(25px) scale(.88)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes winnerTrophyFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes winnerConfettiFall{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate3d(var(--confetti-x),110vh,0) rotate(var(--confetti-rotate))}}
+@media(max-width:650px){.admin-gifts-entry{align-items:flex-start;flex-direction:column}.admin-gifts-entry .btn{width:100%}.admin-gift-letters-panel{padding:12px}.admin-gift-letter-summary{gap:8px;flex-wrap:wrap}.admin-gift-letter-player{min-width:calc(100% - 70px)}.admin-gift-letter-badges{margin-left:56px}.admin-gift-expand{margin-left:auto}.admin-gift-letter-details{padding:0 12px 14px}.admin-gift-letter-actions{justify-content:stretch}.admin-gift-letter-actions .btn{flex:1}.winner-announcement-card{padding:30px 21px 24px}.winner-trophy{font-size:55px}}
+@media(prefers-reduced-motion:reduce){.winner-announcement-card,.winner-trophy,.winner-confetti-piece{animation:none!important}}
