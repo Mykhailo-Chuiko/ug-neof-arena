@@ -472,6 +472,7 @@ function renderFortuneWheel(){
   wheel.appendChild(label);
  });
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
+ const glow=document.createElement("span");glow.className="fortune-wheel-winning-sector";glow.setAttribute("aria-hidden","true");wheel.prepend(glow);
  wheel.dataset.prizesReady="1";
 }
 let fortuneWheelCooldownUntil=0,fortuneWheelCooldownTimer=null,fortuneWheelBalance=0;
@@ -514,7 +515,7 @@ function formatWheelCooldown(seconds){
  const s=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
  return [h,m,r].map(v=>String(v).padStart(2,"0")).join(":");
 }
-let fortuneAudioContext=null,fortuneTickTimer=null,fortuneSpinDrone=null;
+let fortuneAudioContext=null,fortuneTickTimer=null,fortuneSpinDrone=null,fortuneNoiseBuffer=null;
 function getFortuneAudio(){
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -524,35 +525,45 @@ function getFortuneAudio(){
   return fortuneAudioContext;
  }catch(e){return null;}
 }
+function getFortuneNoise(ctx){
+ if(fortuneNoiseBuffer)return fortuneNoiseBuffer;
+ const length=Math.floor(ctx.sampleRate*1.5),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(.75+Math.random()*.25);
+ fortuneNoiseBuffer=buffer;return buffer;
+}
 function playFortuneTone(freq=700,duration=.1,volume=.05,type="sine",endFreq=null){
  const ctx=getFortuneAudio();if(!ctx)return;
  try{
   const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
   osc.type=type;osc.frequency.setValueAtTime(freq,now);
   if(endFreq!==null)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+duration);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.012);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.008);
   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.025);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.02);
  }catch(e){}
 }
 function playFortuneTick(index){
  const ctx=getFortuneAudio();if(!ctx)return;
- const base=980-index*24;
- playFortuneTone(base,.075,.045,"triangle",base*.72);
- playFortuneTone(base*2.35,.035,.018,"sine",base*1.55);
+ try{
+  const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  source.buffer=getFortuneNoise(ctx);filter.type="bandpass";filter.frequency.setValueAtTime(1500+(index%3)*450,now);filter.Q.value=1.8;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.085,now+.003);gain.gain.exponentialRampToValueAtTime(.0001,now+.045);
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now,Math.random()*.7,.05);
+  const click=ctx.createOscillator(),cg=ctx.createGain();click.type="triangle";click.frequency.setValueAtTime(240+(index%4)*35,now);click.frequency.exponentialRampToValueAtTime(75,now+.035);
+  cg.gain.setValueAtTime(.035,now);cg.gain.exponentialRampToValueAtTime(.0001,now+.04);click.connect(cg);cg.connect(ctx.destination);click.start(now);click.stop(now+.045);
+ }catch(e){}
 }
 function startFortuneWheelSound(){
  stopFortuneWheelSound();
  const ctx=getFortuneAudio();if(!ctx)return;
- // Низький наростаючий тон додає відчуття швидкості та напруги.
  try{
-  const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
-  osc.type="sawtooth";osc.frequency.setValueAtTime(68,now);osc.frequency.exponentialRampToValueAtTime(155,now+5.7);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.018,now+.8);gain.gain.linearRampToValueAtTime(.0001,now+5.7);
-  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+5.75);fortuneSpinDrone=osc;
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime;
+  source.buffer=getFortuneNoise(ctx);source.loop=true;filter.type="lowpass";filter.frequency.setValueAtTime(180,now);filter.frequency.exponentialRampToValueAtTime(2400,now+1.4);filter.frequency.exponentialRampToValueAtTime(420,now+5.75);filter.Q.value=.7;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.075,now+.45);gain.gain.setValueAtTime(.052,now+3.8);gain.gain.linearRampToValueAtTime(.0001,now+5.75);
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now);source.stop(now+5.8);fortuneSpinDrone=source;
  }catch(e){}
  let tick=0;
- const gaps=[65,70,75,80,85,90,95,105,115,125,140,155,175,195,220,250,285,330,380,440,510];
+ const gaps=[85,95,75,90,70,85,68,82,65,78,62,75,58,72,55,68,52,65,50,62,48,60,46,58,44,56,42,54,40,52,38,50,36,48];
  const next=()=>{
   if(tick>=gaps.length)return;
   playFortuneTick(tick);
@@ -566,28 +577,28 @@ function stopFortuneWheelSound(){
 }
 function playFortuneRewardSound(){
  stopFortuneWheelSound();
- // Яскравий короткий fanfare з гармоніями, а не прості одиночні біпи.
  const ctx=getFortuneAudio();if(!ctx)return;
- const notes=[{t:0,f:523.25},{t:.11,f:659.25},{t:.22,f:783.99},{t:.38,f:1046.5},{t:.52,f:1318.5}];
- notes.forEach(n=>{
-  window.setTimeout(()=>{
-   playFortuneTone(n.f,.42,.055,"sine",n.f*1.012);
-   playFortuneTone(n.f*2,.24,.018,"triangle",n.f*1.98);
-  },n.t*1000);
- });
- playFortuneTone(130.81,.38,.045,"sine",82);
+ try{
+  const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  source.buffer=getFortuneNoise(ctx);filter.type="lowpass";filter.frequency.setValueAtTime(950,now);filter.frequency.exponentialRampToValueAtTime(110,now+.48);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.22,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.52);
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now,0,.55);
+  playFortuneTone(92,.42,.11,"sine",42);
+  [{t:.08,f:784},{t:.2,f:1046.5},{t:.34,f:1318.5},{t:.49,f:1568}].forEach(n=>window.setTimeout(()=>{playFortuneTone(n.f,.55,.035,"sine",n.f*.99);playFortuneTone(n.f*2,.32,.012,"triangle",n.f*1.96);},n.t*1000));
+ }catch(e){}
 }
 async function spinFortuneWheel(mode="free"){
  const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),paidButton=$("fortuneWheelPaidBtn"),result=$("fortuneWheelResult");
  if(!wheel||!button||fortuneWheelBusy)return;
  renderFortuneWheel();getFortuneAudio();fortuneWheelBusy=true;button.disabled=true;if(paidButton)paidButton.disabled=true;
  const originalText=button.innerHTML;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
- result.classList.remove("is-result");result.textContent="Колесо обирає твій сектор…";
+ result.classList.remove("is-result","reward-pop");wheel.classList.remove("has-winning-sector");result.textContent="Колесо обирає твій сектор…";
  try{
   const spin=await post("/fortune-wheel",{mode});
   const sector=Number(spin.prize_index);
   if(!Number.isInteger(sector)||sector<0||sector>=fortuneWheelPrizes.length)throw Error("Сервер повернув некоректний результат.");
   const slice=360/fortuneWheelPrizes.length,mid=(sector+.5)*slice;
+  wheel.style.setProperty("--winner-sector-start",(sector*slice)+"deg");
   const current=((fortuneWheelRotation%360)+360)%360,targetAngle=(360-mid)%360,delta=(targetAngle-current+360)%360;
   const startRotation=fortuneWheelRotation;fortuneWheelRotation=startRotation+360*7+delta;
   const finalAngle=((fortuneWheelRotation%360)+360)%360;
@@ -613,7 +624,7 @@ async function spinFortuneWheel(mode="free"){
    wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
    wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
    wheel.getAnimations().forEach(animation=>{animation.finish();animation.cancel();});
-   stopFortuneWheelSound();playFortuneRewardSound();
+   stopFortuneWheelSound();playFortuneRewardSound();wheel.classList.add("has-winning-sector");
    result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
    result.classList.remove("reward-pop");void result.offsetWidth;result.classList.add("is-result","reward-pop");button.innerHTML=originalText;fortuneWheelBusy=false;
    await loadFortuneWheelStatus();loadWallet();
