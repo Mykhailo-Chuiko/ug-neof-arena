@@ -1,5 +1,5 @@
 const API="/api";
-let supportNotificationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;
+let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;
 const $=id=>document.getElementById(id);
 const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
@@ -523,20 +523,20 @@ async function createSupportTicket(event){
  catch(e){toast(e.message);}
  finally{button.disabled=false;}
 }
-async function openSupportTicket(id){
- currentSupportTicketId=Number(id);$("supportTicketMessages").innerHTML='<div class="empty">Завантаження переписки…</div>';$("supportTicketModal").classList.remove("hidden");
- try{const d=await api("/support/tickets/"+id);currentSupportTicket=d.ticket;const t=d.ticket;$("supportTicketModalTitle").textContent="#UG-"+(Number(t.id)+1000)+" · "+t.subject;$("supportTicketModalMeta").textContent=(supportCategories[t.category]||t.category)+" · "+supportStatuses[t.status]+" · "+(t.nickname||currentUser?.nickname||"");$("supportTicketMessages").innerHTML=(d.messages||[]).map(m=>'<article class="support-message '+(Number(m.user_id)===Number(currentUser.id)?"own":"")+'"><div class="support-message-head"><b>'+esc(m.nickname)+'</b><span>'+(m.role==="owner"||m.role==="deputy"?"ПІДТРИМКА":"ГРАВЕЦЬ")+' · '+esc(supportDate(m.created_at))+'</span></div><p>'+esc(m.message).replace(/\n/g,"<br>")+'</p></article>').join("")||'<div class="empty">Повідомлень поки немає.</div>';$("supportTicketMessages").scrollTop=$("supportTicketMessages").scrollHeight;
- const actions=$("supportTicketAdminActions"),reply=$("supportReplyForm");actions.innerHTML="";actions.classList.toggle("hidden",!isAdmin()||t.status==="closed");if(isAdmin()&&t.status!=="closed"){actions.innerHTML='<button class="btn secondary small" onclick="setSupportTicketStatus(\'in_progress\')">Взяти в роботу</button><button class="btn secondary small" onclick="setSupportTicketStatus(\'waiting_user\')">Потрібна відповідь гравця</button><button class="btn danger small" onclick="setSupportTicketStatus(\'closed\')">Закрити тікет</button>';}
- reply.classList.toggle("hidden",t.status==="closed");if(t.status==="closed")$("supportTicketMessages").insertAdjacentHTML("beforeend",'<div class="support-closed-note">Цей тікет закрито. Якщо проблема залишилася — створи нове звернення.</div>');await loadSupportNotifications();
- }catch(e){$("supportTicketMessages").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+function renderSupportConversation(data){
+ const t=data.ticket,box=$("supportTicketMessages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;currentSupportTicket=t;
+ $("supportTicketModalTitle").textContent="#UG-"+(Number(t.id)+1000)+" · "+t.subject;
+ $("supportTicketModalMeta").textContent=(supportCategories[t.category]||t.category)+" · "+(supportStatuses[t.status]||t.status)+" · "+(t.nickname||currentUser?.nickname||"");
+ const messages=data.messages||[],signature=messages.map(m=>m.id).join(",");
+ if(box.dataset.signature!==signature){box.dataset.signature=signature;box.innerHTML=messages.map(m=>'<article class="support-message '+(Number(m.user_id)===Number(currentUser.id)?"own":"")+'"><div class="support-message-head"><b>'+esc(m.nickname)+'</b><span>'+(m.role==="owner"||m.role==="deputy"?"ПІДТРИМКА":"ГРАВЕЦЬ")+' · '+esc(supportDate(m.created_at))+'</span></div><p>'+esc(m.message).replaceAll(String.fromCharCode(10),"<br>")+'</p></article>').join("")||'<div class="empty">Повідомлень поки немає.</div>';if(wasNearBottom)box.scrollTop=box.scrollHeight;}
+ const actions=$("supportTicketAdminActions"),reply=$("supportReplyForm");actions.innerHTML="";actions.classList.toggle("hidden",!isAdmin()||t.status==="closed");
+ if(isAdmin()&&t.status!=="closed")actions.innerHTML="<button class=\"btn secondary small\" onclick=\"setSupportTicketStatus(\'in_progress\')\">Взяти в роботу</button><button class=\"btn secondary small\" onclick=\"setSupportTicketStatus(\'waiting_user\')\">Потрібна відповідь гравця</button><button class=\"btn danger small\" onclick=\"setSupportTicketStatus(\'closed\')\">Закрити тікет</button>";
+ reply.classList.toggle("hidden",t.status==="closed");if(t.status==="closed"&&!box.querySelector(".support-closed-note"))box.insertAdjacentHTML("beforeend",'<div class="support-closed-note">Цей тікет закрито. Якщо проблема залишилася — створи нове звернення.</div>');if(t.status!=="closed")box.querySelector(".support-closed-note")?.remove();
 }
-function closeSupportTicket(){$("supportTicketModal").classList.add("hidden");currentSupportTicketId=null;currentSupportTicket=null;if(isAdmin()&&$("page-control")?.classList.contains("active"))loadAdminSupportTickets();else if($("page-support")?.classList.contains("active"))loadSupportTickets();}
-async function sendSupportMessage(event){
- event?.preventDefault();if(!currentSupportTicketId)return;const field=$("supportReplyText"),message=field.value.trim(),button=$("supportReplyBtn");if(!message)return;button.disabled=true;
- try{await post("/support/tickets/"+currentSupportTicketId+"/messages",{message});field.value="";toast("Відповідь надіслано.");await openSupportTicket(currentSupportTicketId);if(isAdmin())loadAdminSupportTickets();else loadSupportTickets();}
- catch(e){toast(e.message);}
- finally{button.disabled=false;}
-}
+async function refreshSupportConversation(silent=true){if(!currentSupportTicketId)return;try{const d=await api("/support/tickets/"+currentSupportTicketId);if(!currentSupportTicketId)return;renderSupportConversation(d);if(isAdmin())loadAdminSupportTickets();else loadSupportTickets();await loadSupportNotifications();}catch(e){if(!silent)toast(e.message);}}
+async function openSupportTicket(id){currentSupportTicketId=Number(id);$("supportTicketMessages").dataset.signature="";$("supportTicketMessages").innerHTML='<div class="empty">Завантаження переписки…</div>';$("supportTicketModal").classList.remove("hidden");if(supportConversationPoller)clearInterval(supportConversationPoller);await refreshSupportConversation(false);supportConversationPoller=setInterval(()=>refreshSupportConversation(true),4000);}
+function closeSupportTicket(){if(supportConversationPoller){clearInterval(supportConversationPoller);supportConversationPoller=null;}$("supportTicketModal").classList.add("hidden");currentSupportTicketId=null;currentSupportTicket=null;if(isAdmin()&&$("page-control")?.classList.contains("active"))loadAdminSupportTickets();else if($("page-support")?.classList.contains("active"))loadSupportTickets();}
+async function sendSupportMessage(event){event?.preventDefault();if(!currentSupportTicketId)return;const field=$("supportReplyText"),message=field.value.trim(),button=$("supportReplyBtn"),ticketId=currentSupportTicketId;if(!message)return;button.disabled=true;field.disabled=true;try{await post("/support/tickets/"+ticketId+"/messages",{message});if(currentSupportTicketId!==ticketId)return;if(field.value.trim()===message)field.value="";await refreshSupportConversation(true);toast("Відповідь надіслано.");}catch(e){toast(e.message);}finally{button.disabled=false;field.disabled=false;field.focus();}}
 async function setSupportTicketStatus(status){
  if(!currentSupportTicketId)return;try{await api("/support/tickets/"+currentSupportTicketId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});toast("Статус тікета оновлено.");await openSupportTicket(currentSupportTicketId);loadAdminSupportTickets();}
  catch(e){toast(e.message);}
