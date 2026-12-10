@@ -294,9 +294,9 @@ async function handleApi(request, env) {
 
   if (path === "/api/fortune-wheel/wins" && method === "GET") {
     await ensureFortuneWheelTables(db);
-    const rows = await db.prepare(`SELECT s.prize_name,s.spin_type,s.created_at,u.nickname
-      FROM fortune_wheel_spins s JOIN users u ON u.id=s.user_id
-      ORDER BY s.id DESC LIMIT 10`).all();
+    const rows = await db.prepare(`SELECT prize_name,spin_type,created_at
+      FROM fortune_wheel_spins WHERE user_id=?
+      ORDER BY id DESC LIMIT 10`).bind(user.id).all();
     return json({ wins: rows.results || [] });
   }
 
@@ -343,7 +343,7 @@ async function handleApi(request, env) {
       await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,coinReward,Number(credited?.balance||0),"Приз колеса фортуни: "+prize.name).run();
     }
     await db.prepare("INSERT INTO fortune_wheel_spins(user_id,prize_index,prize_name,spin_type) VALUES(?,?,?,?)").bind(user.id,prizeIndex,prize.name,mode).run();
-    await db.prepare("DELETE FROM fortune_wheel_spins WHERE id NOT IN (SELECT id FROM fortune_wheel_spins ORDER BY id DESC LIMIT 10)").run();
+    await db.prepare("DELETE FROM fortune_wheel_spins WHERE user_id=? AND id NOT IN (SELECT id FROM fortune_wheel_spins WHERE user_id=? ORDER BY id DESC LIMIT 10)").bind(user.id,user.id).run();
     const [wallet,state]=await Promise.all([
       db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
       db.prepare("SELECT MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first()
