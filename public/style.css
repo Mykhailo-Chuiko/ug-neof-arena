@@ -995,3 +995,7 @@ html,body{background-color:#06101d}
 .fortune-wheel-launch .fortune-wheel-mini{width:54px;height:54px;flex:0 0 54px}
 .fortune-wheel-launch-copy,.fortune-wheel-launch>.fortune-wheel-orbit,.fortune-wheel-launch>.fortune-wheel-spark{display:none!important}
 @media(max-width:700px){.fortune-wheel-launch{width:58px;height:58px}.fortune-wheel-launch .fortune-wheel-mini{width:48px;height:48px;flex-basis:48px}}
+
+/* Fortune wheel sound reward feedback */
+.fortune-wheel-result.is-result.reward-pop{animation:fortuneRewardReveal .85s cubic-bezier(.18,.85,.25,1) both}
+@keyframes fortuneRewardReveal{0%{transform:scale(.82);opacity:.45;filter:brightness(1)}45%{transform:scale(1.22);opacity:1;filter:brightness(1.8);text-shadow:0 0 12px rgba(83,210,255,.85),0 0 28px rgba(83,210,255,.55)}72%{transform:scale(.96)}100%{transform:scale(1);opacity:1;filter:brightness(1)}}
