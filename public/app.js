@@ -510,15 +510,14 @@ async function loadFortuneWheelWins(){
   list.innerHTML=wins.length?wins.map((win,index)=>{
    const date=win.created_at?new Date(win.created_at.replace(" ","T")+"Z").toLocaleString("uk-UA",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
    const type=win.spin_type==="paid"?"ЗА UG COIN":"БЕЗКОШТОВНО";
-   return '<article class="fortune-wheel-win"><span class="fortune-wheel-win-rank">'+String(index+1).padStart(2,"0")+'</span><div class="fortune-wheel-win-info"><b>'+esc(win.nickname||"Гравець")+'</b><span>'+esc(win.prize_name)+'</span><small>'+esc(date)+'</small></div><span class="fortune-wheel-win-type">'+type+'</span></article>';
-  }).join(""):'<div class="empty">Виграшів поки немає. Будь першим!</div>';
+   return '<article class="fortune-wheel-win"><span class="fortune-wheel-win-rank">'+String(index+1).padStart(2,"0")+'</span><div class="fortune-wheel-win-info"><span>'+esc(win.prize_name)+'</span><small>'+esc(date)+'</small></div><span class="fortune-wheel-win-type">'+type+'</span></article>';
+  }).join(""):'<div class="empty">Тут поки немає твоїх виграшів.</div>';
  }catch(e){list.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
-function toggleFortuneWheelWins(){
- const panel=$("fortuneWheelWinsPanel"),button=$("fortuneWheelWinsToggle");if(!panel||!button)return;
- const opening=panel.classList.contains("hidden");
- panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));
- button.innerHTML=opening?'▤ Сховати список <span>ОСТАННІ 10</span>':'▤ Список виграшів <span>ОСТАННІ 10</span>';
+function toggleFortuneWheelWins(force){
+ const modal=$("fortuneWheelWinsModal"),button=$("fortuneWheelWinsToggle");if(!modal||!button)return;
+ const opening=typeof force==="boolean"?force:modal.classList.contains("hidden");
+ modal.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));
  if(opening)loadFortuneWheelWins();
 }
 window.toggleFortuneWheelWins=toggleFortuneWheelWins;
