@@ -533,11 +533,14 @@ async function spinFortuneWheel(mode="free"){
    const upright=screenAngle>90&&screenAngle<270?screenAngle-180:screenAngle;
    label.style.setProperty("--label-rotation",(upright-finalAngle)+"deg");
   });
-  wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
+  const wheelCenter=wheel.querySelector(".fortune-wheel-large-center");
+  if(wheelCenter){wheelCenter.style.transition="none";wheel.style.setProperty("--fortune-counter",(-startRotation)+"deg");}
   wheel.classList.add("has-spun","is-spinning");wheel.style.animation="none";
   wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
   wheel.style.transition="none";wheel.style.transform="rotate("+startRotation+"deg)";
-  void wheel.offsetWidth;wheel.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
+  void wheel.offsetWidth;
+  if(wheelCenter){wheelCenter.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");}
+  wheel.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
   wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
   window.setTimeout(async()=>{
    wheel.classList.remove("is-spinning");wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
