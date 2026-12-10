@@ -404,6 +404,7 @@ function closeGiftLetter(){$("giftLetterModal").classList.add("hidden");}
 async function submitGiftLetter(event){
  event?.preventDefault();
  const nickname=$("giftNickname").value.trim(),game_id=$("giftGameId").value.trim(),telegram=$("giftTelegram").value.trim(),letter=$("giftLetterText").value.trim(),button=$("giftLetterSubmitBtn");
+ if(letter.length>3000){toast("Лист не може містити більше ніж 3000 символів. Скороти текст і спробуй ще раз.");return;}
  if(nickname.length<2||!game_id||!telegram||letter.length<20){toast("Заповни всі поля, а лист зроби не коротшим за 20 символів.");return;}
  button.disabled=true;
  try{await post("/gifts",{nickname,game_id,telegram,letter});closeGiftLetter();toast("Лист успішно надіслано команді UG NEOF ARENA!");}
