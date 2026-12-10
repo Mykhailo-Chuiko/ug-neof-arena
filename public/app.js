@@ -533,35 +533,22 @@ async function spinFortuneWheel(mode="free"){
    const upright=screenAngle>90&&screenAngle<270?screenAngle-180:screenAngle;
    label.style.setProperty("--label-rotation",(upright-finalAngle)+"deg");
   });
-  const wheelCenter=wheel.querySelector(".fortune-wheel-large-center");
   wheel.getAnimations().forEach(animation=>animation.cancel());
   wheel.classList.add("has-spun","is-spinning");
   wheel.style.animation="none";
   wheel.style.transition="none";
   wheel.style.setProperty("--fortune-current",startRotation+"deg");
   wheel.style.transform="rotate("+startRotation+"deg)";
-  if(wheelCenter){
-   wheelCenter.getAnimations().forEach(animation=>animation.cancel());
-   wheel.style.setProperty("--fortune-counter",(-startRotation)+"deg");
-  }
   void wheel.offsetWidth;
   const spinAnimation=wheel.animate(
    [{transform:"rotate("+startRotation+"deg)"},{transform:"rotate("+fortuneWheelRotation+"deg)"}],
    {duration:5800,easing:"cubic-bezier(.12,.72,.12,1)",fill:"forwards"}
   );
-  if(wheelCenter){
-   wheelCenter.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
-   wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
-  }
   window.setTimeout(async()=>{
    wheel.classList.remove("is-spinning");
    wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
    wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
    wheel.getAnimations().forEach(animation=>{animation.finish();animation.cancel();});
-   if(wheelCenter){
-    wheelCenter.style.transition="none";
-    wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
-   }
    result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
    result.classList.add("is-result");button.innerHTML=originalText;fortuneWheelBusy=false;
    await loadFortuneWheelStatus();loadWallet();
