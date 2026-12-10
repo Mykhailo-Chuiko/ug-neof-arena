@@ -514,10 +514,48 @@ function formatWheelCooldown(seconds){
  const s=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
  return [h,m,r].map(v=>String(v).padStart(2,"0")).join(":");
 }
+let fortuneAudioContext=null,fortuneTickTimer=null;
+function getFortuneAudio(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return null;
+  if(!fortuneAudioContext)fortuneAudioContext=new AudioCtx();
+  if(fortuneAudioContext.state==="suspended")fortuneAudioContext.resume();
+  return fortuneAudioContext;
+ }catch(e){return null;}
+}
+function playFortuneTone(freq=700,duration=.055,volume=.045,type="sine"){
+ const ctx=getFortuneAudio();if(!ctx)return;
+ try{
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
+  osc.type=type;osc.frequency.setValueAtTime(freq,now);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.008);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.015);
+ }catch(e){}
+}
+function startFortuneWheelSound(){
+ if(fortuneTickTimer)clearTimeout(fortuneTickTimer);
+ let tick=0;
+ const gaps=[105,110,120,130,145,160,180,205,235,270,310,355,405,465,530];
+ const next=()=>{
+  if(tick>=gaps.length)return;
+  playFortuneTone(1050-tick*28,.045,.035,"square");
+  const delay=gaps[tick++];fortuneTickTimer=window.setTimeout(next,delay);
+ };
+ next();
+}
+function stopFortuneWheelSound(){
+ if(fortuneTickTimer){clearTimeout(fortuneTickTimer);fortuneTickTimer=null;}
+}
+function playFortuneRewardSound(){
+ stopFortuneWheelSound();
+ [523,659,784,1047].forEach((freq,i)=>window.setTimeout(()=>playFortuneTone(freq,.22,.065,"sine"),i*105));
+}
 async function spinFortuneWheel(mode="free"){
  const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),paidButton=$("fortuneWheelPaidBtn"),result=$("fortuneWheelResult");
  if(!wheel||!button||fortuneWheelBusy)return;
- renderFortuneWheel();fortuneWheelBusy=true;button.disabled=true;if(paidButton)paidButton.disabled=true;
+ renderFortuneWheel();getFortuneAudio();fortuneWheelBusy=true;button.disabled=true;if(paidButton)paidButton.disabled=true;
  const originalText=button.innerHTML;button.innerHTML="<span>✦</span> КРУТИТЬСЯ… <span>✦</span>";
  result.classList.remove("is-result");result.textContent="Колесо обирає твій сектор…";
  try{
@@ -540,6 +578,7 @@ async function spinFortuneWheel(mode="free"){
   wheel.style.setProperty("--fortune-current",startRotation+"deg");
   wheel.style.transform="rotate("+startRotation+"deg)";
   void wheel.offsetWidth;
+  startFortuneWheelSound();
   const spinAnimation=wheel.animate(
    [{transform:"rotate("+startRotation+"deg)"},{transform:"rotate("+fortuneWheelRotation+"deg)"}],
    {duration:5800,easing:"cubic-bezier(.12,.72,.12,1)",fill:"forwards"}
@@ -549,12 +588,13 @@ async function spinFortuneWheel(mode="free"){
    wheel.style.setProperty("--fortune-current",fortuneWheelRotation+"deg");
    wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
    wheel.getAnimations().forEach(animation=>{animation.finish();animation.cancel();});
+   stopFortuneWheelSound();playFortuneRewardSound();
    result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
-   result.classList.add("is-result");button.innerHTML=originalText;fortuneWheelBusy=false;
+   result.classList.remove("reward-pop");void result.offsetWidth;result.classList.add("is-result","reward-pop");button.innerHTML=originalText;fortuneWheelBusy=false;
    await loadFortuneWheelStatus();loadWallet();
   },5900);
  }catch(e){
-  result.textContent=e.message;button.innerHTML=originalText;fortuneWheelBusy=false;
+  stopFortuneWheelSound();result.textContent=e.message;button.innerHTML=originalText;fortuneWheelBusy=false;
   if(e.status===429||e.status===409)await loadFortuneWheelStatus();
   if(paidButton)paidButton.disabled=false;
  }
