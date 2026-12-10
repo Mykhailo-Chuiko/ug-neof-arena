@@ -1024,3 +1024,22 @@ html,body{background-color:#06101d}
  .role-picker-mobile{width:100%;min-height:46px;display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid #29445d;border-radius:9px;background:#081726;color:var(--text);text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .role-picker-mobile:active{border-color:var(--blue);background:#102c44}
 }
+
+/* Fortune wheel: shared latest ten wins */
+.fortune-wheel-wins-toggle{display:flex;align-items:center;justify-content:center;gap:9px;width:min(100%,310px);min-height:42px;padding:9px 14px;border:1px solid rgba(100,190,229,.32);border-radius:12px;background:linear-gradient(135deg,rgba(28,65,94,.72),rgba(9,27,45,.92));color:#d9f3ff;font-size:12px;font-weight:850;letter-spacing:.3px;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.fortune-wheel-wins-toggle:hover{border-color:rgba(112,218,255,.72);background:linear-gradient(135deg,rgba(35,91,128,.82),rgba(10,34,54,.96));transform:translateY(-1px)}
+.fortune-wheel-wins-toggle span{padding:3px 6px;border-radius:6px;background:rgba(76,181,226,.13);color:#7edcff;font-size:8px;letter-spacing:1px}
+.fortune-wheel-wins-panel{width:100%;max-width:390px;max-height:260px;overflow:auto;padding:12px;border:1px solid rgba(105,183,221,.2);border-radius:14px;background:linear-gradient(150deg,rgba(10,30,49,.96),rgba(5,17,30,.98));box-shadow:inset 0 1px rgba(255,255,255,.035);text-align:left;scrollbar-width:thin;scrollbar-color:rgba(105,183,221,.35) transparent}
+.fortune-wheel-wins-panel.hidden{display:none!important}
+.fortune-wheel-wins-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.fortune-wheel-wins-heading b{color:#e8f7ff;font-size:12px}
+.fortune-wheel-wins-heading>span{color:#7f9db4;font-size:9px}
+.fortune-wheel-wins-list{display:grid;gap:6px}
+.fortune-wheel-win{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px;border:1px solid rgba(135,180,210,.1);border-radius:10px;background:rgba(19,43,65,.58)}
+.fortune-wheel-win-rank{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:rgba(72,174,218,.13);color:#7edcff;font-size:9px;font-weight:900}
+.fortune-wheel-win-info{min-width:0;display:grid;gap:2px}
+.fortune-wheel-win-info b{overflow:hidden;color:#eaf6ff;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.fortune-wheel-win-info>span{overflow-wrap:anywhere;color:#9fe4ff;font-size:10px;font-weight:800}
+.fortune-wheel-win-info small{color:#7894aa;font-size:9px}
+.fortune-wheel-win-type{color:#88b6cf;font-size:7px;font-weight:900;letter-spacing:.45px;white-space:nowrap}
+@media(max-width:420px){.fortune-wheel-wins-panel{padding:9px}.fortune-wheel-win{gap:7px;padding:7px}.fortune-wheel-win-type{font-size:6.5px}}
