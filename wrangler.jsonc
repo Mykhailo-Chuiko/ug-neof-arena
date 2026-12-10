@@ -19,6 +19,7 @@
       "enabled": false
     }
   },
+  "triggers": { "crons": ["0 * * * *"] },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
