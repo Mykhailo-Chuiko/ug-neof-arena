@@ -1009,3 +1009,18 @@ html,body{background-color:#06101d}
 .fortune-wheel-large.has-winning-sector .fortune-wheel-large-center{filter:drop-shadow(0 0 12px rgba(255,221,135,.9))}
 @keyframes fortuneWinningPulse{0%,100%{filter:brightness(1);opacity:.78}50%{filter:brightness(1.75);opacity:1}}
 @media(prefers-reduced-motion:reduce){.fortune-wheel-large.has-winning-sector .fortune-wheel-winning-sector{animation:none;opacity:1}}
+
+
+/* Mobile role selector: open with a single tap, without the native long-press picker */
+.role-picker-wrap{position:relative}
+.role-picker-mobile{display:none}
+.role-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:30;padding:6px;border:1px solid rgba(87,190,235,.48);border-radius:12px;background:linear-gradient(150deg,#102b43,#081827);box-shadow:0 14px 32px rgba(0,0,0,.48),0 0 20px rgba(48,173,225,.12)}
+.role-picker-menu.hidden{display:none!important}
+.role-picker-menu button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#dceefa;text-align:left;cursor:pointer;touch-action:manipulation}
+.role-picker-menu button[aria-selected="true"]{background:rgba(49,166,218,.18);border-color:rgba(87,190,235,.32);color:#8fe2ff}
+.role-picker-menu button span{color:#7de2ff;font-weight:900}
+@media(max-width:700px){
+ .role-picker-wrap>select{display:none!important}
+ .role-picker-mobile{width:100%;min-height:46px;display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid #29445d;border-radius:9px;background:#081726;color:var(--text);text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ .role-picker-mobile:active{border-color:var(--blue);background:#102c44}
+}
