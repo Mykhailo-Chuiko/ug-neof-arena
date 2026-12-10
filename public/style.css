@@ -989,3 +989,9 @@ html,body{background-color:#06101d}
 /* Smoothly move the fortune wheel above bottom toast notifications. */
 .fortune-wheel-dock{transition:transform .36s cubic-bezier(.2,.75,.25,1)}
 .fortune-wheel-dock.toast-raised{transform:translateY(calc(-1 * var(--toast-lift, 76px)))}
+
+/* Compact floating fortune wheel: icon only */
+.fortune-wheel-launch{width:66px;height:66px;padding:4px!important;justify-content:center;gap:0!important;border-radius:50%;background:rgba(7,23,42,.94);border:1px solid rgba(91,211,255,.42);box-shadow:0 8px 25px rgba(0,0,0,.38),0 0 22px rgba(38,181,255,.18)}
+.fortune-wheel-launch .fortune-wheel-mini{width:54px;height:54px;flex:0 0 54px}
+.fortune-wheel-launch-copy,.fortune-wheel-launch>.fortune-wheel-orbit,.fortune-wheel-launch>.fortune-wheel-spark{display:none!important}
+@media(max-width:700px){.fortune-wheel-launch{width:58px;height:58px}.fortune-wheel-launch .fortune-wheel-mini{width:48px;height:48px;flex-basis:48px}}
