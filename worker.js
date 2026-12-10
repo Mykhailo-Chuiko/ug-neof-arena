@@ -253,7 +253,9 @@ async function handleApi(request, env) {
 
   if (path === "/api/gifts" && method === "POST") {
     await ensureGiftLettersTable(db);
-    const body = await readBody(request), nickname = safeText(body.nickname,40), gameId = safeText(body.game_id,30), telegram = safeText(body.telegram,100), letter = safeText(body.letter,3000);
+    const body = await readBody(request), rawLetter = String(body.letter ?? "").trim();
+    if(rawLetter.length>3000)return json({error:"Лист не може містити більше ніж 3000 символів. Скороти текст і спробуй ще раз."},400);
+    const nickname = safeText(body.nickname,40), gameId = safeText(body.game_id,30), telegram = safeText(body.telegram,100), letter = rawLetter;
     if(nickname.length<2||!gameId||!telegram||letter.length<20)return json({error:"Заповни всі поля. Лист має містити щонайменше 20 символів."},400);
     const result=await db.prepare("INSERT INTO gift_letters (user_id,nickname,game_id,telegram,letter) VALUES (?,?,?,?,?)").bind(user.id,nickname,gameId,telegram,letter).run();
     return json({success:true,id:result.meta.last_row_id},201);
