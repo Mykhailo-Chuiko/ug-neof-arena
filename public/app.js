@@ -433,8 +433,29 @@ async function confirmGiftLetterDelete(){
  finally{button.disabled=false;}
 }
 async function markAdminGiftReviewed(id){try{await api("/gifts/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"reviewed"})});toast("Лист позначено як опрацьований.");await loadAdminGiftLetters();}catch(e){toast(e.message);}}
-let winnerConfettiMounted=false;
-async function checkWinnerAnnouncement(){if(!currentUser||isAdmin())return;try{const d=await api("/me/winner-notice"),winner=d.winner;if(!winner)return;$("winnerAnnouncementName").textContent=currentUser.nickname||"Гравець";$("winnerAnnouncementNumber").textContent="ТВІЙ ЛИСТ №"+Number(winner.id)+" · ОБРАНО ПЕРЕМОЖЦЕМ";$("winnerAnnouncement").classList.remove("hidden");document.body.classList.add("winner-announcement-open");launchWinnerConfetti();}catch(e){}}
+let winnerConfettiMounted=false,winnerNoticeCheckInFlight=false,winnerNoticeShown=false;
+async function checkWinnerAnnouncement(){
+ if(!currentUser||winnerNoticeCheckInFlight||winnerNoticeShown)return;
+ winnerNoticeCheckInFlight=true;
+ try{
+  let data=null,lastError=null;
+  for(let attempt=0;attempt<4;attempt++){
+   try{data=await api("/me/winner-notice",{cache:"no-store"});break;}
+   catch(error){lastError=error;if(error.status===401||error.status===403)break;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));}
+  }
+  if(!data){if(lastError)console.warn("Перевірка привітання переможця не вдалася:",lastError);return;}
+  const winner=data.winner;
+  if(!winner)return;
+  const modal=$("winnerAnnouncement"),name=$("winnerAnnouncementName"),number=$("winnerAnnouncementNumber");
+  if(!modal||!name||!number)return;
+  name.textContent=currentUser?.nickname||"Гравець";
+  number.textContent="ТВІЙ ЛИСТ №"+Number(winner.id)+" · ОБРАНО ПЕРЕМОЖЦЕМ";
+  modal.classList.remove("hidden");
+  document.body.classList.add("winner-announcement-open");
+  winnerNoticeShown=true;
+  launchWinnerConfetti();
+ }finally{winnerNoticeCheckInFlight=false;}
+}
 function launchWinnerConfetti(){const layer=$("winnerConfetti");if(!layer||winnerConfettiMounted)return;winnerConfettiMounted=true;const colors=["#53d8ff","#78f0c0","#ffd36b","#ff78ad","#a98bff","#ffffff"];for(let i=0;i<105;i++){const piece=document.createElement("i");piece.className="winner-confetti-piece";piece.style.left=(Math.random()*100)+"%";piece.style.setProperty("--confetti-x",((Math.random()-.5)*260)+"px");piece.style.setProperty("--confetti-rotate",(Math.random()*900-450)+"deg");piece.style.setProperty("--confetti-duration",(2.8+Math.random()*3.8)+"s");piece.style.setProperty("--confetti-delay",(Math.random()*1.7)+"s");piece.style.setProperty("--confetti-color",colors[i%colors.length]);piece.style.setProperty("--confetti-shape",i%3===0?"50%":"2px");layer.appendChild(piece);}}
 async function acknowledgeWinnerAnnouncement(){const button=$("winnerAnnouncementConfirm");if(button)button.disabled=true;try{await api("/me/winner-notice/ack",{method:"POST"});$("winnerAnnouncement").classList.add("hidden");document.body.classList.remove("winner-announcement-open");if(button)button.disabled=false;}catch(e){if(button)button.disabled=false;toast(e.message||"Не вдалося підтвердити перегляд привітання.");}}
 async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";if(!$("adminGiftLettersPanel")?.classList.contains("hidden"))await loadAdminGiftLetters();if(currentUser?.role==="owner"){await loadPasswordResetRequests();if(!passwordResetAdminPoller)passwordResetAdminPoller=setInterval(()=>{if(currentUser?.role==="owner"&&$("page-control")?.classList.contains("active"))loadPasswordResetRequests();},15000);}}
