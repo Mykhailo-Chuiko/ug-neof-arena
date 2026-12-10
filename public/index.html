@@ -146,6 +146,11 @@
    <button id="fortuneWheelPaidBtn" type="button" class="fortune-wheel-spin-btn fortune-wheel-paid-btn" onclick="spinFortuneWheel('paid')">SPIN ЗА 150 UG COIN</button>
    <div id="fortuneWheelAvailability" class="fortune-wheel-availability" aria-live="polite">Перевіряємо доступність обертання…</div>
    <div id="fortuneWheelResult" class="fortune-wheel-result" aria-live="polite">Обери безкоштовне або платне обертання</div>
+   <button id="fortuneWheelWinsToggle" class="fortune-wheel-wins-toggle" type="button" onclick="toggleFortuneWheelWins()" aria-expanded="false">▤ Список виграшів <span>ОСТАННІ 10</span></button>
+   <section id="fortuneWheelWinsPanel" class="fortune-wheel-wins-panel hidden" aria-label="Останні виграші">
+    <div class="fortune-wheel-wins-heading"><b>Останні виграші</b><span>10 останніх прокрутів</span></div>
+    <div id="fortuneWheelWinsList" class="fortune-wheel-wins-list"><div class="empty">Завантаження списку…</div></div>
+   </section>
   </div>
  </section>
 </div>
