@@ -293,7 +293,7 @@ async function handleApi(request, env) {
         if(message.length<1||message.length>5000)return json({error:"Повідомлення має містити від 1 до 5000 символів."},400);
         await db.prepare("INSERT INTO support_messages(ticket_id,user_id,message) VALUES(?,?,?)").bind(id,user.id,message).run();
         if(isAdmin(user)){
-          await db.prepare("UPDATE support_tickets SET updated_at=CURRENT_TIMESTAMP,user_unread=1,admin_unread=0,undefined").bind(id).run();
+          await db.prepare("UPDATE support_tickets SET updated_at=CURRENT_TIMESTAMP,user_unread=1,admin_unread=0,status=CASE WHEN status='open' THEN 'in_progress' ELSE status END WHERE id=?").bind(id).run();
         }else{
           await db.prepare("UPDATE support_tickets SET updated_at=CURRENT_TIMESTAMP,admin_unread=1,user_unread=0,status=CASE WHEN status='waiting_user' THEN 'in_progress' ELSE status END,waiting_since=NULL WHERE id=?").bind(id).run();
         }
@@ -303,7 +303,7 @@ async function handleApi(request, env) {
         if(!isAdmin(user))return json({error:"Змінювати статус тікета може лише адміністрація."},403);
         const body=await readBody(request),status=safeText(body.status,20);
         if(!["in_progress","waiting_user","closed"].includes(status))return json({error:"Некоректний статус тікета."},400);
-        const result=await db.prepare("UPDATE support_tickets SET status=?,updated_at=CURRENT_TIMESTAMP,waiting_since=CASE WHEN ?='waiting_user' THEN CURRENT_TIMESTAMP ELSE NULL END,closed_at=CASE WHEN ?='closed' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=? AND status<>'closed'").bind(status,status==="waiting_user"?"CURRENT_TIMESTAMP":null,status==="closed"?"CURRENT_TIMESTAMP":null,id).run();
+        const result=await db.prepare("UPDATE support_tickets SET status=?,updated_at=CURRENT_TIMESTAMP,waiting_since=CASE WHEN ?='waiting_user' THEN CURRENT_TIMESTAMP ELSE NULL END,closed_at=CASE WHEN ?='closed' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=? AND status<>'closed'").bind(status,status,status,id).run();
         if(!result.meta.changes)return json({error:"Тікет уже закрито."},409);
         return json({success:true,status});
       }
@@ -735,7 +735,7 @@ async function handleApi(request, env) {
 }
 export default {
   async scheduled(controller, env, ctx) {
-    if(env.DB) await closeExpiredSupportTickets(env.DB);
+    if(env.DB){ await ensureSupportTables(env.DB); await closeExpiredSupportTickets(env.DB); }
   },
   async fetch(request, env) {
     try {
