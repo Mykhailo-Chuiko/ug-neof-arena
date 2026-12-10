@@ -389,15 +389,54 @@ async function creditWalletAll(){return creditWallet(true);}
 async function debitWallet(){return creditWallet(false,"debit");}
 
 let giftLetterCounterBound=false;
+function updateGiftLetterCounter(){
+ const field=$("giftLetterText"),counter=$("giftLetterCounter"),progress=$("giftLetterProgress");
+ if(!field||!counter)return;
+ const count=field.value.length,formatted=count.toLocaleString("uk-UA").replace(/\u00a0/g," ");
+ counter.innerHTML=esc(formatted)+' <i>/</i> 3 000';
+ counter.classList.toggle("is-full",count>=3000);
+ if(progress)progress.style.width=Math.min(100,count/3000*100)+"%";
+}
+function showGiftLetterLimitNotice(){
+ const notice=$("giftLetterLimitNotice");
+ if(!notice||!notice.classList.contains("hidden"))return;
+ notice.classList.remove("hidden");
+}
+function closeGiftLetterLimitNotice(){
+ $("giftLetterLimitNotice")?.classList.add("hidden");
+ $("giftLetterText")?.focus();
+}
+function bindGiftLetterCounter(){
+ if(giftLetterCounterBound)return;
+ const field=$("giftLetterText");
+ if(!field)return;
+ field.addEventListener("input",updateGiftLetterCounter);
+ field.addEventListener("beforeinput",event=>{
+  if(field.value.length>=3000&&event.inputType?.startsWith("insert")){
+   event.preventDefault();
+   showGiftLetterLimitNotice();
+  }
+ });
+ field.addEventListener("paste",event=>{
+  if(field.value.length>=3000){event.preventDefault();showGiftLetterLimitNotice();}
+ });
+ field.addEventListener("keydown",event=>{
+  if(field.value.length>=3000&&event.key.length===1&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+   event.preventDefault();
+   showGiftLetterLimitNotice();
+  }
+ });
+ giftLetterCounterBound=true;
+}
 function openGiftLetter(){
  if(!currentUser){toast("Увійди в акаунт, щоб подати лист.");return;}
  $("giftNickname").value=currentUser.nickname||"";
  $("giftGameId").value=currentUser.game_id||"";
  $("giftTelegram").value=currentUser.telegram||"";
  $("giftLetterText").value="";
- $("giftLetterCounter").textContent="0 / 3000";
+ $("giftLetterLimitNotice")?.classList.add("hidden");
  $("giftLetterModal").classList.remove("hidden");
- if(!giftLetterCounterBound){$("giftLetterText").addEventListener("input",()=>{$("giftLetterCounter").textContent=$("giftLetterText").value.length+" / 3000";});giftLetterCounterBound=true;}
+ bindGiftLetterCounter();updateGiftLetterCounter();
  $("giftNickname").focus();
 }
 function closeGiftLetter(){$("giftLetterModal").classList.add("hidden");}
@@ -472,7 +511,7 @@ function chooseRolePicker(option){
  menu.classList.add("hidden");button.setAttribute("aria-expanded","false");
 }
 async function setRole(){try{await api("/admin/players",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({game_id:$("roleUserId").value.trim(),role:$("roleValue").value})});toast("Роль оновлено.");$("roleUserId").value="";loadPlayers();}catch(e){toast(e.message);}}
-window.openGiftLetter=openGiftLetter;window.closeGiftLetter=closeGiftLetter;window.submitGiftLetter=submitGiftLetter;window.markGiftLetterReviewed=markAdminGiftReviewed;window.toggleAdminGiftLetters=toggleAdminGiftLetters;window.toggleAdminGiftLetter=toggleAdminGiftLetter;window.toggleGiftWinner=toggleGiftWinner;window.markAdminGiftReviewed=markAdminGiftReviewed;window.deleteGiftLetter=deleteGiftLetter;window.acknowledgeWinnerAnnouncement=acknowledgeWinnerAnnouncement;window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.closeCreateTournament=closeCreateTournament;window.submitTournamentCreate=submitTournamentCreate;window.openTournamentRegistration=openTournamentRegistration;window.closeTournamentRegistration=closeTournamentRegistration;window.submitTournamentRegistration=submitTournamentRegistration;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.applyBattleSkin=applyBattleSkin;window.chooseBattleSkinGender=chooseBattleSkinGender;window.closeSelectPicker=closeSelectPicker;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.changeResourcePage=changeResourcePage;window.toggleResourceForm=toggleResourceForm;window.toggleResourceEdit=toggleResourceEdit;window.saveResource=saveResource;window.previewResourceImage=previewResourceImage;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
+window.openGiftLetter=openGiftLetter;window.closeGiftLetter=closeGiftLetter;window.closeGiftLetterLimitNotice=closeGiftLetterLimitNotice;window.submitGiftLetter=submitGiftLetter;window.markGiftLetterReviewed=markAdminGiftReviewed;window.toggleAdminGiftLetters=toggleAdminGiftLetters;window.toggleAdminGiftLetter=toggleAdminGiftLetter;window.toggleGiftWinner=toggleGiftWinner;window.markAdminGiftReviewed=markAdminGiftReviewed;window.deleteGiftLetter=deleteGiftLetter;window.acknowledgeWinnerAnnouncement=acknowledgeWinnerAnnouncement;window.showRegister=showRegister;window.showLogin=showLogin;window.showForgotPassword=showForgotPassword;window.showLoginFromReset=showLoginFromReset;window.requestPasswordReset=requestPasswordReset;window.completePasswordReset=completePasswordReset;window.decidePasswordReset=decidePasswordReset;window.logout=logout;window.go=go;window.goByName=goByName;window.renderPlayers=renderPlayers;window.searchPlayers=searchPlayers;window.changePlayersPage=changePlayersPage;window.createTournament=createTournament;window.closeCreateTournament=closeCreateTournament;window.submitTournamentCreate=submitTournamentCreate;window.openTournamentRegistration=openTournamentRegistration;window.closeTournamentRegistration=closeTournamentRegistration;window.submitTournamentRegistration=submitTournamentRegistration;window.openTournament=openTournament;window.roulette=roulette;window.openBattle=openBattle;window.closeBattle=closeBattle;window.startBattleRoulette=startBattleRoulette;window.spinBattleResources=spinBattleResources;window.applyBattleSkin=applyBattleSkin;window.chooseBattleSkinGender=chooseBattleSkinGender;window.closeSelectPicker=closeSelectPicker;window.recordBattleRound=recordBattleRound;window.openMatch=openMatch;window.saveRound=saveRound;window.sendMatchMessage=sendMatchMessage;window.addResource=addResource;window.changeResourcePage=changeResourcePage;window.toggleResourceForm=toggleResourceForm;window.toggleResourceEdit=toggleResourceEdit;window.saveResource=saveResource;window.previewResourceImage=previewResourceImage;window.deleteResource=deleteResource;window.setRole=setRole;window.creditWallet=creditWallet;window.creditWalletAll=creditWalletAll;window.debitWallet=debitWallet;window.toast=toast;
 
 const fortuneWheelPrizes=[
  {name:"350 000 грн",label:"350K грн",weight:40,color:"#183b60"},
