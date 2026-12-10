@@ -985,3 +985,7 @@ html,body{background-color:#06101d}
 .fortune-wheel-paid-btn{background:linear-gradient(110deg,#4b3b20,#8c6729)!important;border-color:rgba(255,213,120,.55)!important;color:#fff3d1!important}
 .fortune-wheel-availability{max-width:100%;color:#9fb8cc;font-size:11px;line-height:1.45;text-align:center}
 .fortune-wheel-spin-btn:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed;transform:none!important}
+
+/* Smoothly move the fortune wheel above bottom toast notifications. */
+.fortune-wheel-dock{transition:transform .36s cubic-bezier(.2,.75,.25,1)}
+.fortune-wheel-dock.toast-raised{transform:translateY(calc(-1 * var(--toast-lift, 76px)))}
