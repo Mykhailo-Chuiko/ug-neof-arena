@@ -999,3 +999,13 @@ html,body{background-color:#06101d}
 /* Fortune wheel sound reward feedback */
 .fortune-wheel-result.is-result.reward-pop{animation:fortuneRewardReveal .85s cubic-bezier(.18,.85,.25,1) both}
 @keyframes fortuneRewardReveal{0%{transform:scale(.82);opacity:.45;filter:brightness(1)}45%{transform:scale(1.22);opacity:1;filter:brightness(1.8);text-shadow:0 0 12px rgba(83,210,255,.85),0 0 28px rgba(83,210,255,.55)}72%{transform:scale(.96)}100%{transform:scale(1);opacity:1;filter:brightness(1)}}
+
+
+/* Jackpot reveal: warm spotlight and animated outline on the exact winning slice */
+.fortune-wheel-winning-sector{position:absolute;inset:0;z-index:1;border-radius:50%;pointer-events:none;opacity:0;background:conic-gradient(from var(--winner-sector-start,0deg),rgba(255,225,130,.48) 0deg,rgba(255,247,205,.28) 10deg,rgba(255,205,92,.42) 25deg,rgba(255,225,130,.48) 36deg,transparent 36deg 360deg);filter:brightness(1.1);transition:opacity .35s ease}
+.fortune-wheel-winning-sector:after{content:"";position:absolute;inset:5px;border-radius:50%;background:conic-gradient(from var(--winner-sector-start,0deg),rgba(255,245,190,.95) 0deg,rgba(255,245,190,.95) 1.1deg,transparent 1.1deg 34.9deg,rgba(255,245,190,.95) 34.9deg 36deg,transparent 36deg 360deg);filter:drop-shadow(0 0 5px rgba(255,218,115,.95))}
+.fortune-wheel-large.has-winning-sector .fortune-wheel-winning-sector{opacity:1;animation:fortuneWinningPulse 1.35s ease-in-out infinite}
+.fortune-wheel-large.has-winning-sector{box-shadow:0 0 0 4px rgba(255,211,112,.2),0 0 24px rgba(255,207,91,.55),0 0 52px rgba(255,183,67,.25),0 14px 34px rgba(0,0,0,.42)}
+.fortune-wheel-large.has-winning-sector .fortune-wheel-large-center{filter:drop-shadow(0 0 12px rgba(255,221,135,.9))}
+@keyframes fortuneWinningPulse{0%,100%{filter:brightness(1);opacity:.78}50%{filter:brightness(1.75);opacity:1}}
+@media(prefers-reduced-motion:reduce){.fortune-wheel-large.has-winning-sector .fortune-wheel-winning-sector{animation:none;opacity:1}}
