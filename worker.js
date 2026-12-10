@@ -263,7 +263,6 @@ async function handleApi(request, env) {
       if(["game","wallet","tournaments","account","player_report","other"].includes(category)){conditions.push("t.category=?");bindings.push(category);}
       const where=conditions.length?"WHERE "+conditions.join(" AND "):"";
       const rows=await db.prepare("SELECT t.id,t.user_id,t.category,t.subject,t.description,t.status,t.created_at,t.updated_at,t.waiting_since,t.closed_at,t.user_unread,t.admin_unread,u.nickname,u.game_id FROM support_tickets t JOIN users u ON u.id=t.user_id "+where+" ORDER BY CASE WHEN t.status='closed' THEN 1 ELSE 0 END,t.updated_at DESC LIMIT 200").bind(...bindings).all();
-      await db.prepare(isAdmin(user)?"UPDATE support_tickets SET admin_unread=0 WHERE admin_unread=1":"UPDATE support_tickets SET user_unread=0 WHERE user_id=? AND user_unread=1").bind(...(isAdmin(user)?[]:[user.id])).run();
       return json({tickets:rows.results||[]});
     }
     if(path==="/api/support/tickets"&&method==="POST"){
