@@ -1043,3 +1043,19 @@ html,body{background-color:#06101d}
 .fortune-wheel-win-info small{color:#7894aa;font-size:9px}
 .fortune-wheel-win-type{color:#88b6cf;font-size:7px;font-weight:900;letter-spacing:.45px;white-space:nowrap}
 @media(max-width:420px){.fortune-wheel-wins-panel{padding:9px}.fortune-wheel-win{gap:7px;padding:7px}.fortune-wheel-win-type{font-size:6.5px}}
+
+/* Personal fortune wins: centered modal */
+.fortune-wheel-wins-backdrop{position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;padding:18px;background:rgba(2,8,18,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.fortune-wheel-wins-backdrop.hidden{display:none!important}
+.fortune-wheel-wins-backdrop>.fortune-wheel-wins-panel{position:relative;width:min(440px,100%);max-height:min(72dvh,560px);overflow-y:auto;padding:25px 20px 20px;border:1px solid rgba(105,196,235,.3);border-radius:20px;background:radial-gradient(ellipse at 50% 0%,rgba(45,143,194,.18),transparent 58%),linear-gradient(150deg,#10263c,#071522 82%);box-shadow:0 28px 90px rgba(0,0,0,.65),0 0 45px rgba(36,171,230,.13);scrollbar-width:thin;scrollbar-color:rgba(105,183,221,.35) transparent;animation:fortuneWinsModalIn .22s ease-out both}
+.fortune-wheel-wins-close{position:absolute;right:12px;top:10px;width:32px;height:32px;border:1px solid rgba(255,255,255,.1);border-radius:50%;background:rgba(255,255,255,.06);color:#e2f4ff;font-size:23px;cursor:pointer}
+.fortune-wheel-wins-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:34px}
+.fortune-wheel-wins-heading b{color:#eff9ff;font-size:17px}
+.fortune-wheel-wins-heading>span{padding:4px 7px;border-radius:6px;background:rgba(76,181,226,.13);color:#7edcff;font-size:8px;font-weight:900;letter-spacing:.8px}
+.fortune-wheel-wins-subtitle{margin:6px 0 17px;color:#88a7bd;font-size:11px}
+.fortune-wheel-wins-list{display:grid;gap:8px}
+.fortune-wheel-win{grid-template-columns:28px minmax(0,1fr) auto;padding:10px}
+.fortune-wheel-win-rank{width:27px;height:27px}
+.fortune-wheel-win-info>span{font-size:12px}
+@keyframes fortuneWinsModalIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){.fortune-wheel-wins-backdrop{padding:14px}.fortune-wheel-wins-backdrop>.fortune-wheel-wins-panel{padding:23px 13px 15px;border-radius:17px}}
