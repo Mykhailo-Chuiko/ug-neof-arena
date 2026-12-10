@@ -563,7 +563,7 @@ function startFortuneWheelSound(){
   source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now);source.stop(now+5.8);fortuneSpinDrone=source;
  }catch(e){}
  let tick=0;
- const gaps=[85,95,75,90,70,85,68,82,65,78,62,75,58,72,55,68,52,65,50,62,48,60,46,58,44,56,42,54,40,52,38,50,36,48];
+ const gaps=[55,60,65,70,75,80,85,90,95,100,110,120,130,140,150,160,175,190,205,220,240,260,280,300,320,340,360,390,420,450];
  const next=()=>{
   if(tick>=gaps.length)return;
   playFortuneTick(tick);
