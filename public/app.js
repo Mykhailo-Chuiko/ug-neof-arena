@@ -550,10 +550,7 @@ async function spinFortuneWheel(mode="free"){
    {duration:5800,easing:"cubic-bezier(.12,.72,.12,1)",fill:"forwards"}
   );
   if(wheelCenter){
-   wheelCenter.animate(
-    [{transform:"translate(-50%,-50%) rotate("+(-startRotation)+"deg)"},{transform:"translate(-50%,-50%) rotate("+(-fortuneWheelRotation)+"deg)"}],
-    {duration:5800,easing:"cubic-bezier(.12,.72,.12,1)",fill:"forwards"}
-   );
+   wheelCenter.style.transition="transform 5.8s cubic-bezier(.12,.72,.12,1)";
    wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
   }
   window.setTimeout(async()=>{
@@ -562,8 +559,8 @@ async function spinFortuneWheel(mode="free"){
    wheel.style.transform="rotate("+fortuneWheelRotation+"deg)";
    wheel.getAnimations().forEach(animation=>{animation.finish();animation.cancel();});
    if(wheelCenter){
-    wheelCenter.style.setProperty("transform","translate(-50%,-50%) rotate("+(-fortuneWheelRotation)+"deg)","important");
-    wheelCenter.getAnimations().forEach(animation=>{animation.finish();animation.cancel();});
+    wheelCenter.style.transition="none";
+    wheel.style.setProperty("--fortune-counter",(-fortuneWheelRotation)+"deg");
    }
    result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
    result.classList.add("is-result");button.innerHTML=originalText;fortuneWheelBusy=false;
