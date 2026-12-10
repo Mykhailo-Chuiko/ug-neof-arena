@@ -501,6 +501,27 @@ function updateFortuneWheelCountdown(){
  free.disabled=true;free.innerHTML="БЕЗКОШТОВНО · ОЧІКУВАННЯ";
  note.textContent="Наступне безкоштовне обертання через "+formatWheelCooldown(remaining)+". Баланс: "+fortuneWheelBalance.toLocaleString("uk-UA")+" UG COIN.";
 }
+async function loadFortuneWheelWins(){
+ const list=$("fortuneWheelWinsList");if(!list)return;
+ list.innerHTML='<div class="empty">Завантаження списку…</div>';
+ try{
+  const d=await api("/fortune-wheel/wins");
+  const wins=d.wins||[];
+  list.innerHTML=wins.length?wins.map((win,index)=>{
+   const date=win.created_at?new Date(win.created_at.replace(" ","T")+"Z").toLocaleString("uk-UA",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+   const type=win.spin_type==="paid"?"ЗА UG COIN":"БЕЗКОШТОВНО";
+   return '<article class="fortune-wheel-win"><span class="fortune-wheel-win-rank">'+String(index+1).padStart(2,"0")+'</span><div class="fortune-wheel-win-info"><b>'+esc(win.nickname||"Гравець")+'</b><span>'+esc(win.prize_name)+'</span><small>'+esc(date)+'</small></div><span class="fortune-wheel-win-type">'+type+'</span></article>';
+  }).join(""):'<div class="empty">Виграшів поки немає. Будь першим!</div>';
+ }catch(e){list.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+function toggleFortuneWheelWins(){
+ const panel=$("fortuneWheelWinsPanel"),button=$("fortuneWheelWinsToggle");if(!panel||!button)return;
+ const opening=panel.classList.contains("hidden");
+ panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));
+ button.innerHTML=opening?'▤ Сховати список <span>ОСТАННІ 10</span>':'▤ Список виграшів <span>ОСТАННІ 10</span>';
+ if(opening)loadFortuneWheelWins();
+}
+window.toggleFortuneWheelWins=toggleFortuneWheelWins;
 async function loadFortuneWheelStatus(){
  try{
   const d=await api("/fortune-wheel");
@@ -638,7 +659,7 @@ async function spinFortuneWheel(mode="free"){
    stopFortuneWheelSound();playFortuneRewardSound();wheel.classList.add("has-winning-sector");
    result.textContent="Випало: "+fortuneWheelPrizes[sector].name;
    result.classList.remove("reward-pop");void result.offsetWidth;result.classList.add("is-result","reward-pop");button.innerHTML=originalText;fortuneWheelBusy=false;
-   await loadFortuneWheelStatus();loadWallet();
+   await loadFortuneWheelStatus();loadWallet();loadFortuneWheelWins();
   },5900);
  }catch(e){
   stopFortuneWheelSound();result.textContent=e.message;button.innerHTML=originalText;fortuneWheelBusy=false;
