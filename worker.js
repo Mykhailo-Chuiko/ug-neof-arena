@@ -255,6 +255,18 @@ async function handleApi(request, env) {
         :await db.prepare("SELECT COALESCE(SUM(user_unread),0) AS count FROM support_tickets WHERE user_id=?").bind(user.id).first();
       return json({count:Number(row?.count||0)});
     }
+    if(path==="/api/support/player-tickets"&&method==="GET"){
+      if(!isAdmin(user))return json({error:"Пошук звернень інших гравців доступний лише лідерам і заступникам."},403);
+      const params=new URL(url),query=safeText(params.searchParams.get("query"),100).trim();
+      if(query.length<2)return json({error:"Введи щонайменше 2 символи для пошуку."},400);
+      const numeric=/^\\d+$/.test(query);
+      const player=numeric
+        ?await db.prepare("SELECT id,nickname,game_id FROM users WHERE id=? OR game_id=? LIMIT 1").bind(Number(query),query).first()
+        :await db.prepare("SELECT id,nickname,game_id FROM users WHERE LOWER(nickname)=LOWER(?) OR nickname LIKE ? ORDER BY CASE WHEN LOWER(nickname)=LOWER(?) THEN 0 ELSE 1 END LIMIT 1").bind(query,"%"+query+"%",query).first();
+      if(!player)return json({player:null,tickets:[]});
+      const rows=await db.prepare("SELECT id,user_id,category,subject,description,status,created_at,updated_at,waiting_since,closed_at,user_unread,admin_unread FROM support_tickets WHERE user_id=? ORDER BY id DESC LIMIT 300").bind(player.id).all();
+      return json({player,tickets:rows.results||[]});
+    }
     if(path==="/api/support/tickets"&&method==="GET"){
       const params=new URL(url),status=safeText(params.searchParams.get("status"),20),category=safeText(params.searchParams.get("category"),30);
       const conditions=[],bindings=[];
