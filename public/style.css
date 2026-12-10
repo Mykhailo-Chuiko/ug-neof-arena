@@ -977,7 +977,7 @@ html,body{background-color:#06101d}
  .fortune-wheel-launch{max-width:min(245px,calc(100vw - 24px))}
 }
 /* Counter-rotate the center badge so the UG mark remains upright after every spin. */
-.fortune-wheel-large-center{transform:translate(-50%,-50%) rotate(var(--fortune-counter,0deg))!important}
+.fortune-wheel-stage>.fortune-wheel-large-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)!important;pointer-events:none;z-index:5}
 
 /* Fortune wheel free and paid spin controls */
 .fortune-wheel-spin-actions{display:flex;flex-direction:column;align-items:center;gap:9px}
