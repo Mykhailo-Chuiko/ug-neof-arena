@@ -514,7 +514,7 @@ function formatWheelCooldown(seconds){
  const s=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
  return [h,m,r].map(v=>String(v).padStart(2,"0")).join(":");
 }
-let fortuneAudioContext=null,fortuneTickTimer=null;
+let fortuneAudioContext=null,fortuneTickTimer=null,fortuneSpinDrone=null;
 function getFortuneAudio(){
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -524,33 +524,58 @@ function getFortuneAudio(){
   return fortuneAudioContext;
  }catch(e){return null;}
 }
-function playFortuneTone(freq=700,duration=.055,volume=.045,type="sine"){
+function playFortuneTone(freq=700,duration=.1,volume=.05,type="sine",endFreq=null){
  const ctx=getFortuneAudio();if(!ctx)return;
  try{
   const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
   osc.type=type;osc.frequency.setValueAtTime(freq,now);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.008);
+  if(endFreq!==null)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+duration);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.012);
   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.015);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.025);
  }catch(e){}
 }
+function playFortuneTick(index){
+ const ctx=getFortuneAudio();if(!ctx)return;
+ const base=980-index*24;
+ playFortuneTone(base,.075,.045,"triangle",base*.72);
+ playFortuneTone(base*2.35,.035,.018,"sine",base*1.55);
+}
 function startFortuneWheelSound(){
- if(fortuneTickTimer)clearTimeout(fortuneTickTimer);
+ stopFortuneWheelSound();
+ const ctx=getFortuneAudio();if(!ctx)return;
+ // Низький наростаючий тон додає відчуття швидкості та напруги.
+ try{
+  const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
+  osc.type="sawtooth";osc.frequency.setValueAtTime(68,now);osc.frequency.exponentialRampToValueAtTime(155,now+5.7);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.018,now+.8);gain.gain.linearRampToValueAtTime(.0001,now+5.7);
+  osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+5.75);fortuneSpinDrone=osc;
+ }catch(e){}
  let tick=0;
- const gaps=[105,110,120,130,145,160,180,205,235,270,310,355,405,465,530];
+ const gaps=[65,70,75,80,85,90,95,105,115,125,140,155,175,195,220,250,285,330,380,440,510];
  const next=()=>{
   if(tick>=gaps.length)return;
-  playFortuneTone(1050-tick*28,.045,.035,"square");
+  playFortuneTick(tick);
   const delay=gaps[tick++];fortuneTickTimer=window.setTimeout(next,delay);
  };
  next();
 }
 function stopFortuneWheelSound(){
  if(fortuneTickTimer){clearTimeout(fortuneTickTimer);fortuneTickTimer=null;}
+ if(fortuneSpinDrone){try{fortuneSpinDrone.stop();}catch(e){}fortuneSpinDrone=null;}
 }
 function playFortuneRewardSound(){
  stopFortuneWheelSound();
- [523,659,784,1047].forEach((freq,i)=>window.setTimeout(()=>playFortuneTone(freq,.22,.065,"sine"),i*105));
+ // Яскравий короткий fanfare з гармоніями, а не прості одиночні біпи.
+ const ctx=getFortuneAudio();if(!ctx)return;
+ const notes=[{t:0,f:523.25},{t:.11,f:659.25},{t:.22,f:783.99},{t:.38,f:1046.5},{t:.52,f:1318.5}];
+ notes.forEach(n=>{
+  window.setTimeout(()=>{
+   playFortuneTone(n.f,.42,.055,"sine",n.f*1.012);
+   playFortuneTone(n.f*2,.24,.018,"triangle",n.f*1.98);
+  },n.t*1000);
+ });
+ playFortuneTone(130.81,.38,.045,"sine",82);
 }
 async function spinFortuneWheel(mode="free"){
  const wheel=$("fortuneWheelLarge"),button=$("fortuneWheelSpinBtn"),paidButton=$("fortuneWheelPaidBtn"),result=$("fortuneWheelResult");
