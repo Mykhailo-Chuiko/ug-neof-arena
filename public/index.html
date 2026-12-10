@@ -146,12 +146,16 @@
    <button id="fortuneWheelPaidBtn" type="button" class="fortune-wheel-spin-btn fortune-wheel-paid-btn" onclick="spinFortuneWheel('paid')">SPIN ЗА 150 UG COIN</button>
    <div id="fortuneWheelAvailability" class="fortune-wheel-availability" aria-live="polite">Перевіряємо доступність обертання…</div>
    <div id="fortuneWheelResult" class="fortune-wheel-result" aria-live="polite">Обери безкоштовне або платне обертання</div>
-   <button id="fortuneWheelWinsToggle" class="fortune-wheel-wins-toggle" type="button" onclick="toggleFortuneWheelWins()" aria-expanded="false">▤ Список виграшів <span>ОСТАННІ 10</span></button>
-   <section id="fortuneWheelWinsPanel" class="fortune-wheel-wins-panel hidden" aria-label="Останні виграші">
-    <div class="fortune-wheel-wins-heading"><b>Останні виграші</b><span>10 останніх прокрутів</span></div>
-    <div id="fortuneWheelWinsList" class="fortune-wheel-wins-list"><div class="empty">Завантаження списку…</div></div>
-   </section>
+   <button id="fortuneWheelWinsToggle" class="fortune-wheel-wins-toggle" type="button" onclick="toggleFortuneWheelWins()" aria-expanded="false">▤ Список виграшів <span>МОЇ ОСТАННІ 10</span></button>
   </div>
+ </section>
+</div>
+<div id="fortuneWheelWinsModal" class="fortune-wheel-wins-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fortuneWheelWinsTitle" onclick="if(event.target===this)toggleFortuneWheelWins(false)">
+ <section class="fortune-wheel-wins-panel">
+  <button type="button" class="fortune-wheel-wins-close" onclick="toggleFortuneWheelWins(false)" aria-label="Закрити">×</button>
+  <div class="fortune-wheel-wins-heading"><b id="fortuneWheelWinsTitle">Мої виграші</b><span>ОСТАННІ 10</span></div>
+  <p class="fortune-wheel-wins-subtitle">Тільки твої результати прокрутів</p>
+  <div id="fortuneWheelWinsList" class="fortune-wheel-wins-list"><div class="empty">Завантаження списку…</div></div>
  </section>
 </div>
 <div id="giftLetterModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="giftLetterTitle">
