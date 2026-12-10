@@ -96,6 +96,23 @@ async function ensureGiftLettersTable(db){
   if(!names.has("winner_selected_at"))await db.prepare("ALTER TABLE gift_letters ADD COLUMN winner_selected_at TEXT").run();
   if(!names.has("winner_notified_at"))await db.prepare("ALTER TABLE gift_letters ADD COLUMN winner_notified_at TEXT").run();
 }
+
+async function ensureSupportTables(db){
+ await db.prepare(`CREATE TABLE IF NOT EXISTS support_tickets(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,category TEXT NOT NULL,subject TEXT NOT NULL,description TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  waiting_since TEXT,closed_at TEXT,user_unread INTEGER NOT NULL DEFAULT 0,admin_unread INTEGER NOT NULL DEFAULT 1
+ )`).run();
+ await db.prepare(`CREATE TABLE IF NOT EXISTS support_messages(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,ticket_id INTEGER NOT NULL,user_id INTEGER NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ )`).run();
+ await db.prepare("CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets(user_id,status,id)").run();
+ await db.prepare("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id,id)").run();
+}
+async function closeExpiredSupportTickets(db){
+ await db.prepare("UPDATE support_tickets SET status='closed',closed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,waiting_since=NULL WHERE status='waiting_user' AND waiting_since IS NOT NULL AND waiting_since<=datetime('now','-7 days')").run();
+}
+
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -226,6 +243,73 @@ async function handleApi(request, env) {
 
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+
+  if(path.startsWith("/api/support/")){
+    await ensureSupportTables(db);
+    await closeExpiredSupportTickets(db);
+    const ticketMatch=path.match(/^\/api\/support\/tickets\/(\d+)(?:\/(messages))?$/);
+    if(path==="/api/support/notifications"&&method==="GET"){
+      const field=isAdmin(user)?"admin_unread":"user_unread";
+      const row=isAdmin(user)
+        ?await db.prepare("SELECT COALESCE(SUM(admin_unread),0) AS count FROM support_tickets WHERE status<>'closed'").first()
+        :await db.prepare("SELECT COALESCE(SUM(user_unread),0) AS count FROM support_tickets WHERE user_id=?").bind(user.id).first();
+      return json({count:Number(row?.count||0)});
+    }
+    if(path==="/api/support/tickets"&&method==="GET"){
+      const params=new URL(url),status=safeText(params.searchParams.get("status"),20),category=safeText(params.searchParams.get("category"),30);
+      const conditions=[],bindings=[];
+      if(!isAdmin(user)){conditions.push("t.user_id=?");bindings.push(user.id);}
+      if(["open","in_progress","waiting_user","closed"].includes(status)){conditions.push("t.status=?");bindings.push(status);}
+      if(["game","wallet","tournaments","account","player_report","other"].includes(category)){conditions.push("t.category=?");bindings.push(category);}
+      const where=conditions.length?"WHERE "+conditions.join(" AND "):"";
+      const rows=await db.prepare("SELECT t.id,t.user_id,t.category,t.subject,t.description,t.status,t.created_at,t.updated_at,t.waiting_since,t.closed_at,t.user_unread,t.admin_unread,u.nickname,u.game_id FROM support_tickets t JOIN users u ON u.id=t.user_id "+where+" ORDER BY CASE WHEN t.status='closed' THEN 1 ELSE 0 END,t.updated_at DESC LIMIT 200").bind(...bindings).all();
+      await db.prepare(isAdmin(user)?"UPDATE support_tickets SET admin_unread=0 WHERE admin_unread=1":"UPDATE support_tickets SET user_unread=0 WHERE user_id=? AND user_unread=1").bind(...(isAdmin(user)?[]:[user.id])).run();
+      return json({tickets:rows.results||[]});
+    }
+    if(path==="/api/support/tickets"&&method==="POST"){
+      const body=await readBody(request),category=safeText(body.category,30),subject=safeText(body.subject,100),description=String(body.description??"").trim();
+      if(!["game","wallet","tournaments","account","player_report","other"].includes(category))return json({error:"Обери категорію звернення."},400);
+      if(subject.length<4||subject.length>100)return json({error:"Тема має містити від 4 до 100 символів."},400);
+      if(description.length<10||description.length>5000)return json({error:"Опис має містити від 10 до 5000 символів."},400);
+      const active=await db.prepare("SELECT COUNT(*) AS total FROM support_tickets WHERE user_id=? AND status<>'closed'").bind(user.id).first();
+      if(Number(active?.total||0)>=3)return json({error:"Можна мати не більше 3 активних тікетів одночасно. Дочекайся опрацювання попередніх."},429);
+      const created=await db.prepare("INSERT INTO support_tickets(user_id,category,subject,description,status,admin_unread) VALUES(?,?,?,?,'open',1)").bind(user.id,category,subject,description).run();
+      const id=Number(created.meta.last_row_id);
+      await db.prepare("INSERT INTO support_messages(ticket_id,user_id,message) VALUES(?,?,?)").bind(id,user.id,description).run();
+      return json({success:true,id,ticket_number:id+1000},201);
+    }
+    if(ticketMatch){
+      const id=Number(ticketMatch[1]),ticket=await db.prepare("SELECT t.*,u.nickname,u.game_id FROM support_tickets t JOIN users u ON u.id=t.user_id WHERE t.id=?").bind(id).first();
+      if(!ticket)return json({error:"Тікет не знайдено."},404);
+      if(!isAdmin(user)&&Number(ticket.user_id)!==Number(user.id))return json({error:"Це звернення належить іншому користувачу."},403);
+      if(!ticketMatch[2]&&method==="GET"){
+        const messages=await db.prepare("SELECT m.id,m.user_id,m.message,m.created_at,u.nickname,u.role FROM support_messages m JOIN users u ON u.id=m.user_id WHERE m.ticket_id=? ORDER BY m.id ASC LIMIT 300").bind(id).all();
+        await db.prepare(isAdmin(user)?"UPDATE support_tickets SET admin_unread=0 WHERE id=?":"UPDATE support_tickets SET user_unread=0 WHERE id=?").bind(id).run();
+        return json({ticket,messages:messages.results||[]});
+      }
+      if(ticketMatch[2]==="messages"&&method==="POST"){
+        if(ticket.status==="closed")return json({error:"Цей тікет уже закрито. Створи нове звернення, якщо проблема залишилася."},409);
+        const body=await readBody(request),message=String(body.message??"").trim();
+        if(message.length<1||message.length>5000)return json({error:"Повідомлення має містити від 1 до 5000 символів."},400);
+        await db.prepare("INSERT INTO support_messages(ticket_id,user_id,message) VALUES(?,?,?)").bind(id,user.id,message).run();
+        if(isAdmin(user)){
+          await db.prepare("UPDATE support_tickets SET updated_at=CURRENT_TIMESTAMP,user_unread=1,admin_unread=0,status=CASE WHEN status='waiting_user' THEN 'in_progress' ELSE status END,waiting_since=NULL WHERE id=?").bind(id).run();
+        }else{
+          await db.prepare("UPDATE support_tickets SET updated_at=CURRENT_TIMESTAMP,admin_unread=1,user_unread=0,status=CASE WHEN status='waiting_user' THEN 'in_progress' ELSE status END,waiting_since=NULL WHERE id=?").bind(id).run();
+        }
+        return json({success:true},201);
+      }
+      if(method==="PATCH"){
+        if(!isAdmin(user))return json({error:"Змінювати статус тікета може лише адміністрація."},403);
+        const body=await readBody(request),status=safeText(body.status,20);
+        if(!["in_progress","waiting_user","closed"].includes(status))return json({error:"Некоректний статус тікета."},400);
+        const result=await db.prepare("UPDATE support_tickets SET status=?,updated_at=CURRENT_TIMESTAMP,waiting_since=?,closed_at=? WHERE id=? AND status<>'closed'").bind(status,status==="waiting_user"?"CURRENT_TIMESTAMP":null,status==="closed"?"CURRENT_TIMESTAMP":null,id).run();
+        if(!result.meta.changes)return json({error:"Тікет уже закрито."},409);
+        return json({success:true,status});
+      }
+    }
+  }
+
   if(path==="/api/me/winner-notice"&&method==="GET"){
     await ensureGiftLettersTable(db);
     const winner=await db.prepare("SELECT id,nickname,game_id,winner_selected_at FROM gift_letters WHERE user_id=? AND winner_selected=1 AND winner_notified_at IS NULL ORDER BY winner_selected_at DESC,id DESC LIMIT 1").bind(user.id).first();
@@ -650,6 +734,9 @@ async function handleApi(request, env) {
   return json({ error: "Сторінку або API-метод не знайдено" }, 404);
 }
 export default {
+  async scheduled(controller, env, ctx) {
+    if(env.DB) await closeExpiredSupportTickets(env.DB);
+  },
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
