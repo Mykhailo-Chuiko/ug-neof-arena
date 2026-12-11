@@ -1300,3 +1300,15 @@ button.is-sending::after{animation:ugButtonSpin .7s linear infinite}
 @media(max-width:620px){.slots-header{gap:10px}.slots-header h3{font-size:23px}.slots-header-actions{gap:6px}.slots-settings-button{width:35px;height:35px}.slots-machine{padding:13px}.slots-reels{gap:7px;padding:9px;margin:18px auto 10px}.slots-reel{min-height:88px;font-size:42px}.slots-controls{gap:8px}.slots-spin-button{min-width:135px;font-size:10px}.slots-paytable{padding:12px}.slots-paytable-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slots-settings-dialog{padding:25px 19px}.slots-win-dialog{padding:38px 20px 24px}}
 @media(max-width:380px){.slots-controls{align-items:stretch;flex-direction:column}.slots-bet-control{max-width:none}.slots-spin-button{width:100%}.slots-reel{min-height:76px;font-size:36px}}
 @media(prefers-reduced-motion:reduce){.slots-live-dot,.slots-reels.is-spinning .slots-reel,.slots-win-rays,.slots-win-particles{animation:none!important}}
+
+
+/* Sidebar navigation: independently scroll vertically when sections exceed viewport */
+@media(min-width:701px){
+ .sidebar{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(75,177,226,.48) rgba(5,14,25,.35)}
+ .sidebar::-webkit-scrollbar{width:5px}
+ .sidebar::-webkit-scrollbar-track{background:rgba(5,14,25,.35)}
+ .sidebar::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(75,177,226,.42)}
+ .sidebar::-webkit-scrollbar-thumb:hover{background:rgba(75,190,245,.75)}
+ .sidebar>.brand,.sidebar>.nav-label,.sidebar>nav.nav,.sidebar>#adminNav,.sidebar>.side-bottom{flex-shrink:0}
+}
+@media(max-width:700px){.sidebar{overflow:hidden}}
