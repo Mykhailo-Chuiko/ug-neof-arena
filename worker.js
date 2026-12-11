@@ -129,6 +129,20 @@ async function ensureWalletTables(db) {
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`).run();
 }
+function miniGameXpRequired(level){
+  const requirements=[150,300,450,600,850,1000];
+  return requirements[Math.max(0,Math.min(requirements.length-1,Number(level)-1))]||1000;
+}
+function secureRandomNumber(maxInclusive){
+  const range=maxInclusive+1,limit=Math.floor(0x100000000/range)*range,values=new Uint32Array(1);
+  let value;do{crypto.getRandomValues(values);value=values[0];}while(value>=limit);
+  return value%range;
+}
+async function ensureMiniGameTables(db){
+  await db.prepare("CREATE TABLE IF NOT EXISTS minigame_profiles(user_id INTEGER PRIMARY KEY,level INTEGER NOT NULL DEFAULT 1,xp INTEGER NOT NULL DEFAULT 0,total_xp INTEGER NOT NULL DEFAULT 0,games_played INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS minigame_guess_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,secret_number INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,completed_at TEXT)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_minigame_guess_user ON minigame_guess_sessions(user_id,status,id)").run();
+}
 async function ensureFortuneWheelTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS fortune_wheel_state (
     user_id INTEGER PRIMARY KEY,
@@ -448,6 +462,53 @@ async function handleApi(request, env) {
     return json({success:true,prize_index:prizeIndex,prize_name:prize.name,spin_type:mode,balance:Number(wallet?.balance||0),cooldown_seconds:isAdmin(user)?0:Number(state?.cooldown_seconds||0),free_available:isAdmin(user)||Number(state?.cooldown_seconds||0)<=0});
   }
 
+  if(path==="/api/minigames"&&method==="GET"){
+    await ensureMiniGameTables(db);
+    await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
+    const [profile,active]=await Promise.all([
+      db.prepare("SELECT level,xp,total_xp,games_played,wins,losses FROM minigame_profiles WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT id,attempts FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first()
+    ]);
+    const level=Number(profile?.level||1);
+    return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,5-Number(active.attempts))}:null});
+  }
+  if(path==="/api/minigames/guess/start"&&method==="POST"){
+    await ensureMiniGameTables(db);
+    await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
+    const active=await db.prepare("SELECT id,attempts FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first();
+    if(active)return json({success:true,resumed:true,round:{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,5-Number(active.attempts))}});
+    const secret=secureRandomNumber(100);
+    const created=await db.prepare("INSERT INTO minigame_guess_sessions(user_id,secret_number) VALUES(?,?)").bind(user.id,secret).run();
+    return json({success:true,resumed:false,round:{id:Number(created.meta.last_row_id),attempts:0,attempts_left:5}},201);
+  }
+  if(path==="/api/minigames/guess/attempt"&&method==="POST"){
+    await ensureMiniGameTables(db);
+    const body=await readBody(request),guess=Number(body.guess);
+    if(!Number.isInteger(guess)||guess<0||guess>100)return json({error:"Введи ціле число від 0 до 100."},400);
+    const active=await db.prepare("SELECT id,secret_number,attempts FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first();
+    if(!active)return json({error:"Активного раунду немає. Запусти нову гру."},409);
+    if(Number(active.attempts)>=5)return json({error:"Спроби завершилися. Запусти новий раунд."},409);
+    const nextAttempt=Number(active.attempts)+1;
+    const claimed=await db.prepare("UPDATE minigame_guess_sessions SET attempts=? WHERE id=? AND user_id=? AND status='active' AND attempts=? RETURNING id").bind(nextAttempt,active.id,user.id,active.attempts).first();
+    if(!claimed)return json({error:"Спроба вже обробляється. Онови гру."},409);
+    const won=guess===Number(active.secret_number),finished=won||nextAttempt>=5;
+    const hint=won?"Точно! Ти знайшов загадане число.":guess<Number(active.secret_number)?"Загадане число БІЛЬШЕ ↑":"Загадане число МЕНШЕ ↓";
+    let rewardXp=0,level=1,xp=0,xpRequired=150,totalXp=0,leveledUp=false;
+    if(finished){
+      rewardXp=won?15:5;
+      const profile=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+      level=Number(profile?.level||1);xp=Number(profile?.xp||0);totalXp=Number(profile?.total_xp||0);
+      xpRequired=miniGameXpRequired(level);
+      if(xp+rewardXp>=xpRequired){level+=1;xp=0;leveledUp=true;}else xp+=rewardXp;
+      totalXp+=rewardXp;
+      await db.batch([
+        db.prepare("UPDATE minigame_guess_sessions SET status='completed',completed_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status='active'").bind(active.id,user.id),
+        db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,losses=losses+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,won?1:0,won?0:1,user.id)
+      ]);
+      xpRequired=miniGameXpRequired(level);
+    }
+    return json({success:true,correct:won,finished,hint,attempts:nextAttempt,attempts_left:Math.max(0,5-nextAttempt),reward_xp:rewardXp,level,xp,xp_required:xpRequired,total_xp:totalXp,leveled_up:leveledUp,secret_number:finished?Number(active.secret_number):null,outcome:finished?(won?"win":"loss"):null});
+  }
   if (method === "GET" && path === "/api/wallet") {
     await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(user.id).run();
