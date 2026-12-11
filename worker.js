@@ -499,7 +499,7 @@ async function handleApi(request, env) {
       balance=Number(credited?.balance||0);
       await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,balance,outcome==="win"?"Виграш у грі «Камінь, ножиці, папір» · виплата 2×":"Повернення ставки: нічия у грі «Камінь, ножиці, папір»").run();
     }
-    const rewardXp=outcome==="win"?15:outcome==="draw"?2:5;
+    const rewardXp=outcome==="win"?8:outcome==="draw"?1:3;
     const profile=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
     let level=Number(profile?.level||1),xp=Number(profile?.xp||0),totalXp=Number(profile?.total_xp||0);
     const required=miniGameXpRequired(level);
@@ -542,7 +542,7 @@ async function handleApi(request, env) {
     if(!claimed)return json({error:"Спроба вже обробляється. Онови гру."},409);
     let rewardXp=0,level=1,xp=0,xpRequired=150,totalXp=0,leveledUp=false;
     if(finished){
-      rewardXp=won?15:5;
+      rewardXp=won?8:3;
       const profile=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
       level=Number(profile?.level||1);xp=Number(profile?.xp||0);totalXp=Number(profile?.total_xp||0);
       xpRequired=miniGameXpRequired(level);
