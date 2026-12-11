@@ -854,11 +854,11 @@ async function startGuessRound(){
     const d=await post("/minigames/guess/start",{stake});guessWalletBalance=Number(d.balance??(guessWalletBalance-stake));
     if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
     if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
-    guessRound={...d.round,finished:false};guessHistory=Array.isArray(d.round.history)?d.round.history:[];renderGuessHistory();$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent="Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є 5 спроб · Ставка: "+Number(d.round.stake||stake)+" UG COIN";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessNumberInput").focus();
+    guessRound={...d.round,finished:false};guessHistory=Array.isArray(d.round.history)?d.round.history:[];renderGuessHistory();$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent="Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є 8 спроб · Ставка: "+Number(d.round.stake||stake)+" UG COIN";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessNumberInput").focus();
   }catch(e){toast(e.message);button.disabled=false;}finally{button.classList.remove("is-sending");}
 }
 function renderGuessHistory(){const host=$("guessHistory");if(!host)return;host.innerHTML=guessHistory.map((item,i)=>'<div class="guess-history-row"><span>Спроба '+Number(item.attempt||i+1)+'</span><b>'+Number(item.guess)+'</b><small>'+esc(item.hint)+'</small></div>').join("");}
-function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:5},(_,i)=>'<span class="'+(i<5-used?"active":"used")+'"></span>').join("");}
+function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:8},(_,i)=>'<span class="'+(i<8-used?"active":"used")+'"></span>').join("");}
 function closeGuessGame(){concealUI("guessGamePanel");}
 $("guessStakeInput")?.addEventListener("input",updateGuessStakePreview);
 async function submitGuess(event){
