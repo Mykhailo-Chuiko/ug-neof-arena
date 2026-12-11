@@ -833,7 +833,7 @@ function renderMiniGameProgress(){
   const p=miniGameProfile,required=Math.max(1,Number(p.xp_required)||150),xp=Math.max(0,Number(p.xp)||0),percent=Math.min(100,xp/required*100);
   $("miniGameLevel").textContent=String(p.level);$("miniGameXp").textContent=xp.toLocaleString("uk-UA");$("miniGameXpNeed").textContent="/ "+required.toLocaleString("uk-UA")+" XP";$("miniGameXpBar").style.width=percent+"%";$("miniGameXpPercent").textContent=Math.floor(percent)+"%";$("miniGameNextLevel").textContent="До рівня "+(Number(p.level)+1);$("miniGameTotalXp").textContent=Number(p.total_xp||0).toLocaleString("uk-UA")+" XP";$("miniGameRounds").textContent=Number(p.games_played||0).toLocaleString("uk-UA");
   const tiles=document.querySelectorAll(".minigame-tile");
-  tiles.forEach((tile,index)=>{const needed=index+1,playable=index===0,levelReached=Number(p.level)>=needed;tile.classList.toggle("available",playable);tile.classList.toggle("locked",!playable);const small=tile.querySelector("small");if(small)small.textContent=playable?"Рівень 1 · Доступна":(levelReached?"Рівень досягнуто · скоро":"Відкриється на "+needed+" рівні");const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent="🔒";if(index===0){tile.disabled=false;tile.onclick=()=>startGuessGame();}});
+  tiles.forEach((tile,index)=>{const needed=index+1,playable=index<=1,levelReached=Number(p.level)>=needed;tile.classList.toggle("available",playable);tile.classList.toggle("locked",!playable);const small=tile.querySelector("small");if(small&&index>1)small.textContent=levelReached?"Рівень досягнуто · скоро":"Відкриється на "+needed+" рівні";const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent="🔒";if(index===0){tile.disabled=false;tile.onclick=()=>startGuessGame();}if(index===1){tile.disabled=false;tile.onclick=()=>openRpsGame();}});
   if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
 }
 async function startGuessGame(){
@@ -872,6 +872,65 @@ async function startGuessRound(){
 function renderGuessHistory(){const host=$("guessHistory");if(!host)return;host.innerHTML=guessHistory.map((item,i)=>'<div class="guess-history-row"><span>Спроба '+Number(item.attempt||i+1)+'</span><b>'+Number(item.guess)+'</b><small>'+esc(item.hint)+'</small></div>').join("");}
 function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:8},(_,i)=>'<span class="'+(i<8-used?"active":"used")+'"></span>').join("");}
 function closeGuessGame(){concealUI("guessGamePanel");}
+
+let rpsStake=2,rpsBusy=false;
+function openRpsGame(){
+ $("guessGamePanel").classList.add("hidden");
+ $("rpsGamePanel").classList.remove("hidden");
+ $("rpsStakeSetup").classList.remove("hidden");
+ $("rpsGamePlay").classList.add("hidden");
+ $("rpsResult").classList.add("hidden");
+ $("rpsStakeInput").value="2";
+ updateRpsStakePreview();
+ revealUI("rpsGamePanel");
+ $("rpsGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeRpsGame(){concealUI("rpsGamePanel");}
+function updateRpsStakePreview(){
+ const stake=Number($("rpsStakeInput")?.value),valid=Number.isInteger(stake)&&stake>=2&&stake<=20;
+ $("rpsStakePreview").textContent=valid?"Перемога: "+(stake*2)+" UG COIN · "+(guessWalletBalance>=stake?"Баланс дозволяє ставку":"Недостатньо коштів"):"Введи ціле число від 2 до 20 UG COIN";
+ $("rpsStartBtn").disabled=!valid||guessWalletBalance<stake;
+}
+$("rpsStakeInput")?.addEventListener("input",updateRpsStakePreview);
+async function startRpsRound(){
+ const stake=Number($("rpsStakeInput").value);
+ if(!Number.isInteger(stake)||stake<2||stake>20){toast("Ставка має бути від 2 до 20 UG COIN.");return;}
+ if(stake>guessWalletBalance){toast("Недостатньо UG COIN для цієї ставки.");return;}
+ rpsStake=stake;
+ $("rpsStartBtn").disabled=true;
+ $("rpsStartBtn").classList.add("is-sending");
+ try{
+  $("rpsStakeSetup").classList.add("hidden");
+  $("rpsGamePlay").classList.remove("hidden");
+  $("rpsResult").classList.add("hidden");
+ }finally{$("rpsStartBtn").classList.remove("is-sending");$("rpsStartBtn").disabled=false;}
+}
+async function playRps(choice){
+ if(rpsBusy)return;
+ rpsBusy=true;
+ document.querySelectorAll(".rps-choice").forEach(b=>b.disabled=true);
+ try{
+  const d=await post("/minigames/rps/play",{choice,stake:rpsStake});
+  guessWalletBalance=Number(d.balance??guessWalletBalance);
+  if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
+  if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
+  const names={rock:"Камінь",scissors:"Ножиці",paper:"Папір"},icons={rock:"✊",scissors:"✌️",paper:"✋"};
+  const outcome=d.outcome,headline=outcome==="win"?"Перемога!":outcome==="draw"?"Нічия!":"Цього разу програш";
+  const detail=outcome==="win"?"Ти виграв "+d.payout+" UG COIN (виплата 2×).":outcome==="draw"?"Ставку "+d.stake+" UG COIN повернуто на баланс.":"Ставка "+d.stake+" UG COIN згоріла.";
+  $("rpsResult").classList.remove("hidden");
+  $("rpsResult").innerHTML='<div class="rps-duel"><div><span>ТВІЙ ВИБІР</span><strong>'+icons[d.player_choice]+'</strong><b>'+names[d.player_choice]+'</b></div><div class="rps-versus">VS</div><div><span>ВИБІР СИСТЕМИ</span><strong>'+icons[d.computer_choice]+'</strong><b>'+names[d.computer_choice]+'</b></div></div><h4>'+headline+'</h4><p>'+detail+'</p><button class="btn primary" type="button" onclick="openRpsGame()">Зіграти ще раз →</button>';
+  if(miniGameProfile){
+   miniGameProfile={...miniGameProfile,level:d.level,xp:d.xp,total_xp:d.total_xp,xp_required:d.xp_required,games_played:Number(miniGameProfile.games_played||0)+1,wins:Number(miniGameProfile.wins||0)+(outcome==="win"?1:0),losses:Number(miniGameProfile.losses||0)+(outcome==="loss"?1:0)};
+   renderMiniGameProgress();
+  }
+  await loadWalletBalanceForMiniGames();
+ }catch(e){toast(e.message);document.querySelectorAll(".rps-choice").forEach(b=>b.disabled=false);}
+ finally{rpsBusy=false;}
+}
+async function loadWalletBalanceForMiniGames(){
+ try{const w=await api("/wallet");guessWalletBalance=Number(w.balance||0);if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");}catch{}
+}
+
 $("guessStakeInput")?.addEventListener("input",updateGuessStakePreview);
 async function submitGuess(event){
   event.preventDefault();const input=$("guessNumberInput"),button=$("guessSubmitBtn"),value=input.value.trim();
