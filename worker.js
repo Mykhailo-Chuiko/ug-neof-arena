@@ -507,10 +507,14 @@ async function handleApi(request, env) {
       balance=Number(debit.balance);
       await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'debit',?)").bind(user.id,-stake,balance,"Ставка у грі «UG Slots»").run();
     }
-    // TESTER MODE: substantially increased line hits and bonus frequency.
-    const symbols=[
-      {id:"crown",weight:12},{id:"diamond",weight:12},{id:"star",weight:12},
-      {id:"bell",weight:12},{id:"cherry",weight:12},{id:"strawberry",weight:12},{id:"flask",weight:28}
+    // TESTER MODE: frequent ordinary wins, but bonus symbols stay rare.
+    // During free spins, repeat-bonus flasks are rarer still.
+    const symbols=freeSpin?[
+      {id:"crown",weight:16},{id:"diamond",weight:16},{id:"star",weight:16},
+      {id:"bell",weight:16},{id:"cherry",weight:16},{id:"strawberry",weight:16},{id:"flask",weight:1}
+    ]:[
+      {id:"crown",weight:16},{id:"diamond",weight:16},{id:"star",weight:16},
+      {id:"bell",weight:16},{id:"cherry",weight:16},{id:"strawberry",weight:16},{id:"flask",weight:4}
     ];
     const draw=()=>{let n=secureRandomNumber(symbols.reduce((sum,s)=>sum+s.weight,0)-1);for(const s of symbols){if(n<s.weight)return s.id;n-=s.weight;}return "flask";};
     const grid=Array.from({length:3},()=>secureRandomNumber(99)<70?(()=>{const symbol=draw();return [symbol,symbol,symbol];})():[draw(),draw(),draw()]);
@@ -538,7 +542,7 @@ async function handleApi(request, env) {
     if(payout>0){
       const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();
       balance=Number(credited?.balance||0);
-      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,balance,"Виграш у грі «UG Slots» · комбінація "+symbol).run();
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,balance,"Виграш у грі «UG Slots» · виграшна лінія").run();
     }
     let newState=await db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
     if(freeSpin&&Number(newState?.free_spins||0)===0&&bonusAwarded===0){await db.prepare("UPDATE minigame_slots_state SET bonus_stake=0,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();}
