@@ -823,7 +823,7 @@ async function loadMiniGames(){
   try{
     const [d,wallet]=await Promise.all([api("/minigames"),api("/wallet")]);
     miniGameProfile=d.profile;renderMiniGameProgress();
-    if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
+    guessWalletBalance=Number(wallet.balance||0);if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=Array.isArray(d.active_round.history)?d.active_round.history:[];renderGuessHistory();renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=guessHistory.length?"Твої попередні спроби збережені. Продовжуй!":"Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left+" · Ставка: "+Number(d.active_round.stake||0)+" UG COIN";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessMysteryNumber").textContent="?";}
   }catch(e){if(catalog)catalog.insertAdjacentHTML("beforeend",'<div class="minigame-load-error">'+esc(e.message)+'</div>');}
@@ -881,6 +881,7 @@ function openRpsGame(){
  $("rpsGamePlay").classList.add("hidden");
  $("rpsResult").classList.add("hidden");
  $("rpsStakeInput").value="2";
+ document.querySelectorAll(".rps-choice").forEach(button=>button.disabled=false);
  updateRpsStakePreview();
  revealUI("rpsGamePanel");
  $("rpsGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
