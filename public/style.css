@@ -1210,3 +1210,23 @@ button.is-sending::after{animation:ugButtonSpin .7s linear infinite}
 .guess-stake-setup{display:grid;grid-template-columns:1fr minmax(260px,.8fr);gap:20px;align-items:center;margin-top:18px;padding:22px;border:1px solid #2d6488;border-radius:15px;background:linear-gradient(125deg,#102d45,#0a1b2c)}.guess-stake-copy{display:grid;gap:7px}.guess-stake-copy b{font-size:18px;color:#e7f8ff}.guess-stake-copy span,.guess-stake-controls small{font-size:12px;line-height:1.5;color:#91aec4}.guess-stake-controls{display:grid;gap:8px}.guess-stake-controls label{font-size:10px;letter-spacing:1px;color:#a9c6da;font-weight:800;text-transform:uppercase}.guess-stake-input-row{display:flex;gap:9px}.guess-stake-input-row .input{max-width:110px;text-align:center;font-weight:800}.guess-stake-input-row .btn{flex:1;white-space:nowrap}.guess-stake-setup .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:760px){.guess-stake-setup{grid-template-columns:1fr;padding:16px}}
 @media(max-width:480px){.guess-stake-input-row{flex-direction:column}.guess-stake-input-row .input{max-width:none;width:100%}.guess-stake-input-row .btn{width:100%}}
+
+/* Rock · paper · scissors */
+.rps-art{display:grid;place-items:center;font-size:23px;letter-spacing:-7px;padding-right:6px;background:radial-gradient(circle at 30% 20%,#24618b,#10263d 72%);color:#b9efff;text-shadow:0 0 15px #36bfff88}
+.rps-game-panel{border-color:#347da0}
+.rps-game-play{padding:20px;border:1px solid #25445f;border-radius:14px;background:#071625a8;text-align:center}
+.rps-choice-title{font-size:15px;font-weight:800;color:#d9f6ff;margin-bottom:18px}
+.rps-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:620px;margin:0 auto}
+.rps-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:130px;padding:16px 8px;border:1px solid #2c5978;border-radius:15px;background:linear-gradient(145deg,#12334d,#0a1c2d);color:#dff7ff;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.rps-choice:hover:not(:disabled){transform:translateY(-4px);border-color:#55cfff;box-shadow:0 10px 28px #2cbfff22}
+.rps-choice:disabled{opacity:.55;cursor:default}
+.rps-choice span{font-size:42px;line-height:1.2}.rps-choice b{font-size:12px}
+.rps-result{max-width:560px;margin:20px auto 0;padding:18px;border:1px solid #2e6687;border-radius:14px;background:linear-gradient(145deg,#102c44,#091a2b);animation:guessResultIn .35s ease both}
+.rps-duel{display:flex;align-items:center;justify-content:center;gap:24px}
+.rps-duel>div:not(.rps-versus){display:flex;flex-direction:column;align-items:center;gap:5px}
+.rps-duel span{font-size:9px;letter-spacing:1px;color:#8faec5;font-weight:800}
+.rps-duel strong{font-size:43px}.rps-duel b{font-size:12px;color:#c7eaff}
+.rps-versus{font-size:12px;font-weight:900;color:#55cfff}
+.rps-result h4{margin:14px 0 5px;font-size:20px;color:#e5f8ff}
+.rps-result p{margin:0 0 14px;font-size:12px;color:#a9c7dc}
+@media(max-width:560px){.rps-choices{gap:7px}.rps-choice{min-height:108px;padding:12px 4px}.rps-choice span{font-size:34px}.rps-duel{gap:12px}.rps-result{padding:13px}}
