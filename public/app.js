@@ -3,7 +3,7 @@ let supportNotificationPoller=null,supportConversationPoller=null,currentSupport
 const $=id=>document.getElementById(id);
 const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
-function ugDialog({title="Підтвердження",message="",placeholder="",confirmText="Підтвердити",cancelText="Скасувати",danger=false,input=false}={}){return new Promise(resolve=>{const modal=$("ugDialog"),field=$("ugDialogInput");$("ugDialogTitle").textContent=title;$("ugDialogMessage").textContent=message;$("ugDialogConfirm").textContent=confirmText;$("ugDialogCancel").textContent=cancelText;$("ugDialogConfirm").classList.toggle("danger",danger);field.classList.toggle("hidden",!input);field.placeholder=placeholder;field.value="";modal.classList.remove("hidden");const finish=result=>{modal.classList.add("hidden");$("ugDialogConfirm").onclick=null;$("ugDialogCancel").onclick=null;modal.onclick=null;resolve(result);};$("ugDialogConfirm").onclick=()=>finish(input?field.value:true);$("ugDialogCancel").onclick=()=>finish(null);modal.onclick=e=>{if(e.target===modal)finish(null);};if(input)field.focus();else $("ugDialogConfirm").focus();});}
+function ugDialog({title="Підтвердження",message="",placeholder="",confirmText="Підтвердити",cancelText="Скасувати",danger=false,input=false}={}){return new Promise(resolve=>{const modal=$("ugDialog"),field=$("ugDialogInput");$("ugDialogTitle").textContent=title;$("ugDialogMessage").textContent=message;$("ugDialogConfirm").textContent=confirmText;$("ugDialogCancel").textContent=cancelText;$("ugDialogConfirm").classList.toggle("danger",danger);field.classList.toggle("hidden",!input);field.placeholder=placeholder;field.value="";revealUI(modal);const finish=result=>{concealUI(modal);$("ugDialogConfirm").onclick=null;$("ugDialogCancel").onclick=null;modal.onclick=null;resolve(result);};$("ugDialogConfirm").onclick=()=>finish(input?field.value:true);$("ugDialogCancel").onclick=()=>finish(null);modal.onclick=e=>{if(e.target===modal)finish(null);};if(input)field.focus();else $("ugDialogConfirm").focus();});}
 
 function revealUI(target){
  const el=typeof target==="string"?$(target):target;if(!el)return;
@@ -557,10 +557,10 @@ async function loadAdminSupportTickets(){
  catch(e){list.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 async function createSupportTicket(event){
- event?.preventDefault();const category=$("supportCategory").value,subject=$("supportSubject").value.trim(),description=$("supportDescription").value.trim(),button=$("supportCreateBtn");if(subject.length<4||description.length<10){toast("Заповни тему й детально опиши проблему.");return;}button.disabled=true;
+ event?.preventDefault();const category=$("supportCategory").value,subject=$("supportSubject").value.trim(),description=$("supportDescription").value.trim(),button=$("supportCreateBtn");if(subject.length<4||description.length<10){toast("Заповни тему й детально опиши проблему.");return;}button.disabled=true;button.classList.add("is-sending");button.setAttribute("aria-busy","true");
  try{const d=await post("/support/tickets",{category,subject,description});$("supportCreateForm").reset();toast("Тікет #UG-"+(d.ticket_number||d.id+1000)+" створено. Адміністрація вже може його переглянути.");await loadSupportTickets();await openSupportTicket(d.id);}
  catch(e){toast(e.message);}
- finally{button.disabled=false;}
+ finally{button.disabled=false;button.classList.remove("is-sending");button.removeAttribute("aria-busy");}
 }
 function renderSupportConversation(data){
  const t=data.ticket,box=$("supportTicketMessages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;currentSupportTicket=t;
@@ -837,15 +837,15 @@ function renderMiniGameProgress(){
   if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
 }
 async function startGuessGame(){
-  try{const d=await post("/minigames/guess/start",{});guessRound={...d.round,finished:false};guessHistory=[];$("guessHistory").innerHTML="";$("guessGamePanel").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=d.resumed?"Ти повернувся до незавершеного раунду. Продовжуй!":"Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є "+d.round.attempts_left+" спроб. Уважно аналізуй підказки!";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});$("guessNumberInput").focus();}
+  try{const d=await post("/minigames/guess/start",{});guessRound={...d.round,finished:false};guessHistory=[];$("guessHistory").innerHTML="";revealUI("guessGamePanel");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=d.resumed?"Ти повернувся до незавершеного раунду. Продовжуй!":"Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є "+d.round.attempts_left+" спроб. Уважно аналізуй підказки!";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});$("guessNumberInput").focus();}
   catch(e){toast(e.message);}
 }
 function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:5},(_,i)=>'<span class="'+(i<5-used?"active":"used")+'"></span>').join("");}
-function closeGuessGame(){$("guessGamePanel").classList.add("hidden");}
+function closeGuessGame(){concealUI("guessGamePanel");}
 async function submitGuess(event){
   event.preventDefault();const input=$("guessNumberInput"),button=$("guessSubmitBtn"),value=input.value.trim();
   if(value===""||!Number.isInteger(Number(value))||Number(value)<0||Number(value)>100){toast("Введи ціле число від 0 до 100.");return;}
-  button.disabled=true;
+  button.disabled=true;button.classList.add("is-sending");button.setAttribute("aria-busy","true");
   try{
     const d=await post("/minigames/guess/attempt",{guess:Number(value)});guessRound={attempts:d.attempts,attempts_left:d.attempts_left,finished:d.finished};guessHistory.unshift({guess:Number(value),hint:d.hint,correct:d.correct});
     $("guessHistory").innerHTML=guessHistory.map((item,i)=>'<div class="guess-history-row"><span>Спроба '+(guessHistory.length-i)+'</span><b>'+item.guess+'</b><small>'+esc(item.hint)+'</small></div>').join("");$("guessGameHint").textContent=d.hint;$("guessFeedback").textContent=d.finished?(d.correct?"Чудово! Число вгадано.":"Спроби закінчилися. Спробуй ще раз!"):d.hint;$("guessMysteryNumber").textContent=d.finished?String(d.secret_number):"?";renderGuessRound();
@@ -854,7 +854,7 @@ async function submitGuess(event){
       $("guessGameResult").innerHTML='<div class="guess-result-icon">'+(d.correct?"✦":"↻")+'</div><div><b>'+(d.correct?"Перемога!":"Раунд завершено")+'</b><p>'+(d.correct?"Ти вгадав число "+d.secret_number+".":"Загадане число було "+d.secret_number+". Наступного разу вийде!")+'</p><strong class="guess-result-xp">+'+d.reward_xp+' XP</strong>'+(d.leveled_up?'<span class="guess-level-up">НОВИЙ РІВЕНЬ '+d.level+'!</span>':"")+'</div><button class="btn primary" type="button" onclick="startGuessGame()">Ще раз →</button>';
       const wallet=await api("/wallet");if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     }else{input.value="";input.focus();}
-  }catch(e){toast(e.message);}finally{button.disabled=!!guessRound?.finished;}
+  }catch(e){toast(e.message);}finally{button.classList.remove("is-sending");button.removeAttribute("aria-busy");button.disabled=!!guessRound?.finished;}
 }
 
 loadProfile();
