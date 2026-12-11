@@ -507,20 +507,34 @@ async function handleApi(request, env) {
       balance=Number(debit.balance);
       await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'debit',?)").bind(user.id,-stake,balance,"Ставка у грі «UG Slots»").run();
     }
+    // TESTER MODE: substantially increased line hits and bonus frequency.
     const symbols=[
-      {id:"crown",weight:3},{id:"diamond",weight:6},{id:"star",weight:10},
-      {id:"bell",weight:14},{id:"cherry",weight:18},{id:"strawberry",weight:22},{id:"flask",weight:5}
+      {id:"crown",weight:12},{id:"diamond",weight:12},{id:"star",weight:12},
+      {id:"bell",weight:12},{id:"cherry",weight:12},{id:"strawberry",weight:12},{id:"flask",weight:28}
     ];
-    const draw=()=>{let n=secureRandomNumber(symbols.reduce((sum,s)=>sum+s.weight,0)-1);for(const s of symbols){if(n<s.weight)return s.id;n-=s.weight;}return "strawberry";};
-    const reels=[draw(),draw(),draw()],triple=reels.every(x=>x===reels[0]),symbol=reels[0];
+    const draw=()=>{let n=secureRandomNumber(symbols.reduce((sum,s)=>sum+s.weight,0)-1);for(const s of symbols){if(n<s.weight)return s.id;n-=s.weight;}return "flask";};
+    const grid=Array.from({length:3},()=>secureRandomNumber(99)<70?(()=>{const symbol=draw();return [symbol,symbol,symbol];})():[draw(),draw(),draw()]);
+    const winningLines=[];
     const multipliers={crown:10,diamond:7,star:5,bell:4,cherry:3,strawberry:2};
     let payout=0,bonusAwarded=0;
-    if(triple&&symbol==="flask"){
-      bonusAwarded=freeSpin?5:10;
-      await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins+?,bonus_stake=CASE WHEN free_spins=0 THEN ? ELSE bonus_stake END,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(bonusAwarded,stake,user.id).run();
-    }else if(triple){
-      payout=stake*(multipliers[symbol]||0);
+    for(let row=0;row<3;row++){
+      const line=grid[row];
+      if(line[0]===line[1]&&line[1]===line[2]){
+        const symbol=line[0];
+        if(symbol==="flask"){
+          if(!bonusAwarded)bonusAwarded=freeSpin?5:10;
+          winningLines.push({row,symbol,bonus:true,payout:0});
+        }else{
+          const linePayout=stake*(multipliers[symbol]||0);
+          payout+=linePayout;
+          winningLines.push({row,symbol,bonus:false,payout:linePayout});
+        }
+      }
     }
+    if(bonusAwarded>0){
+      await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins+?,bonus_stake=CASE WHEN free_spins=0 THEN ? ELSE bonus_stake END,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(bonusAwarded,stake,user.id).run();
+    }
+    const reels=grid.flat();
     if(payout>0){
       const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();
       balance=Number(credited?.balance||0);
@@ -536,7 +550,7 @@ async function handleApi(request, env) {
     if(xp>=required){xp-=required;level++;leveledUp=true;}
     await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,payout>0||bonusAwarded>0?1:0,user.id).run();
     const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
-    return json({success:true,reels,stake,free_spin:freeSpin,payout,balance:Number(wallet?.balance||balance),free_spins:Number(newState?.free_spins||0),bonus_triggered:bonusAwarded>0,bonus_awarded:bonusAwarded,reward_xp:rewardXp,level,xp,total_xp:totalXp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
+    return json({success:true,reels,grid,winning_lines:winningLines,stake,free_spin:freeSpin,payout,balance:Number(wallet?.balance||balance),free_spins:Number(newState?.free_spins||0),bonus_triggered:bonusAwarded>0,bonus_awarded:bonusAwarded,reward_xp:rewardXp,level,xp,total_xp:totalXp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
   }
   if(path==="/api/minigames/rps/play"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);
