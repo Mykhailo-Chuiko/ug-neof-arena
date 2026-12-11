@@ -1140,3 +1140,41 @@ html,body{background-color:#06101d}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:760px){.minigames-hero{grid-template-columns:1fr;padding:22px}.minigames-level-card{max-width:none}.minigames-summary{grid-template-columns:1fr}.minigame-catalog{grid-template-columns:1fr}.guess-game-layout{grid-template-columns:1fr}.guess-game-aside{display:grid;grid-template-columns:auto 1fr auto;justify-items:start;text-align:left;gap:4px 10px}.guess-reward-icon{grid-row:span 2;margin:0}.guess-game-aside>span{align-self:end}.guess-reward-win{margin:0}.guess-reward-loss,.guess-game-aside>small,.guess-game-tip,.guess-reward-divider{display:none}.guess-game-result{flex-wrap:wrap}.guess-game-result>button{width:100%}}
 @media(max-width:480px){.guess-game-panel{padding:13px}.guess-game-header{gap:8px}.guess-game-header h3{font-size:20px}.guess-game-header .btn{font-size:10px;padding:7px}.guess-game-main{padding:12px}.guess-input-row{flex-direction:column}.guess-input-row .btn{width:100%}.guess-history-row{grid-template-columns:65px 34px 1fr}.minigames-summary-item{padding:12px}.minigames-hero-copy h2{font-size:28px}}
+
+
+/* Global motion language: consistent, subtle and accessible */
+:root{scroll-behavior:smooth}
+.page.active.page-entering{animation:ugPageSoftEnter .34s cubic-bezier(.2,.75,.25,1) both}
+@keyframes ugPageSoftEnter{from{opacity:0;transform:translate3d(0,10px,0);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+.is-opening{animation:ugSurfaceFadeIn .2s ease-out both}
+.is-closing{pointer-events:none!important;animation:ugSurfaceFadeOut .2s ease-in both}
+@keyframes ugSurfaceFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes ugSurfaceFadeOut{from{opacity:1}to{opacity:0}}
+.support-ticket-modal.is-opening .support-ticket-dialog,.support-ticket-modal.is-opening .support-player-lookup-dialog{animation:ugDialogSoftIn .27s cubic-bezier(.18,.82,.22,1) both}
+.support-ticket-modal.is-closing .support-ticket-dialog{animation:ugDialogSoftOut .19s ease-in both}
+.modal.is-opening .modal-card,.modal.is-opening .battle-modal,.select-picker-backdrop.is-opening .select-picker-card,.fortune-wheel-backdrop.is-opening>*,.fortune-wheel-wins-backdrop.is-opening>.fortune-wheel-wins-panel{animation:ugDialogSoftIn .27s cubic-bezier(.18,.82,.22,1) both}
+.modal.is-closing .modal-card,.modal.is-closing .battle-modal,.select-picker-backdrop.is-closing .select-picker-card,.fortune-wheel-backdrop.is-closing>*,.fortune-wheel-wins-backdrop.is-closing>.fortune-wheel-wins-panel{animation:ugDialogSoftOut .19s ease-in both}
+@keyframes ugDialogSoftIn{from{opacity:0;transform:translate3d(0,14px,0) scale(.975);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
+@keyframes ugDialogSoftOut{from{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}to{opacity:0;transform:translate3d(0,8px,0) scale(.985);filter:blur(1px)}}
+.support-message,.chat-line,.support-ticket-row,.minigame-tile,.resource-row,.player-row,.wallet-transaction{animation:ugItemArrive .25s ease both}
+@keyframes ugItemArrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.support-message:nth-child(2),.chat-line:nth-child(2){animation-delay:.025s}
+.support-message:nth-child(3),.chat-line:nth-child(3){animation-delay:.05s}
+.support-message:nth-child(4),.chat-line:nth-child(4){animation-delay:.075s}
+.support-message:nth-child(5),.chat-line:nth-child(5){animation-delay:.1s}
+.support-ticket-messages{scroll-behavior:smooth}
+.chat-box{scroll-behavior:smooth}
+.support-reply-form,.support-ticket-admin-actions{transition:opacity .22s ease,transform .22s ease}
+.support-reply-form:not(.hidden),.support-ticket-admin-actions:not(.hidden){animation:ugItemArrive .22s ease both}
+button.is-sending{position:relative;pointer-events:none;opacity:.82}
+button.is-sending::after{content:"";display:inline-block;width:12px;height:12px;margin-left:9px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ugButtonSpin .65s linear infinite}
+@keyframes ugButtonSpin{to{transform:rotate(360deg)}}
+button:disabled{cursor:wait}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid rgba(91,205,255,.48);outline-offset:2px}
+.card,.stat,.hero,.wallet-hero,.wallet-history-card,.tournament-row,.player-row,.resource-row,.support-ticket-row,.minigame-tile{transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s ease,box-shadow .24s ease,background-color .24s ease,opacity .2s ease}
+button,.btn,.nav button,.text-button{transition:color .2s ease,background .2s ease,border-color .2s ease,box-shadow .22s ease,filter .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+@media(prefers-reduced-motion:reduce){
+ :root{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
