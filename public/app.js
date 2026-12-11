@@ -1,5 +1,5 @@
 const API="/api";
-let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;let miniGameProfile=null,guessRound=null,guessHistory=[],guessWalletBalance=0;
+let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;let miniGameProfile=null,guessRound=null,guessHistory=[],guessWalletBalance=0,slotsFreeSpins=0,slotsAudioContext=null,slotsMusicNodes=null,slotsSettings={music:false,sfx:true,musicVolume:35,sfxVolume:65};
 const $=id=>document.getElementById(id);
 const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
@@ -822,7 +822,7 @@ async function loadMiniGames(){
   const catalog=$("miniGameCatalog");
   try{
     const [d,wallet]=await Promise.all([api("/minigames"),api("/wallet")]);
-    miniGameProfile=d.profile;renderMiniGameProgress();
+    miniGameProfile=d.profile;slotsFreeSpins=Number(d.slots_free_spins||0);renderMiniGameProgress();
     guessWalletBalance=Number(wallet.balance||0);if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=Array.isArray(d.active_round.history)?d.active_round.history:[];renderGuessHistory();renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=guessHistory.length?"Твої попередні спроби збережені. Продовжуй!":"Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left+" · Ставка: "+Number(d.active_round.stake||0)+" UG COIN";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessMysteryNumber").textContent="?";}
@@ -835,7 +835,7 @@ function renderMiniGameProgress(){
   const p=miniGameProfile,required=Math.max(1,Number(p.xp_required)||150),xp=Math.max(0,Number(p.xp)||0),percent=Math.min(100,xp/required*100);
   $("miniGameLevel").textContent=String(p.level);$("miniGameXp").textContent=xp.toLocaleString("uk-UA");$("miniGameXpNeed").textContent="/ "+required.toLocaleString("uk-UA")+" XP";$("miniGameXpBar").style.width=percent+"%";$("miniGameXpPercent").textContent=Math.floor(percent)+"%";$("miniGameNextLevel").textContent="До рівня "+(Number(p.level)+1);$("miniGameTotalXp").textContent=Number(p.total_xp||0).toLocaleString("uk-UA")+" XP";$("miniGameRounds").textContent=Number(p.games_played||0).toLocaleString("uk-UA");
   const tiles=document.querySelectorAll(".minigame-tile");
-  tiles.forEach((tile,index)=>{const needed=index+1,levelReached=Number(p.level)>=needed,implemented=index<=1,playable=index===0||(index===1&&(isAdmin()||levelReached));tile.classList.toggle("available",playable);tile.classList.toggle("locked",!playable);const small=tile.querySelector("small");if(small&&index>0)small.textContent=implemented?(playable?"Доступна гра":"Відкриється на "+needed+" рівні"):(levelReached?"Рівень досягнуто · скоро":"Відкриється на "+needed+" рівні");const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent=playable?"":"🔒";if(tile.tagName==="BUTTON")tile.disabled=false;tile.onclick=()=>{if(index===0){startGuessGame();return;}if(index===1){if(playable)openRpsGame();else openLockedGameDialog(needed,tile.querySelector(".minigame-tile-meta b")?.textContent||"Мінігра",true);return;}openLockedGameDialog(needed,tile.querySelector(".minigame-tile-meta b")?.textContent||"Нова мінігра",false);};});
+  tiles.forEach((tile,index)=>{const needed=index===2?4:index+1,levelReached=Number(p.level)>=needed,implemented=index<=2,playable=index===0||(index===1&&(isAdmin()||levelReached))||(index===2&&(isAdmin()||levelReached));tile.classList.toggle("available",playable);tile.classList.toggle("locked",!playable);const small=tile.querySelector("small");if(small&&index>0)small.textContent=implemented?(playable?"Доступна гра":"Відкриється на "+needed+" рівні"):(levelReached?"Рівень досягнуто · скоро":"Відкриється на "+needed+" рівні");const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent=playable?"":"🔒";if(tile.tagName==="BUTTON")tile.disabled=false;tile.onclick=()=>{const name=tile.querySelector(".minigame-tile-meta b")?.textContent||"Мінігра";if(index===0){startGuessGame();return;}if(index===1){if(playable)openRpsGame();else openLockedGameDialog(needed,name,true);return;}if(index===2){if(playable)openSlotsGame();else openLockedGameDialog(4,name,true);return;}openLockedGameDialog(needed,name,false);};});
   if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
 }
 async function startGuessGame(){
@@ -871,6 +871,99 @@ async function startGuessRound(){
     guessRound={...d.round,finished:false};guessHistory=Array.isArray(d.round.history)?d.round.history:[];renderGuessHistory();$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent="Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є 8 спроб · Ставка: "+Number(d.round.stake||stake)+" UG COIN";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessNumberInput").focus();
   }catch(e){toast(e.message);button.disabled=false;}finally{button.classList.remove("is-sending");}
 }
+
+const slotsIcons={crown:"👑",diamond:"💎",star:"⭐",bell:"🔔",cherry:"🍒",strawberry:"🍓",flask:"🧪"};
+function readSlotsSettings(){
+ try{const saved=JSON.parse(localStorage.getItem("ugSlotsSettings")||"{}");slotsSettings={music:!!saved.music,sfx:saved.sfx!==false,musicVolume:Math.max(0,Math.min(100,Number(saved.musicVolume??35))),sfxVolume:Math.max(0,Math.min(100,Number(saved.sfxVolume??65)))};}catch{}
+}
+function saveSlotsSettings(){try{localStorage.setItem("ugSlotsSettings",JSON.stringify(slotsSettings));}catch{}}
+function syncSlotsSettingsUI(){
+ if($("slotsMusicToggle"))$("slotsMusicToggle").checked=slotsSettings.music;
+ if($("slotsSfxToggle"))$("slotsSfxToggle").checked=slotsSettings.sfx;
+ if($("slotsMusicVolume"))$("slotsMusicVolume").value=slotsSettings.musicVolume;
+ if($("slotsSfxVolume"))$("slotsSfxVolume").value=slotsSettings.sfxVolume;
+}
+function ensureSlotsAudio(){
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
+ if(!slotsAudioContext)slotsAudioContext=new Ctx();
+ if(slotsAudioContext.state==="suspended")slotsAudioContext.resume().catch(()=>{});
+ return slotsAudioContext;
+}
+function startSlotsMusic(){
+ const ctx=ensureSlotsAudio();if(!ctx||slotsMusicNodes||!slotsSettings.music)return;
+ const master=ctx.createGain();master.gain.value=slotsSettings.musicVolume/100*.12;master.connect(ctx.destination);
+ const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=700;filter.connect(master);
+ const oscs=[110,164.81,220].map((freq,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=i===1?"triangle":"sine";o.frequency.value=freq;g.gain.value=i===0?.42:.18;o.connect(g);g.connect(filter);o.start();return o;});
+ const lfo=ctx.createOscillator(),lfoGain=ctx.createGain();lfo.frequency.value=.08;lfoGain.gain.value=170;lfo.connect(lfoGain);lfoGain.connect(filter.frequency);lfo.start();
+ slotsMusicNodes={master,oscs,lfo,lfoGain,filter};
+}
+function stopSlotsMusic(){if(!slotsMusicNodes)return;try{slotsMusicNodes.oscs.forEach(o=>o.stop());slotsMusicNodes.lfo.stop();slotsMusicNodes.master.disconnect();}catch{}slotsMusicNodes=null;}
+function refreshSlotsMusic(){if(slotsSettings.music)startSlotsMusic();else stopSlotsMusic();if(slotsMusicNodes)slotsMusicNodes.master.gain.setTargetAtTime(slotsSettings.musicVolume/100*.12,slotsAudioContext.currentTime,.12);}
+function slotsTone(freq,duration=.18,wave="sine",volume=.15,delay=0){
+ if(!slotsSettings.sfx)return;const ctx=ensureSlotsAudio();if(!ctx)return;
+ const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+delay;
+ osc.type=wave;osc.frequency.setValueAtTime(freq,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.001,volume*slotsSettings.sfxVolume/100),start+.018);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.03);
+}
+function playSlotsSpinSound(){slotsTone(95,.55,"sawtooth",.11);slotsTone(145,.42,"triangle",.07,.12);}
+function playSlotsRevealSound(win){(win?[660,830,990]:[330,270]).forEach((f,i)=>slotsTone(f,.24,"sine",.12,i*.1));}
+function playSlotsBonusSound(){[440,554,659,880,1108].forEach((f,i)=>slotsTone(f,.34,"triangle",.17,i*.11));}
+function updateSlotsSetting(key,value){
+ if(key==="music"||key==="sfx")slotsSettings[key]=!!value;else slotsSettings[key+""]=Math.max(0,Math.min(100,Number(value)||0));
+ saveSlotsSettings();refreshSlotsMusic();
+}
+function openSlotsSettings(){readSlotsSettings();syncSlotsSettingsUI();revealUI("slotsSettingsBackdrop");}
+function closeSlotsSettings(){concealUI("slotsSettingsBackdrop");}
+function changeSlotsStake(delta){const input=$("slotsStakeInput");input.value=Math.max(2,Math.min(50,(Number(input.value)||2)+delta));}
+function updateSlotsFreeSpinUI(){
+ const badge=$("slotsFreeSpinBadge"),button=$("slotsSpinButton"),stake=$("slotsStakeInput");
+ badge.classList.toggle("hidden",slotsFreeSpins<=0);badge.textContent="FREE SPINS: "+slotsFreeSpins;
+ button.innerHTML=slotsFreeSpins>0?'БЕЗКОШТОВНИЙ СПІН <span>✦</span>':'КРУТИТИ <span>✦</span>';
+ stake.disabled=slotsFreeSpins>0;
+ $("slotsBonusTitle").textContent=slotsFreeSpins>0?"Бонусний режим активний":"Бонусний режим";
+ $("slotsBonusText").textContent=slotsFreeSpins>0?"Залишилося безкоштовних спінів: "+slotsFreeSpins+". Повторні три флакони додають ще 5.":"Три магічні флакони запускають 10 безкоштовних спінів.";
+}
+function openSlotsGame(){
+ $("guessGamePanel").classList.add("hidden");$("rpsGamePanel").classList.add("hidden");
+ readSlotsSettings();syncSlotsSettingsUI();updateSlotsFreeSpinUI();
+ $("slotsStakeInput").value="2";$("slotsResult").textContent="Обери ставку та натисни «Крутити».";
+ revealUI("slotsGamePanel");$("slotsGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
+ if(slotsSettings.music)startSlotsMusic();
+}
+function closeSlotsGame(){concealUI("slotsGamePanel");stopSlotsMusic();}
+function animateSlotsCounter(element,amount,duration){
+ return new Promise(resolve=>{const start=performance.now(),end=Math.max(1,Number(amount)||1);function frame(now){const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,4),value=Math.max(1,Math.floor(1+(end-1)*ease));element.textContent=value.toLocaleString("uk-UA");if(t<1)requestAnimationFrame(frame);else{element.textContent=end.toLocaleString("uk-UA");resolve();}}requestAnimationFrame(frame);});
+}
+async function showSlotsWin(amount){
+ const backdrop=$("slotsWinBackdrop"),counter=$("slotsWinAmount");$("slotsWinCaption").textContent="Виплату "+Number(amount).toLocaleString("uk-UA")+" UG COIN уже зараховано на твій баланс.";
+ revealUI(backdrop);await animateSlotsCounter(counter,amount,amount>150?3900:850);
+}
+function closeSlotsWin(){concealUI("slotsWinBackdrop");}
+async function spinSlots(){
+ const button=$("slotsSpinButton"),stake=Number($("slotsStakeInput").value),freeSpin=slotsFreeSpins>0;
+ if(!freeSpin&&(!Number.isInteger(stake)||stake<2||stake>50)){toast("Ставка має бути цілим числом від 2 до 50 UG COIN.");return;}
+ if(!freeSpin&&stake>guessWalletBalance){toast("Недостатньо UG COIN для такої ставки.");return;}
+ button.disabled=true;button.classList.add("is-sending");playSlotsSpinSound();
+ const reels=$("slotsReels");reels.classList.add("is-spinning");
+ const spinTimer=setInterval(()=>{reels.querySelectorAll(".slots-reel").forEach(el=>el.textContent=Object.values(slotsIcons)[Math.floor(Math.random()*7)]);},85);
+ try{
+  const d=await post("/minigames/slots/spin",{stake});
+  clearInterval(spinTimer);reels.classList.remove("is-spinning");
+  d.reels.forEach((symbol,i)=>{const el=reels.children[i];el.textContent=slotsIcons[symbol]||"✦";el.classList.remove("reveal");void el.offsetWidth;el.classList.add("reveal");});
+  slotsFreeSpins=Number(d.free_spins||0);guessWalletBalance=Number(d.balance||0);
+  $("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
+  if(miniGameProfile){miniGameProfile={...miniGameProfile,level:d.level,xp:d.xp,total_xp:d.total_xp,xp_required:d.xp_required,games_played:Number(miniGameProfile.games_played||0)+1,wins:Number(miniGameProfile.wins||0)+(d.payout>0||d.bonus_triggered?1:0)};renderMiniGameProgress();}
+  updateSlotsFreeSpinUI();
+  if(d.bonus_triggered){$("slotsResult").innerHTML="🧪 <b>БОНУС АКТИВОВАНО!</b> Додано "+d.bonus_awarded+" безкоштовних спінів.";playSlotsBonusSound();}
+  else if(d.payout>0){$("slotsResult").innerHTML="✦ <b>ВИГРАШ "+Number(d.payout).toLocaleString("uk-UA")+" UG COIN</b>"+(d.free_spin?" · бонусний спін":"");playSlotsRevealSound(true);}
+  else{$("slotsResult").textContent=d.free_spin?"Барабани зупинилися. Спробуй наступний безкоштовний спін!":"Цього разу без виграшу. Спробуй ще раз!";playSlotsRevealSound(false);}
+  if(d.payout>150)await showSlotsWin(d.payout);
+  else if(d.payout>0){const result=$("slotsResult");result.innerHTML='✦ <b>ВИГРАШ <span id="slotsSmallWin">1</span> UG COIN</b>';await animateSlotsCounter($("slotsSmallWin"),d.payout,750);}
+  if(d.leveled_up)toast("Новий рівень! Тепер рівень "+d.level+".");
+ }catch(e){clearInterval(spinTimer);reels.classList.remove("is-spinning");toast(e.message);}
+ finally{button.disabled=false;button.classList.remove("is-sending");updateSlotsFreeSpinUI();}
+}
+
 function renderGuessHistory(){const host=$("guessHistory");if(!host)return;host.innerHTML=guessHistory.map((item,i)=>'<div class="guess-history-row"><span>Спроба '+Number(item.attempt||i+1)+'</span><b>'+Number(item.guess)+'</b><small>'+esc(item.hint)+'</small></div>').join("");}
 function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:8},(_,i)=>'<span class="'+(i<8-used?"active":"used")+'"></span>').join("");}
 function closeGuessGame(){concealUI("guessGamePanel");}
