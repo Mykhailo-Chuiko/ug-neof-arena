@@ -1234,3 +1234,69 @@ button.is-sending::after{animation:ugButtonSpin .7s linear infinite}
 
 /* Locked mini-game level dialog */
 .locked-game-backdrop{position:fixed;inset:0;z-index:3200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,8,17,.82);backdrop-filter:blur(11px);animation:ugFadeIn .2s ease both}.locked-game-backdrop.hidden{display:none}.locked-game-dialog{position:relative;width:min(100%,440px);padding:32px 30px 28px;border:1px solid #347ba2;border-radius:23px;background:radial-gradient(ellipse at 50% 0,#174768 0,transparent 48%),linear-gradient(150deg,#10263c,#081725 78%);box-shadow:0 28px 100px #000c,0 0 42px #31baff22;text-align:center;animation:ugDialogIn .26s cubic-bezier(.16,1,.3,1) both}.locked-game-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border:1px solid #34556e;border-radius:10px;background:#0b1b2b;color:#9db8cc;cursor:pointer}.locked-game-emblem{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 16px;border:1px solid #4795bd;border-radius:20px;background:linear-gradient(145deg,#174b6c,#10283e);box-shadow:0 0 28px #36baff33;font-size:29px}.locked-game-dialog>.eyebrow{font-size:9px;letter-spacing:2px;color:#65ceff;font-weight:900}.locked-game-level{display:inline-block;margin-top:14px;padding:6px 12px;border:1px solid #367ca4;border-radius:20px;background:#10314a;color:#80dcff;font-size:10px;font-weight:900;letter-spacing:1.2px}.locked-game-dialog h2{margin:13px 0 8px;color:#eff9ff;font-size:24px}.locked-game-dialog p{max-width:350px;margin:0 auto 16px;color:#a8bfd2;font-size:13px;line-height:1.65}.locked-game-name{padding:11px 14px;border:1px solid #294b66;border-radius:12px;background:#0a1d2d;color:#d8f3ff;font-size:13px;font-weight:800}.locked-game-progress-wrap{margin:20px 0 4px;text-align:left}.locked-game-progress-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;color:#8eabc2;font-size:9px;font-weight:900;letter-spacing:1px}.locked-game-progress-label b{color:#c4eaff;font-size:10px;letter-spacing:0}.locked-game-progress-track{height:8px;overflow:hidden;border-radius:20px;background:#1b344a}.locked-game-progress-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#269fe9,#70e0ff);box-shadow:0 0 14px #4dc9ff77;transition:width .35s ease}.locked-game-button{width:100%;margin-top:22px}@media(max-width:480px){.locked-game-dialog{padding:27px 19px 21px}.locked-game-dialog h2{font-size:21px}}
+
+
+/* UG Slots · premium purple-gold casino-inspired arcade */
+.slots-art{display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#7652a9,#241b49 72%);color:#ffe3a0;font-size:21px;letter-spacing:2px;text-shadow:0 0 15px #d4a9ff;box-shadow:inset 0 1px 12px #f5d6ff33,0 8px 20px #7b4ed344}
+.slots-game-panel{position:relative;overflow:hidden;border-color:#7554a0;background:radial-gradient(ellipse at 12% 0,#39275c66,transparent 38%),linear-gradient(145deg,#111427,#0b1020 80%)}
+.slots-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.slots-header h3{margin:4px 0;color:#f8edff;font-size:27px;letter-spacing:1px}.slots-header h3 span{color:#d9b3ff;text-shadow:0 0 20px #b97cff66}
+.slots-header p{margin:0;color:#a9a0bd;font-size:12px}.slots-header-actions{display:flex;align-items:center;gap:9px}
+.slots-settings-button{display:grid;place-items:center;width:39px;height:39px;border:1px solid #72559a;border-radius:50%;background:linear-gradient(145deg,#302448,#17172c);color:#e5c8ff;font-size:19px;cursor:pointer;box-shadow:0 0 18px #9b68d522;transition:transform .25s,border-color .25s,box-shadow .25s}
+.slots-settings-button:hover{transform:rotate(35deg);border-color:#d2a2ff;box-shadow:0 0 24px #bd83ff55}
+.slots-machine{position:relative;max-width:760px;margin:0 auto;padding:19px;border:1px solid #76539b;border-radius:22px;background:radial-gradient(ellipse at 50% 0,#60408055,transparent 55%),linear-gradient(155deg,#211b36,#111326 75%);box-shadow:inset 0 1px #ffffff12,0 18px 55px #0007,0 0 35px #9b68d41b}
+.slots-machine::before{content:"";position:absolute;inset:7px;border:1px solid #c6a1e51c;border-radius:16px;pointer-events:none}
+.slots-machine-top{display:flex;align-items:center;gap:8px;color:#c4b0da;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.slots-live-dot{width:7px;height:7px;border-radius:50%;background:#9ce6bd;box-shadow:0 0 10px #73e7a5;animation:slotsPulse 1.8s ease-in-out infinite}
+.slots-free-badge{margin-left:auto;padding:6px 10px;border:1px solid #bd91ed66;border-radius:20px;background:#8052a52b;color:#e4c9ff;font-size:9px;letter-spacing:.7px}
+@keyframes slotsPulse{50%{opacity:.45;box-shadow:0 0 3px #73e7a5}}
+.slots-reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:550px;margin:22px auto 12px;padding:15px;border:1px solid #9a75bf66;border-radius:18px;background:linear-gradient(180deg,#090b18,#1c1730 48%,#090b18);box-shadow:inset 0 0 28px #000a,0 0 28px #a76be522}
+.slots-reel{display:grid;place-items:center;min-height:115px;border:1px solid #9d80bd66;border-radius:13px;background:radial-gradient(circle at 35% 20%,#4c3a64,#17152a 75%);color:#fff0c7;font-size:54px;text-shadow:0 5px 14px #0009,0 0 20px #f4c47b55;box-shadow:inset 0 1px #fff2,0 5px 13px #0006}
+.slots-reels.is-spinning .slots-reel{filter:blur(1.5px);animation:slotsReelRoll .14s linear infinite alternate}
+@keyframes slotsReelRoll{to{transform:translateY(4px);opacity:.7}}
+.slots-reel.reveal{animation:slotsReelReveal .42s cubic-bezier(.16,1,.3,1) both}
+@keyframes slotsReelReveal{0%{transform:translateY(-13px) scale(.88);opacity:.45}65%{transform:translateY(3px) scale(1.05)}100%{transform:none;opacity:1}}
+.slots-result{min-height:27px;text-align:center;color:#c8b8dd;font-size:13px;font-weight:650}.slots-result b{color:#f4d69a;text-shadow:0 0 15px #edbd6555}
+.slots-controls{display:flex;align-items:flex-end;justify-content:center;gap:15px;margin:19px auto 0;max-width:470px}
+.slots-bet-control{flex:1;max-width:200px}.slots-bet-control label{display:block;margin-bottom:7px;color:#bca8d4;font-size:9px;font-weight:900;letter-spacing:1px}
+.slots-bet-row{display:flex;align-items:center;gap:5px;padding:4px;border:1px solid #76569b;border-radius:11px;background:#0d0e1d}
+.slots-bet-row button{width:29px;height:29px;border:0;border-radius:8px;background:#302343;color:#ecd5ff;font-size:17px;cursor:pointer}
+.slots-bet-row input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;text-align:center;font-weight:900}
+.slots-bet-control>small{display:block;margin-top:6px;color:#9185a8;font-size:9px}
+.slots-spin-button{min-width:185px;min-height:47px;border:1px solid #e4bd78;border-radius:12px;background:linear-gradient(115deg,#9c6c34,#e2b96f 52%,#9b6a35);color:#21172a;font-size:12px;font-weight:1000;letter-spacing:1.2px;cursor:pointer;box-shadow:0 7px 22px #c38c3e33,inset 0 1px #fff8}
+.slots-spin-button span{margin-left:7px}.slots-spin-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 10px 30px #d9a44c55}.slots-spin-button:disabled{opacity:.6}
+.slots-bonus-status{display:flex;align-items:center;gap:12px;max-width:550px;margin:17px auto 0;padding:11px 13px;border:1px solid #74549a66;border-radius:12px;background:#6d4a8c18}
+.slots-bonus-status>span{display:grid;place-items:center;width:33px;height:33px;border-radius:10px;background:#68488a44;color:#e0c1ff;font-size:20px}
+.slots-bonus-status div{display:grid;gap:3px}.slots-bonus-status b{color:#e5d1fa;font-size:11px}.slots-bonus-status small{color:#a89ab9;font-size:10px;line-height:1.45}
+.slots-paytable{max-width:760px;margin:18px auto 0;padding:16px;border:1px solid #4c3b66;border-radius:16px;background:#121426}
+.slots-paytable-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.slots-paytable-head h4{margin:3px 0;color:#eee2fa;font-size:16px}.slots-paytable-head>span{color:#b39bcf;font-size:8px;font-weight:900;letter-spacing:1px}
+.slots-paytable-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slots-paytable-grid>div{display:grid;justify-items:center;gap:4px;padding:11px 5px;border:1px solid #413452;border-radius:10px;background:linear-gradient(145deg,#211b32,#151527)}
+.slots-paytable-grid>div>span{font-size:18px;white-space:nowrap}.slots-paytable-grid b{color:#f2d19a;font-size:14px}.slots-paytable-grid small{color:#a99ab8;font-size:9px;text-align:center}
+.slots-paytable-grid .slots-paytable-bonus{border-color:#a67acb;background:linear-gradient(145deg,#3a2851,#1b1930);box-shadow:inset 0 0 20px #bb7dff13}.slots-paytable-grid .slots-paytable-bonus b{color:#e0bdff;font-size:10px}
+.slots-rules-note{margin:12px 0 0;color:#9388a5;font-size:10px;line-height:1.5}
+.slots-settings-backdrop,.slots-win-backdrop{position:fixed;inset:0;z-index:4200;display:flex;align-items:center;justify-content:center;padding:18px;background:#080610d9;backdrop-filter:blur(12px);animation:ugFadeIn .22s ease both}
+.slots-settings-backdrop.hidden,.slots-win-backdrop.hidden{display:none}
+.slots-settings-dialog{position:relative;width:min(100%,430px);padding:29px;border:1px solid #8b66ad;border-radius:22px;background:radial-gradient(ellipse at 50% 0,#593b7955,transparent 48%),linear-gradient(150deg,#211b32,#101222 78%);box-shadow:0 30px 100px #000d,0 0 45px #b17ce52b;animation:ugDialogSoftIn .28s cubic-bezier(.16,1,.3,1) both}
+.slots-settings-close{position:absolute;top:13px;right:13px;width:31px;height:31px;border:1px solid #59476d;border-radius:9px;background:#171427;color:#c7b4d9;cursor:pointer}
+.slots-settings-emblem{display:grid;place-items:center;width:52px;height:52px;margin-bottom:14px;border:1px solid #9974b8;border-radius:16px;background:#493260;color:#f0d7ff;font-size:23px;box-shadow:0 0 25px #bd83ff2b}
+.slots-settings-dialog>.eyebrow{color:#c99bea;font-size:9px;letter-spacing:1.8px;font-weight:900}.slots-settings-dialog h3{margin:7px 0;color:#f5eaff;font-size:23px}.slots-settings-dialog>p{margin:0 0 20px;color:#a99bb8;font-size:12px}
+.slots-toggle-row,.slots-volume-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #ffffff12}
+.slots-toggle-row>span{display:grid;gap:4px}.slots-toggle-row b{color:#eadcf7;font-size:12px}.slots-toggle-row small{color:#9589a5;font-size:10px}
+.slots-toggle-row input{position:absolute;opacity:0;pointer-events:none}.slots-toggle-row i{position:relative;flex:0 0 43px;height:24px;border:1px solid #635174;border-radius:20px;background:#282236;cursor:pointer;transition:.2s}
+.slots-toggle-row i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#a69aaf;transition:.2s}
+.slots-toggle-row input:checked+i{border-color:#b88ce0;background:#67468a}.slots-toggle-row input:checked+i::after{left:22px;background:#fff0ff;box-shadow:0 0 10px #e5c1ff}
+.slots-volume-row{display:grid;gap:9px;color:#c7b5d8;font-size:11px}.slots-volume-row input{width:100%;accent-color:#bd8ce7}
+.slots-settings-foot{margin-top:13px;color:#8e829f;font-size:10px}
+.slots-win-backdrop{z-index:4300;background:#08050de8}.slots-win-dialog{position:relative;isolation:isolate;overflow:hidden;width:min(100%,490px);padding:42px 28px 30px;border:1px solid #d5ac68;border-radius:27px;background:radial-gradient(ellipse at 50% 0,#91602e66,transparent 53%),linear-gradient(155deg,#2a1e37,#111222 78%);box-shadow:0 30px 120px #000e,0 0 65px #d8a34d44;text-align:center;animation:slotsBigWinIn .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes slotsBigWinIn{from{opacity:0;transform:translateY(22px) scale(.88);filter:blur(7px)}to{opacity:1;transform:none;filter:blur(0)}}
+.slots-win-rays{position:absolute;z-index:-1;inset:-40%;background:repeating-conic-gradient(from 0deg,#f5d38c08 0deg 8deg,transparent 8deg 16deg);animation:slotsRays 26s linear infinite}
+@keyframes slotsRays{to{transform:rotate(360deg)}}
+.slots-win-particles{position:absolute;top:17px;left:0;width:100%;color:#f4d18b;font-size:22px;letter-spacing:7px;text-shadow:0 0 15px #ffdc9c;animation:slotsParticles 2.5s ease-in-out infinite}
+@keyframes slotsParticles{50%{transform:translateY(-5px);opacity:.55}}
+.slots-win-dialog>.eyebrow{color:#e8c37e;font-size:9px;font-weight:900;letter-spacing:2px}.slots-win-title{margin:13px 0;color:#fff0cf;font-size:26px;font-weight:950;text-shadow:0 0 23px #e8b75b66}
+.slots-win-amount{display:grid;gap:0;margin:14px 0}.slots-win-amount strong{color:#ffe3a2;font-size:clamp(48px,12vw,76px);font-weight:1000;line-height:1.05;text-shadow:0 0 28px #e3a84b88;font-variant-numeric:tabular-nums}.slots-win-amount span{color:#d6bc91;font-size:10px;font-weight:900;letter-spacing:2px}
+.slots-win-dialog p{margin:12px 0 22px;color:#b9a9bd;font-size:12px}
+@media(max-width:620px){.slots-header{gap:10px}.slots-header h3{font-size:23px}.slots-header-actions{gap:6px}.slots-settings-button{width:35px;height:35px}.slots-machine{padding:13px}.slots-reels{gap:7px;padding:9px;margin:18px auto 10px}.slots-reel{min-height:88px;font-size:42px}.slots-controls{gap:8px}.slots-spin-button{min-width:135px;font-size:10px}.slots-paytable{padding:12px}.slots-paytable-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slots-settings-dialog{padding:25px 19px}.slots-win-dialog{padding:38px 20px 24px}}
+@media(max-width:380px){.slots-controls{align-items:stretch;flex-direction:column}.slots-bet-control{max-width:none}.slots-spin-button{width:100%}.slots-reel{min-height:76px;font-size:36px}}
+@media(prefers-reduced-motion:reduce){.slots-live-dot,.slots-reels.is-spinning .slots-reel,.slots-win-rays,.slots-win-particles{animation:none!important}}
