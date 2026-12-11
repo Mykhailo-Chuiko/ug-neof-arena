@@ -15,7 +15,7 @@ function concealUI(target){
  el.classList.remove("is-opening");el.classList.add("is-closing");
  const finish=()=>{el.classList.remove("is-closing");el.classList.add("hidden");};
  el.addEventListener("animationend",function done(e){if(e.target!==el)return;el.removeEventListener("animationend",done);finish();},{once:false});
- clearTimeout(el._ugCloseTimer);el._ugCloseTimer=setTimeout(finish,240);
+ clearTimeout(el._ugCloseTimer);el._ugCloseTimer=setTimeout(finish,el.id==="guessGamePanel"?320:240);
 }
 function toggleAnimatedUI(target){
  const el=typeof target==="string"?$(target):target;if(!el)return;
