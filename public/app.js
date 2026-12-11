@@ -807,7 +807,7 @@ async function loadMiniGames(){
     miniGameProfile=d.profile;renderMiniGameProgress();
     if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
-    if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=[];renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessGameHint").textContent="Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left;$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;}
+    if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=[];$("guessHistory").innerHTML="";renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessGameHint").textContent="Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left;$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;}
   }catch(e){if(catalog)catalog.insertAdjacentHTML("beforeend",'<div class="minigame-load-error">'+esc(e.message)+'</div>');}
 }
 function renderMiniGameProgress(){
@@ -815,7 +815,7 @@ function renderMiniGameProgress(){
   const p=miniGameProfile,required=Math.max(1,Number(p.xp_required)||150),xp=Math.max(0,Number(p.xp)||0),percent=Math.min(100,xp/required*100);
   $("miniGameLevel").textContent=String(p.level);$("miniGameXp").textContent=xp.toLocaleString("uk-UA");$("miniGameXpNeed").textContent="/ "+required.toLocaleString("uk-UA")+" XP";$("miniGameXpBar").style.width=percent+"%";$("miniGameXpPercent").textContent=Math.floor(percent)+"%";$("miniGameNextLevel").textContent="До рівня "+(Number(p.level)+1);$("miniGameTotalXp").textContent=Number(p.total_xp||0).toLocaleString("uk-UA")+" XP";$("miniGameRounds").textContent=Number(p.games_played||0).toLocaleString("uk-UA");
   const tiles=document.querySelectorAll(".minigame-tile");
-  tiles.forEach((tile,index)=>{const needed=index+1,open=Number(p.level)>=needed;tile.classList.toggle("available",open);tile.classList.toggle("locked",!open);const small=tile.querySelector("small");if(small)small.textContent=open?(index===0?"Рівень 1 · Доступна":"Доступна"):"Відкриється на "+needed+" рівні";const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent=open?"✓":"🔒";if(index===0){tile.disabled=false;tile.onclick=()=>startGuessGame();}});
+  tiles.forEach((tile,index)=>{const needed=index+1,playable=index===0,levelReached=Number(p.level)>=needed;tile.classList.toggle("available",playable);tile.classList.toggle("locked",!playable);const small=tile.querySelector("small");if(small)small.textContent=playable?"Рівень 1 · Доступна":(levelReached?"Рівень досягнуто · скоро":"Відкриється на "+needed+" рівні");const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent="🔒";if(index===0){tile.disabled=false;tile.onclick=()=>startGuessGame();}});
   if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
 }
 async function startGuessGame(){
