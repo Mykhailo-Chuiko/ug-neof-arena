@@ -886,7 +886,9 @@ function syncSlotsSettingsUI(){
 function ensureSlotsAudio(){
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
  if(!slotsAudioContext)slotsAudioContext=new Ctx();
- if(slotsAudioContext.state==="suspended")slotsAudioContext.resume().catch(()=>{});
+ if(slotsAudioContext.state==="suspended"){
+  slotsAudioContext.resume().then(()=>{if(slotsSettings.music&&!slotsMusicNodes&&$("slotsGamePanel")&&!$("slotsGamePanel").classList.contains("hidden"))startSlotsMusic();}).catch(()=>{});
+ }
  return slotsAudioContext;
 }
 function startSlotsMusic(){
