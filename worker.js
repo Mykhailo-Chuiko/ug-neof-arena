@@ -160,6 +160,9 @@ async function ensureFortuneWheelTables(db) {
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`).run();
 }
+async function ensureSlotTables(db){
+  await db.prepare("CREATE TABLE IF NOT EXISTS minigame_slots_state(user_id INTEGER PRIMARY KEY,free_spins INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
 async function handleApi(request, env) {
   if (!env.DB) return json({ error: "База даних DB не підключена" }, 500);
   const db = env.DB, url = new URL(request.url), path = url.pathname, method = request.method;
@@ -478,6 +481,57 @@ async function handleApi(request, env) {
     const level=Number(profile?.level||1);
     let activeHistory=[];try{activeHistory=JSON.parse(active?.guess_history||"[]");}catch{}
     return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0)});
+  }
+  if(path==="/api/minigames/slots/spin"&&method==="POST"){
+    await ensureMiniGameTables(db);await ensureWalletTables(db);await ensureSlotTables(db);
+    await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
+    await db.prepare("INSERT OR IGNORE INTO minigame_slots_state(user_id,free_spins) VALUES(?,0)").bind(user.id).run();
+    const profile=await db.prepare("SELECT level FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+    if(Number(profile?.level||1)<4&&!isAdmin(user))return json({error:"UG Slots відкривається на 4 рівні."},403);
+    const state=await db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
+    const freeSpin=Number(state?.free_spins||0)>0;
+    let stake=0,balance=0;
+    if(freeSpin){
+      const used=await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins-1,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND free_spins>0 RETURNING free_spins").bind(user.id).first();
+      if(!used)return json({error:"Безкоштовний спін уже використано. Спробуй ще раз."},409);
+    }else{
+      const body=await readBody(request);stake=Number(body.stake);
+      if(!Number.isInteger(stake)||stake<2||stake>50)return json({error:"Ставка має бути цілим числом від 2 до 50 UG COIN."},400);
+      const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=? RETURNING balance").bind(stake,user.id,stake).first();
+      if(!debit)return json({error:"Недостатньо UG COIN для такої ставки."},409);
+      balance=Number(debit.balance);
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'debit',?)").bind(user.id,-stake,balance,"Ставка у грі «UG Slots»").run();
+    }
+    const symbols=[
+      {id:"crown",weight:3},{id:"diamond",weight:6},{id:"star",weight:10},
+      {id:"bell",weight:14},{id:"cherry",weight:18},{id:"strawberry",weight:22},{id:"flask",weight:5}
+    ];
+    const draw=()=>{let n=secureRandomNumber(symbols.reduce((sum,s)=>sum+s.weight,0)-1);for(const s of symbols){if(n<s.weight)return s.id;n-=s.weight;}return "strawberry";};
+    const reels=[draw(),draw(),draw()],triple=reels.every(x=>x===reels[0]),symbol=reels[0];
+    const multipliers={crown:10,diamond:7,star:5,bell:4,cherry:3,strawberry:2};
+    let payout=0,bonusAwarded=0;
+    if(triple&&symbol==="flask"){
+      bonusAwarded=freeSpin?5:10;
+      await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(bonusAwarded,user.id).run();
+    }else if(triple){
+      payout=stake*(multipliers[symbol]||0);
+    }
+    if(payout>0){
+      const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();
+      balance=Number(credited?.balance||0);
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,balance,"Виграш у грі «UG Slots» · комбінація "+symbol).run();
+    }
+    const newState=await db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
+    const rewardXp=payout>0||bonusAwarded>0?8:3;
+    const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+    let level=Number(p?.level||1),xp=Number(p?.xp||0),totalXp=Number(p?.total_xp||0);
+    xp+=rewardXp;totalXp+=rewardXp;
+    let required=miniGameXpRequired(level),leveledUp=false;
+    if(xp>=required){xp-=required;level++;leveledUp=true;}
+    await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,payout>0||bonusAwarded>0?1:0,user.id).run();
+    const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+    return json({success:true,reels,stake,free_spin:freeSpin,payout,balance:Number(wallet?.balance||balance),free_spins:Number(newState?.free_spins||0),bonus_triggered:bonusAwarded>0,bonus_awarded:bonusAwarded,reward_xp:rewardXp,level,xp,total_xp:totalXp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
   }
   if(path==="/api/minigames/rps/play"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);
