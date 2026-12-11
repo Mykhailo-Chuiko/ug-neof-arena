@@ -1,5 +1,5 @@
 const API="/api";
-let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;let miniGameProfile=null,guessRound=null,guessHistory=[];
+let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;let miniGameProfile=null,guessRound=null,guessHistory=[],guessWalletBalance=0;
 const $=id=>document.getElementById(id);
 const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
@@ -825,7 +825,7 @@ async function loadMiniGames(){
     miniGameProfile=d.profile;renderMiniGameProgress();
     if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
     if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
-    if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=Array.isArray(d.active_round.history)?d.active_round.history:[];renderGuessHistory();renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessGameHint").textContent=guessHistory.length?"Твої попередні спроби збережені. Продовжуй!":"Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left;$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;}
+    if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=Array.isArray(d.active_round.history)?d.active_round.history:[];renderGuessHistory();renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=guessHistory.length?"Твої попередні спроби збережені. Продовжуй!":"Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left+" · Ставка: "+Number(d.active_round.stake||0)+" UG COIN";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessMysteryNumber").textContent="?";}
   }catch(e){if(catalog)catalog.insertAdjacentHTML("beforeend",'<div class="minigame-load-error">'+esc(e.message)+'</div>');}
 }
 function renderMiniGameProgress(){
@@ -837,23 +837,41 @@ function renderMiniGameProgress(){
   if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
 }
 async function startGuessGame(){
-  try{const d=await post("/minigames/guess/start",{});guessRound={...d.round,finished:false};guessHistory=Array.isArray(d.round.history)?d.round.history:[];renderGuessHistory();revealUI("guessGamePanel");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=d.resumed?(guessHistory.length?"Твої попередні спроби збережені. Продовжуй!":"Ти повернувся до незавершеного раунду. Продовжуй!"):"Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent=d.resumed?"Залишилося спроб: "+d.round.attempts_left:"У тебе є "+d.round.attempts_left+" спроб. Уважно аналізуй підказки!";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});$("guessNumberInput").focus();}
-  catch(e){toast(e.message);}
+  if(guessRound&&!guessRound.finished){toast("У тебе вже є незавершений раунд.");return;}
+  guessRound=null;guessHistory=[];renderGuessHistory();$("guessStakeSetup").classList.remove("hidden");$("guessGamePlay").classList.add("hidden");$("guessGameResult").classList.add("hidden");$("guessStakeInput").value="2";updateGuessStakePreview();revealUI("guessGamePanel");$("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function updateGuessStakePreview(){
+  const stake=Number($("guessStakeInput")?.value),valid=Number.isInteger(stake)&&stake>=2&&stake<=50;
+  $("guessStakePreview").textContent=valid?"У разі перемоги отримаєш "+(stake*2)+" UG COIN · "+(guessWalletBalance>=stake?"Баланс дозволяє ставку":"Недостатньо коштів"):"Введи ціле число від 2 до 50 UG COIN";
+  $("guessStartBtn").disabled=!valid||guessWalletBalance<stake;
+}
+async function startGuessRound(){
+  const stake=Number($("guessStakeInput").value),button=$("guessStartBtn");
+  if(!Number.isInteger(stake)||stake<2||stake>50){toast("Ставка має бути від 2 до 50 UG COIN.");return;}
+  if(stake>guessWalletBalance){toast("Недостатньо UG COIN для цієї ставки.");return;}
+  button.disabled=true;button.classList.add("is-sending");
+  try{
+    const d=await post("/minigames/guess/start",{stake});guessWalletBalance=Number(d.balance??(guessWalletBalance-stake));
+    if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
+    if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
+    guessRound={...d.round,finished:false};guessHistory=Array.isArray(d.round.history)?d.round.history:[];renderGuessHistory();$("guessStakeSetup").classList.add("hidden");$("guessGamePlay").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent="Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є 5 спроб · Ставка: "+Number(d.round.stake||stake)+" UG COIN";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessNumberInput").focus();
+  }catch(e){toast(e.message);button.disabled=false;}finally{button.classList.remove("is-sending");}
 }
 function renderGuessHistory(){const host=$("guessHistory");if(!host)return;host.innerHTML=guessHistory.map((item,i)=>'<div class="guess-history-row"><span>Спроба '+Number(item.attempt||i+1)+'</span><b>'+Number(item.guess)+'</b><small>'+esc(item.hint)+'</small></div>').join("");}
 function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:5},(_,i)=>'<span class="'+(i<5-used?"active":"used")+'"></span>').join("");}
 function closeGuessGame(){concealUI("guessGamePanel");}
+$("guessStakeInput")?.addEventListener("input",updateGuessStakePreview);
 async function submitGuess(event){
   event.preventDefault();const input=$("guessNumberInput"),button=$("guessSubmitBtn"),value=input.value.trim();
   if(value===""||!Number.isInteger(Number(value))||Number(value)<0||Number(value)>100){toast("Введи ціле число від 0 до 100.");return;}
   button.disabled=true;button.classList.add("is-sending");button.setAttribute("aria-busy","true");
   try{
-    const d=await post("/minigames/guess/attempt",{guess:Number(value)});guessRound={attempts:d.attempts,attempts_left:d.attempts_left,finished:d.finished};guessHistory=Array.isArray(d.history)?d.history:guessHistory.concat([{guess:Number(value),hint:d.hint,correct:d.correct,attempt:d.attempts}]);
+    const d=await post("/minigames/guess/attempt",{guess:Number(value)});guessRound={attempts:d.attempts,attempts_left:d.attempts_left,finished:d.finished,stake:d.stake};guessWalletBalance=Number(d.balance??guessWalletBalance);if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");guessHistory=Array.isArray(d.history)?d.history:guessHistory.concat([{guess:Number(value),hint:d.hint,correct:d.correct,attempt:d.attempts}]);
     renderGuessHistory();$("guessGameHint").textContent=d.hint;$("guessFeedback").textContent=d.finished?(d.correct?"Чудово! Число вгадано.":"Спроби закінчилися. Спробуй ще раз!"):d.hint;$("guessMysteryNumber").textContent=d.finished?String(d.secret_number):"?";renderGuessRound();
     if(d.finished){
       $("guessNumberInput").disabled=true;miniGameProfile={...miniGameProfile,level:d.level,xp:d.xp,total_xp:d.total_xp,xp_required:d.xp_required,games_played:Number(miniGameProfile.games_played||0)+1,wins:Number(miniGameProfile.wins||0)+(d.correct?1:0),losses:Number(miniGameProfile.losses||0)+(d.correct?0:1)};renderMiniGameProgress();$("guessGameResult").classList.remove("hidden");
       $("guessGameResult").innerHTML='<div class="guess-result-icon">'+(d.correct?"✦":"↻")+'</div><div><b>'+(d.correct?"Перемога!":"Раунд завершено")+'</b><p>'+(d.correct?"Ти вгадав число "+d.secret_number+".":"Загадане число було "+d.secret_number+". Наступного разу вийде!")+'</p><strong class="guess-result-xp">+'+d.reward_xp+' XP</strong>'+(d.leveled_up?'<span class="guess-level-up">НОВИЙ РІВЕНЬ '+d.level+'!</span>':"")+'</div><button class="btn primary" type="button" onclick="startGuessGame()">Ще раз →</button>';
-      const wallet=await api("/wallet");if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
+      const wallet=await api("/wallet");guessWalletBalance=Number(wallet.balance||0);if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
     }else{input.value="";input.focus();}
   }catch(e){toast(e.message);}finally{button.classList.remove("is-sending");button.removeAttribute("aria-busy");button.disabled=!!guessRound?.finished;}
 }
