@@ -563,7 +563,7 @@ async function handleApi(request, env) {
     await db.prepare("INSERT OR IGNORE INTO wallet_balances (user_id, balance) VALUES (?, 0)").bind(user.id).run();
     const [wallet, history] = await Promise.all([
       db.prepare("SELECT balance, updated_at FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
-      db.prepare("SELECT id, amount, balance_after, type, reason, created_at FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 30").bind(user.id).all()
+      db.prepare("SELECT id, amount, balance_after, type, reason, created_at FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 10").bind(user.id).all()
     ]);
     return json({ balance: wallet?.balance ?? 0, updated_at: wallet?.updated_at ?? null, transactions: history.results || [] });
   }
