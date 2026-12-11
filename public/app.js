@@ -1,5 +1,5 @@
 const API="/api";
-let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;
+let supportNotificationPoller=null,supportConversationPoller=null,currentSupportTicketId=null,currentSupportTicket=null;let currentUser=null, players=[], tournaments=[], selectedMatch=null, currentBattle=null, battleResources=[], presenceTimer=null, playersCurrentPage=1;let resourcesCurrentPage=1;let miniGameProfile=null,guessRound=null,guessHistory=[];
 const $=id=>document.getElementById(id);
 const roles={owner:"Власник",deputy:"Заступник",player:"Гравець"};
 const isAdmin=()=>["owner","deputy"].includes(currentUser?.role);
@@ -182,7 +182,7 @@ async function decidePasswordReset(id,decision){
 }
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});const verified=await api("/me");if(!verified?.authenticated||!verified.user)throw Error("Не вдалося зберегти авторизацію. Перевір налаштування cookie браузера та спробуй ще раз.");showApp(verified.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
-function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",gifts:"Подарунки",support:"Підтримка",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="profile")refreshProfileStats();if(page==="home")loadTournaments();if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();if(page==="support")loadSupportTickets();}
+function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",gifts:"Подарунки",support:"Підтримка",minigames:"Мініігри",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="profile")refreshProfileStats();if(page==="home")loadTournaments();if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();if(page==="support")loadSupportTickets();if(page==="minigames")loadMiniGames();}
 function goByName(p){go(p);}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function loadPlayers(){try{const d=await api("/players");players=d.players||[];playersCurrentPage=1;renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="6" class="empty">'+esc(e.message)+'</td></tr>';$("playersPagination").innerHTML="";}}
@@ -799,4 +799,44 @@ window.spinFortuneWheel=spinFortuneWheel;
 function toggleFortuneWheel(){const modal=$("fortuneWheelModal");if(!modal)return;modal.classList.toggle("hidden");}
 function closeFortuneWheel(){$("fortuneWheelModal")?.classList.add("hidden");}
 window.toggleFortuneWheel=toggleFortuneWheel;window.closeFortuneWheel=closeFortuneWheel;
+
+async function loadMiniGames(){
+  const catalog=$("miniGameCatalog");
+  try{
+    const [d,wallet]=await Promise.all([api("/minigames"),api("/wallet")]);
+    miniGameProfile=d.profile;renderMiniGameProgress();
+    if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
+    if($("topbarWalletBalance"))$("topbarWalletBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
+    if(d.active_round){guessRound={...d.active_round,finished:false};guessHistory=[];renderGuessRound();$("guessGamePanel").classList.remove("hidden");$("guessGameHint").textContent="Ти повернувся до незавершеного раунду. Продовжуй!";$("guessFeedback").textContent="Залишилося спроб: "+d.active_round.attempts_left;$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;}
+  }catch(e){if(catalog)catalog.insertAdjacentHTML("beforeend",'<div class="minigame-load-error">'+esc(e.message)+'</div>');}
+}
+function renderMiniGameProgress(){
+  if(!miniGameProfile)return;
+  const p=miniGameProfile,required=Math.max(1,Number(p.xp_required)||150),xp=Math.max(0,Number(p.xp)||0),percent=Math.min(100,xp/required*100);
+  $("miniGameLevel").textContent=String(p.level);$("miniGameXp").textContent=xp.toLocaleString("uk-UA");$("miniGameXpNeed").textContent="/ "+required.toLocaleString("uk-UA")+" XP";$("miniGameXpBar").style.width=percent+"%";$("miniGameXpPercent").textContent=Math.floor(percent)+"%";$("miniGameNextLevel").textContent="До рівня "+(Number(p.level)+1);$("miniGameTotalXp").textContent=Number(p.total_xp||0).toLocaleString("uk-UA")+" XP";$("miniGameRounds").textContent=Number(p.games_played||0).toLocaleString("uk-UA");
+  const tiles=document.querySelectorAll(".minigame-tile");
+  tiles.forEach((tile,index)=>{const needed=index+1,open=Number(p.level)>=needed;tile.classList.toggle("available",open);tile.classList.toggle("locked",!open);const small=tile.querySelector("small");if(small)small.textContent=open?(index===0?"Рівень 1 · Доступна":"Доступна"):"Відкриється на "+needed+" рівні";const lock=tile.querySelector(".minigame-lock");if(lock)lock.textContent=open?"✓":"🔒";if(index===0){tile.disabled=false;tile.onclick=()=>startGuessGame();}});
+  if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
+}
+async function startGuessGame(){
+  try{const d=await post("/minigames/guess/start",{});guessRound={...d.round,finished:false};guessHistory=[];$("guessHistory").innerHTML="";$("guessGamePanel").classList.remove("hidden");$("guessGameResult").classList.add("hidden");$("guessGameHint").textContent=d.resumed?"Ти повернувся до незавершеного раунду. Продовжуй!":"Зроби першу спробу, щоб отримати підказку.";$("guessFeedback").textContent="У тебе є "+d.round.attempts_left+" спроб. Уважно аналізуй підказки!";$("guessMysteryNumber").textContent="?";$("guessNumberInput").disabled=false;$("guessSubmitBtn").disabled=false;$("guessNumberInput").value="";renderGuessRound();$("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});$("guessNumberInput").focus();}
+  catch(e){toast(e.message);}
+}
+function renderGuessRound(){if(!guessRound)return;const used=Number(guessRound.attempts)||0;$("guessAttempts").innerHTML=Array.from({length:5},(_,i)=>'<span class="'+(i<5-used?"active":"used")+'"></span>').join("");}
+function closeGuessGame(){$("guessGamePanel").classList.add("hidden");}
+async function submitGuess(event){
+  event.preventDefault();const input=$("guessNumberInput"),button=$("guessSubmitBtn"),value=input.value.trim();
+  if(value===""||!Number.isInteger(Number(value))||Number(value)<0||Number(value)>100){toast("Введи ціле число від 0 до 100.");return;}
+  button.disabled=true;
+  try{
+    const d=await post("/minigames/guess/attempt",{guess:Number(value)});guessRound={attempts:d.attempts,attempts_left:d.attempts_left,finished:d.finished};guessHistory.unshift({guess:Number(value),hint:d.hint,correct:d.correct});
+    $("guessHistory").innerHTML=guessHistory.map((item,i)=>'<div class="guess-history-row"><span>Спроба '+(guessHistory.length-i)+'</span><b>'+item.guess+'</b><small>'+esc(item.hint)+'</small></div>').join("");$("guessGameHint").textContent=d.hint;$("guessFeedback").textContent=d.finished?(d.correct?"Чудово! Число вгадано.":"Спроби закінчилися. Спробуй ще раз!"):d.hint;$("guessMysteryNumber").textContent=d.finished?String(d.secret_number):"?";renderGuessRound();
+    if(d.finished){
+      $("guessNumberInput").disabled=true;miniGameProfile={...miniGameProfile,level:d.level,xp:d.xp,total_xp:d.total_xp,xp_required:d.xp_required,games_played:Number(miniGameProfile.games_played||0)+1,wins:Number(miniGameProfile.wins||0)+(d.correct?1:0),losses:Number(miniGameProfile.losses||0)+(d.correct?0:1)};renderMiniGameProgress();$("guessGameResult").classList.remove("hidden");
+      $("guessGameResult").innerHTML='<div class="guess-result-icon">'+(d.correct?"✦":"↻")+'</div><div><b>'+(d.correct?"Перемога!":"Раунд завершено")+'</b><p>'+(d.correct?"Ти вгадав число "+d.secret_number+".":"Загадане число було "+d.secret_number+". Наступного разу вийде!")+'</p><strong class="guess-result-xp">+'+d.reward_xp+' XP</strong>'+(d.leveled_up?'<span class="guess-level-up">НОВИЙ РІВЕНЬ '+d.level+'!</span>':"")+'</div><button class="btn primary" type="button" onclick="startGuessGame()">Ще раз →</button>';
+      const wallet=await api("/wallet");if($("miniGameCoinBalance"))$("miniGameCoinBalance").textContent=Number(wallet.balance||0).toLocaleString("uk-UA");
+    }else{input.value="";input.focus();}
+  }catch(e){toast(e.message);}finally{button.disabled=!!guessRound?.finished;}
+}
+
 loadProfile();
