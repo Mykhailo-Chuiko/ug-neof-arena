@@ -936,7 +936,7 @@ function closeSlotsGame(){concealUI("slotsGamePanel");stopSlotsMusic();}
 function animateSlotsCounter(element,amount,duration){
  return new Promise(resolve=>{const start=performance.now(),end=Math.max(1,Number(amount)||1);function frame(now){const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,4),value=Math.max(1,Math.floor(1+(end-1)*ease));element.textContent=value.toLocaleString("uk-UA");if(t<1)requestAnimationFrame(frame);else{element.textContent=end.toLocaleString("uk-UA");resolve();}}requestAnimationFrame(frame);});
 }
-let slotsPendingWinAmount=0;
+let slotsPendingWinAmount=0,slotsLastBonusAwarded=10;
 async function showSlotsWin(amount){
  const backdrop=$("slotsWinBackdrop"),counter=$("slotsWinAmount");
  $("slotsWinTitle").textContent=Number(amount)>150?"Неймовірний виграш!":"Твій виграш!";
@@ -944,7 +944,7 @@ async function showSlotsWin(amount){
  revealUI(backdrop);await animateSlotsCounter(counter,amount,amount>150?3900:850);
 }
 function closeSlotsWin(){concealUI("slotsWinBackdrop");}
-function showSlotsBonus(){const backdrop=$("slotsBonusBackdrop");if(backdrop)revealUI(backdrop);}
+function showSlotsBonus(){const backdrop=$("slotsBonusBackdrop");const count=$("slotsBonusCount");if(count)count.textContent="+"+slotsLastBonusAwarded;if(backdrop)revealUI(backdrop);}
 function closeSlotsBonus(){
  concealUI("slotsBonusBackdrop");
  if(slotsPendingWinAmount>0){const amount=slotsPendingWinAmount;slotsPendingWinAmount=0;showSlotsWin(amount);}
@@ -970,7 +970,7 @@ async function spinSlots(){
   if(d.bonus_triggered){$("slotsResult").innerHTML="🧪 <b>BONUS GAME АКТИВОВАНО!</b> Додано "+d.bonus_awarded+" безкоштовних спінів."+(winningRows.length?" Є також виграшні лінії!":"");playSlotsBonusSound();}
   else if(d.payout>0){$("slotsResult").innerHTML="✦ <b>ВИГРАШ "+Number(d.payout).toLocaleString("uk-UA")+" UG COIN</b> · Ліній: "+winningRows.length;playSlotsRevealSound(true);}
   else{$("slotsResult").textContent=d.free_spin?"Барабани зупинилися. Спробуй наступний безкоштовний спін!":"Цього разу без виграшу. Спробуй ще раз!";playSlotsRevealSound(false);}
-  if(d.bonus_triggered){slotsPendingWinAmount=Number(d.payout||0);showSlotsBonus();}
+  if(d.bonus_triggered){slotsLastBonusAwarded=Number(d.bonus_awarded||10);slotsPendingWinAmount=Number(d.payout||0);showSlotsBonus();}
   else if(d.payout>0)await showSlotsWin(d.payout);
   if(d.leveled_up)toast("Новий рівень! Тепер рівень "+d.level+".");
  }catch(e){clearInterval(spinTimer);reels.classList.remove("is-spinning");toast(e.message);}
