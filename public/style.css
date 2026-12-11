@@ -1205,3 +1205,8 @@ button.is-sending::after{animation:ugButtonSpin .7s linear infinite}
 .toast{transition:opacity .22s ease,transform .22s var(--ug-ease);transform:translateY(8px);opacity:0}
 .toast.show{transform:translateY(0);opacity:1}
 @media(prefers-reduced-motion:reduce){.page.active,.guess-game-panel{animation:none!important}.minigame-tile.available:hover,.minigames-summary-item:hover,.minigames-level-card:hover{transform:none}}
+
+/* Guess-number stake controls */
+.guess-stake-setup{display:grid;grid-template-columns:1fr minmax(260px,.8fr);gap:20px;align-items:center;margin-top:18px;padding:22px;border:1px solid #2d6488;border-radius:15px;background:linear-gradient(125deg,#102d45,#0a1b2c)}.guess-stake-copy{display:grid;gap:7px}.guess-stake-copy b{font-size:18px;color:#e7f8ff}.guess-stake-copy span,.guess-stake-controls small{font-size:12px;line-height:1.5;color:#91aec4}.guess-stake-controls{display:grid;gap:8px}.guess-stake-controls label{font-size:10px;letter-spacing:1px;color:#a9c6da;font-weight:800;text-transform:uppercase}.guess-stake-input-row{display:flex;gap:9px}.guess-stake-input-row .input{max-width:110px;text-align:center;font-weight:800}.guess-stake-input-row .btn{flex:1;white-space:nowrap}.guess-stake-setup .btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:760px){.guess-stake-setup{grid-template-columns:1fr;padding:16px}}
+@media(max-width:480px){.guess-stake-input-row{flex-direction:column}.guess-stake-input-row .input{max-width:none;width:100%}.guess-stake-input-row .btn{width:100%}}
