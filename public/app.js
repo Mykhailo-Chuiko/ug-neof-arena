@@ -837,7 +837,19 @@ function renderMiniGameProgress(){
   if($("miniGameUnlockedCount"))$("miniGameUnlockedCount").textContent=tiles.length+" ІГОР У КАТАЛОЗІ";
 }
 async function startGuessGame(){
-  if(guessRound&&!guessRound.finished){toast("У тебе вже є незавершений раунд.");return;}
+  if(guessRound&&!guessRound.finished){
+    $("guessGamePanel").classList.remove("hidden");
+    $("guessStakeSetup").classList.add("hidden");
+    $("guessGamePlay").classList.remove("hidden");
+    $("guessGameResult").classList.add("hidden");
+    $("guessNumberInput").disabled=false;
+    $("guessSubmitBtn").disabled=false;
+    renderGuessHistory();renderGuessRound();
+    revealUI("guessGamePanel");
+    $("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
+    toast("Повернули тебе до незавершеного раунду.");
+    return;
+  }
   guessRound=null;guessHistory=[];renderGuessHistory();$("guessStakeSetup").classList.remove("hidden");$("guessGamePlay").classList.add("hidden");$("guessGameResult").classList.add("hidden");$("guessStakeInput").value="2";updateGuessStakePreview();revealUI("guessGamePanel");$("guessGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function updateGuessStakePreview(){
