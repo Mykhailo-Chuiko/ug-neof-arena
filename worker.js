@@ -477,14 +477,14 @@ async function handleApi(request, env) {
     ]);
     const level=Number(profile?.level||1);
     let activeHistory=[];try{activeHistory=JSON.parse(active?.guess_history||"[]");}catch{}
-    return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,5-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0)});
+    return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0)});
   }
   if(path==="/api/minigames/guess/start"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
     await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
     const active=await db.prepare("SELECT id,attempts,guess_history,stake FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first();
-    if(active){let history=[];try{history=JSON.parse(active.guess_history||"[]");}catch{}const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();return json({success:true,resumed:true,balance:Number(wallet?.balance||0),round:{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,5-Number(active.attempts)),history:Array.isArray(history)?history:[],stake:Number(active.stake||0)}});}
+    if(active){let history=[];try{history=JSON.parse(active.guess_history||"[]");}catch{}const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();return json({success:true,resumed:true,balance:Number(wallet?.balance||0),round:{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(history)?history:[],stake:Number(active.stake||0)}});}
     const body=await readBody(request),stake=Number(body.stake);
     if(!Number.isInteger(stake)||stake<2||stake>50)return json({error:"Ставка має бути цілим числом від 2 до 50 UG COIN."},400);
     const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=? RETURNING balance").bind(stake,user.id,stake).first();
@@ -493,7 +493,7 @@ async function handleApi(request, env) {
     const secret=secureRandomNumber(100);let created;
     try{created=await db.prepare("INSERT INTO minigame_guess_sessions(user_id,secret_number,stake) VALUES(?,?,?)").bind(user.id,secret,stake).run();}
     catch(error){const refund=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(stake,user.id).first();await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'credit', ?)").bind(user.id,stake,Number(refund?.balance||0),"Повернення ставки: не вдалося створити раунд").run();throw error;}
-    return json({success:true,resumed:false,balance:Number(debit.balance),round:{id:Number(created.meta.last_row_id),attempts:0,attempts_left:5,stake}},201);
+    return json({success:true,resumed:false,balance:Number(debit.balance),round:{id:Number(created.meta.last_row_id),attempts:0,attempts_left:8,stake}},201);
   }
   if(path==="/api/minigames/guess/attempt"&&method==="POST"){
     await ensureMiniGameTables(db);
@@ -502,13 +502,13 @@ async function handleApi(request, env) {
     await ensureWalletTables(db);
     const active=await db.prepare("SELECT id,secret_number,attempts,guess_history,stake FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first();
     if(!active)return json({error:"Активного раунду немає. Запусти нову гру."},409);
-    if(Number(active.attempts)>=5)return json({error:"Спроби завершилися. Запусти новий раунд."},409);
+    if(Number(active.attempts)>=8)return json({error:"Спроби завершилися. Запусти новий раунд."},409);
     const nextAttempt=Number(active.attempts)+1;
-    const won=guess===Number(active.secret_number),finished=won||nextAttempt>=5;
+    const won=guess===Number(active.secret_number),finished=won||nextAttempt>=8;
     const hint=won?"Точно! Ти знайшов загадане число.":guess<Number(active.secret_number)?"Загадане число БІЛЬШЕ ↑":"Загадане число МЕНШЕ ↓";
     let history=[];try{history=JSON.parse(active.guess_history||"[]");}catch{}if(!Array.isArray(history))history=[];
     history.push({guess,hint,correct:won,attempt:nextAttempt});
-    const claimed=await db.prepare("UPDATE minigame_guess_sessions SET attempts=?,guess_history=?,status=CASE WHEN secret_number=? OR ?>=5 THEN 'completed' ELSE status END,completed_at=CASE WHEN secret_number=? OR ?>=5 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id=? AND user_id=? AND status='active' AND attempts=? RETURNING id").bind(nextAttempt,JSON.stringify(history),guess,nextAttempt,guess,nextAttempt,active.id,user.id,active.attempts).first();
+    const claimed=await db.prepare("UPDATE minigame_guess_sessions SET attempts=?,guess_history=?,status=CASE WHEN secret_number=? OR ?>=8 THEN 'completed' ELSE status END,completed_at=CASE WHEN secret_number=? OR ?>=8 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id=? AND user_id=? AND status='active' AND attempts=? RETURNING id").bind(nextAttempt,JSON.stringify(history),guess,nextAttempt,guess,nextAttempt,active.id,user.id,active.attempts).first();
     if(!claimed)return json({error:"Спроба вже обробляється. Онови гру."},409);
     let rewardXp=0,level=1,xp=0,xpRequired=150,totalXp=0,leveledUp=false;
     if(finished){
@@ -526,7 +526,7 @@ async function handleApi(request, env) {
       if(won&&Number(active.stake||0)>0){const payout=Number(active.stake)*2;const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'credit', ?)").bind(user.id,payout,Number(credited?.balance||0),"Виграш у грі «Вгадай число» · виплата 2×").run();}
     }
     const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
-    return json({success:true,correct:won,finished,hint,history,attempts:nextAttempt,attempts_left:Math.max(0,5-nextAttempt),reward_xp:rewardXp,level,xp,xp_required:xpRequired,total_xp:totalXp,leveled_up:leveledUp,secret_number:finished?Number(active.secret_number):null,outcome:finished?(won?"win":"loss"):null,stake:Number(active.stake||0),payout:finished&&won?Number(active.stake||0)*2:0,balance:Number(wallet?.balance||0)});
+    return json({success:true,correct:won,finished,hint,history,attempts:nextAttempt,attempts_left:Math.max(0,8-nextAttempt),reward_xp:rewardXp,level,xp,xp_required:xpRequired,total_xp:totalXp,leveled_up:leveledUp,secret_number:finished?Number(active.secret_number):null,outcome:finished?(won?"win":"loss"):null,stake:Number(active.stake||0),payout:finished&&won?Number(active.stake||0)*2:0,balance:Number(wallet?.balance||0)});
   }
   if (method === "GET" && path === "/api/wallet") {
     await ensureWalletTables(db);
