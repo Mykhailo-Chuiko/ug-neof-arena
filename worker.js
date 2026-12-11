@@ -161,7 +161,9 @@ async function ensureFortuneWheelTables(db) {
   )`).run();
 }
 async function ensureSlotTables(db){
-  await db.prepare("CREATE TABLE IF NOT EXISTS minigame_slots_state(user_id INTEGER PRIMARY KEY,free_spins INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS minigame_slots_state(user_id INTEGER PRIMARY KEY,free_spins INTEGER NOT NULL DEFAULT 0,bonus_stake INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const cols=await db.prepare("PRAGMA table_info(minigame_slots_state)").all();
+  if(!(cols.results||[]).some(c=>c.name==="bonus_stake"))await db.prepare("ALTER TABLE minigame_slots_state ADD COLUMN bonus_stake INTEGER NOT NULL DEFAULT 0").run();
 }
 async function handleApi(request, env) {
   if (!env.DB) return json({ error: "База даних DB не підключена" }, 500);
@@ -469,18 +471,20 @@ async function handleApi(request, env) {
   }
 
   if(path==="/api/minigames"&&method==="GET"){
-    await ensureMiniGameTables(db);
+    await ensureMiniGameTables(db);await ensureSlotTables(db);
     await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
     await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
-    const [profile,active,wallet]=await Promise.all([
+    await db.prepare("INSERT OR IGNORE INTO minigame_slots_state(user_id,free_spins) VALUES(?,0)").bind(user.id).run();
+    const [profile,active,wallet,slotState]=await Promise.all([
       db.prepare("SELECT level,xp,total_xp,games_played,wins,losses FROM minigame_profiles WHERE user_id=?").bind(user.id).first(),
       db.prepare("SELECT id,attempts,guess_history,stake FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first(),
-      db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first()
+      db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first()
     ]);
     const level=Number(profile?.level||1);
     let activeHistory=[];try{activeHistory=JSON.parse(active?.guess_history||"[]");}catch{}
-    return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0)});
+    return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0),slots_free_spins:Number(slotState?.free_spins||0)});
   }
   if(path==="/api/minigames/slots/spin"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);await ensureSlotTables(db);
@@ -489,9 +493,9 @@ async function handleApi(request, env) {
     await db.prepare("INSERT OR IGNORE INTO minigame_slots_state(user_id,free_spins) VALUES(?,0)").bind(user.id).run();
     const profile=await db.prepare("SELECT level FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
     if(Number(profile?.level||1)<4&&!isAdmin(user))return json({error:"UG Slots відкривається на 4 рівні."},403);
-    const state=await db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
+    const state=await db.prepare("SELECT free_spins,bonus_stake FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
     const freeSpin=Number(state?.free_spins||0)>0;
-    let stake=0,balance=0;
+    let stake=freeSpin?Number(state?.bonus_stake||0):0,balance=0;
     if(freeSpin){
       const used=await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins-1,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND free_spins>0 RETURNING free_spins").bind(user.id).first();
       if(!used)return json({error:"Безкоштовний спін уже використано. Спробуй ще раз."},409);
@@ -513,7 +517,7 @@ async function handleApi(request, env) {
     let payout=0,bonusAwarded=0;
     if(triple&&symbol==="flask"){
       bonusAwarded=freeSpin?5:10;
-      await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(bonusAwarded,user.id).run();
+      await db.prepare("UPDATE minigame_slots_state SET free_spins=free_spins+?,bonus_stake=CASE WHEN free_spins=0 THEN ? ELSE bonus_stake END,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(bonusAwarded,stake,user.id).run();
     }else if(triple){
       payout=stake*(multipliers[symbol]||0);
     }
@@ -522,7 +526,8 @@ async function handleApi(request, env) {
       balance=Number(credited?.balance||0);
       await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,balance,"Виграш у грі «UG Slots» · комбінація "+symbol).run();
     }
-    const newState=await db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
+    let newState=await db.prepare("SELECT free_spins FROM minigame_slots_state WHERE user_id=?").bind(user.id).first();
+    if(freeSpin&&Number(newState?.free_spins||0)===0&&bonusAwarded===0){await db.prepare("UPDATE minigame_slots_state SET bonus_stake=0,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();}
     const rewardXp=payout>0||bonusAwarded>0?8:3;
     const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
     let level=Number(p?.level||1),xp=Number(p?.xp||0),totalXp=Number(p?.total_xp||0);
