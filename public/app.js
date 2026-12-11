@@ -7,7 +7,7 @@ function ugDialog({title="Підтвердження",message="",placeholder="",
 
 function revealUI(target){
  const el=typeof target==="string"?$(target):target;if(!el)return;
- el.classList.remove("is-closing");el.classList.remove("hidden");el.classList.add("is-opening");
+ clearTimeout(el._ugCloseTimer);el.classList.remove("is-closing");el.classList.remove("hidden");el.classList.add("is-opening");
  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove("is-opening")));
 }
 function concealUI(target){
