@@ -489,7 +489,7 @@ async function handleApi(request, env) {
     if(!active)return json({error:"Активного раунду немає. Запусти нову гру."},409);
     if(Number(active.attempts)>=5)return json({error:"Спроби завершилися. Запусти новий раунд."},409);
     const nextAttempt=Number(active.attempts)+1;
-    const claimed=await db.prepare("UPDATE minigame_guess_sessions SET attempts=? WHERE id=? AND user_id=? AND status='active' AND attempts=? RETURNING id").bind(nextAttempt,active.id,user.id,active.attempts).first();
+    const claimed=await db.prepare("UPDATE minigame_guess_sessions SET attempts=?,status=CASE WHEN secret_number=? OR ?>=5 THEN 'completed' ELSE status END,completed_at=CASE WHEN secret_number=? OR ?>=5 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id=? AND user_id=? AND status='active' AND attempts=? RETURNING id").bind(nextAttempt,guess,nextAttempt,guess,nextAttempt,active.id,user.id,active.attempts).first();
     if(!claimed)return json({error:"Спроба вже обробляється. Онови гру."},409);
     const won=guess===Number(active.secret_number),finished=won||nextAttempt>=5;
     const hint=won?"Точно! Ти знайшов загадане число.":guess<Number(active.secret_number)?"Загадане число БІЛЬШЕ ↑":"Загадане число МЕНШЕ ↓";
