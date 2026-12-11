@@ -479,6 +479,36 @@ async function handleApi(request, env) {
     let activeHistory=[];try{activeHistory=JSON.parse(active?.guess_history||"[]");}catch{}
     return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0)});
   }
+  if(path==="/api/minigames/rps/play"&&method==="POST"){
+    await ensureMiniGameTables(db);await ensureWalletTables(db);
+    await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
+    const body=await readBody(request),choice=String(body.choice||""),stake=Number(body.stake);
+    if(!["rock","paper","scissors"].includes(choice))return json({error:"Обери камінь, ножиці або папір."},400);
+    if(!Number.isInteger(stake)||stake<2||stake>20)return json({error:"Ставка має бути цілим числом від 2 до 20 UG COIN."},400);
+    const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=? RETURNING balance").bind(stake,user.id,stake).first();
+    if(!debit)return json({error:"Недостатньо UG COIN для такої ставки."},409);
+    await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'debit',?)").bind(user.id,-stake,Number(debit.balance),"Ставка у грі «Камінь, ножиці, папір»").run();
+    const choices=["rock","paper","scissors"],computerChoice=choices[secureRandomNumber(2)];
+    const outcome=choice===computerChoice?"draw":(choice==="rock"&&computerChoice==="scissors")||(choice==="paper"&&computerChoice==="rock")||(choice==="scissors"&&computerChoice==="paper")?"win":"loss";
+    let balance=Number(debit.balance),payout=0;
+    if(outcome==="win")payout=stake*2;
+    else if(outcome==="draw")payout=stake;
+    if(payout){
+      const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();
+      balance=Number(credited?.balance||0);
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,balance,outcome==="win"?"Виграш у грі «Камінь, ножиці, папір» · виплата 2×":"Повернення ставки: нічия у грі «Камінь, ножиці, папір»").run();
+    }
+    const rewardXp=outcome==="win"?15:outcome==="draw"?2:5;
+    const profile=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+    let level=Number(profile?.level||1),xp=Number(profile?.xp||0),totalXp=Number(profile?.total_xp||0);
+    const required=miniGameXpRequired(level);
+    let leveledUp=false;
+    if(xp+rewardXp>=required){level+=1;xp=xp+rewardXp-required;leveledUp=true;}else xp+=rewardXp;
+    totalXp+=rewardXp;
+    await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,losses=losses+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,outcome==="win"?1:0,outcome==="loss"?1:0,user.id).run();
+    return json({success:true,player_choice:choice,computer_choice:computerChoice,outcome,stake,payout,balance,reward_xp:rewardXp,level,xp,total_xp:totalXp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
+  }
   if(path==="/api/minigames/guess/start"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
