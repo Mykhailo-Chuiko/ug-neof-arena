@@ -486,6 +486,16 @@ async function handleApi(request, env) {
     let activeHistory=[];try{activeHistory=JSON.parse(active?.guess_history||"[]");}catch{}
     return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0),slots_free_spins:Number(slotState?.free_spins||0)});
   }
+  if(path==="/api/minigames/mines/state"&&method==="GET"){
+    await ensureMiniGameTables(db);await ensureWalletTables(db);
+    await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const game=await db.prepare("SELECT id,stake,bombs,revealed_json FROM minigame_mines_sessions WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+    if(!game)return json({active:false,balance:Number(wallet?.balance||0)});
+    const revealed=JSON.parse(game.revealed_json||"[]"),combinations=(n,k)=>{if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return v;};
+    const multiplier=Math.max(1,combinations(25,game.bombs)/combinations(25-revealed.length,game.bombs)*0.96);
+    return json({active:true,game_id:game.id,stake:Number(game.stake),bombs:Number(game.bombs),revealed,multiplier,cashout:Math.floor(Number(game.stake)*multiplier),balance:Number(wallet?.balance||0)});
+  }
   if(path==="/api/minigames/mines/start"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);
     await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
