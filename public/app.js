@@ -1018,14 +1018,16 @@ async function spinSlots(){
  finally{button.disabled=false;button.classList.remove("is-sending");updateSlotsFreeSpinUI();}
 }
 let minesBombCount=3,minesActive=false,minesBusy=false,minesRevealed=0,minesStake=10,minesMultiplier=1,minesGameId=null;
-function openMinesGame(){
+async function openMinesGame(){
  ["guessGamePanel","rpsGamePanel","slotsGamePanel"].forEach(id=>$(id)?.classList.add("hidden"));
  $("minesGamePanel").classList.remove("hidden");
  $("minesBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");
- $("minesStakeInput").value="10";minesActive=false;minesRevealed=0;minesMultiplier=1;minesGameId=null;
- resetMinesBoard();$("minesSetup").classList.remove("hidden");$("minesActiveControls").classList.add("hidden");
+ $("minesStakeInput").value="10";minesActive=false;minesRevealed=0;minesMultiplier=1;minesGameId=null;resetMinesBoard();
+ $("minesSetup").classList.remove("hidden");$("minesActiveControls").classList.add("hidden");
  $("minesStatus").textContent="Обери ставку та кількість мін, щоб почати.";
  $("minesGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
+ try{const d=await api("/minigames/mines/state");guessWalletBalance=Number(d.balance||0);$("minesBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if(d.active){minesGameId=d.game_id;minesStake=Number(d.stake);minesBombCount=Number(d.bombs);minesActive=true;minesRevealed=0;selectMinesCount(minesBombCount);$("minesStakeInput").value=minesStake;$("minesSetup").classList.add("hidden");$("minesActiveControls").classList.remove("hidden");document.querySelectorAll(".mines-cell").forEach(c=>c.disabled=false);(d.revealed||[]).forEach(index=>{const cell=document.querySelector('[data-mines-cell="'+index+'"]');if(cell){cell.disabled=true;cell.classList.add("revealed","gem");cell.innerHTML="<span>💎</span>";}});updateMinesStats(d);$("minesStatus").textContent="Відновлено активний раунд. Продовжуй!";$("minesRoundStatus").textContent="РАУНД АКТИВНИЙ";}}
+ catch(e){toast("Не вдалося перевірити активний раунд: "+e.message);}
 }
 function closeMinesGame(){if(minesActive){toast("Спочатку забери виграш або заверши раунд.");return;}$("minesGamePanel").classList.add("hidden");}
 function resetMinesBoard(){document.querySelectorAll(".mines-cell").forEach(cell=>{cell.disabled=true;cell.className="mines-cell";cell.innerHTML="<span>?</span>";});$("minesRoundStatus").textContent="ОЧІКУЄМО СТАРТ";}
@@ -1043,7 +1045,7 @@ function updateMinesStats(d){minesRevealed=Number(d.revealed_count||0);minesMult
 async function revealMinesCell(index){
  if(!minesActive||minesBusy)return;const cell=document.querySelector('[data-mines-cell="'+index+'"]');if(!cell||cell.classList.contains("revealed"))return;minesBusy=true;
  try{const d=await post("/minigames/mines/reveal",{game_id:minesGameId,index});cell.classList.add("revealed");if(d.bomb){cell.classList.add("bomb");cell.innerHTML="<span>💣</span>";minesActive=false;minesBusy=false;document.querySelectorAll(".mines-cell").forEach(c=>c.disabled=true);(d.mines||[]).forEach(i=>{const el=document.querySelector('[data-mines-cell="'+i+'"]');if(el&&!el.classList.contains("revealed")){el.classList.add("mine-shown");el.innerHTML="<span>💣</span>";}});$("minesStatus").textContent="Міна! Раунд завершено — ставка втрачена.";$("minesRoundStatus").textContent="РАУНД ЗАВЕРШЕНО";$("minesActiveControls").classList.add("hidden");$("minesSetup").classList.remove("hidden");$("minesBalance").textContent=Number(d.balance).toLocaleString("uk-UA");guessWalletBalance=Number(d.balance);$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if(miniGameProfile){miniGameProfile={...miniGameProfile,level:d.level,xp:d.xp,total_xp:d.total_xp,xp_required:d.xp_required,games_played:Number(miniGameProfile.games_played||0)+1,losses:Number(miniGameProfile.losses||0)+1};renderMiniGameProgress();}toast("Раунд завершено. +3 XP");}
- else{cell.classList.add("gem");cell.innerHTML="<span>💎</span>";updateMinesStats(d);$("minesStatus").textContent="Кристал знайдено! Можеш продовжити або забрати виграш.";$("minesCashoutBtn").disabled=false;}}
+ else{cell.classList.add("gem");cell.disabled=true;cell.innerHTML="<span>💎</span>";updateMinesStats(d);$("minesStatus").textContent="Кристал знайдено! Можеш продовжити або забрати виграш.";$("minesCashoutBtn").disabled=false;}}
  catch(e){toast(e.message);}finally{minesBusy=false;}
 }
 async function cashoutMinesGame(){
