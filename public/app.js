@@ -1033,7 +1033,16 @@ function closeMinesGame(){if(minesActive){toast("Спочатку забери �
 function resetMinesBoard(){document.querySelectorAll(".mines-cell").forEach(cell=>{cell.disabled=true;cell.className="mines-cell";cell.innerHTML="<span>?</span>";});$("minesRoundStatus").textContent="ОЧІКУЄМО СТАРТ";}
 function changeMinesStake(delta){const input=$("minesStakeInput");input.value=Math.max(2,Math.min(50,(Number(input.value)||10)+delta));}
 function setMinesMaxStake(){$("minesStakeInput").value=Math.max(2,Math.min(50,guessWalletBalance));}
-function selectMinesCount(count){minesBombCount=count;document.querySelectorAll("[data-mines-count]").forEach(b=>b.classList.toggle("active",Number(b.dataset.minesCount)===count));$("minesBombCount").textContent=count;}
+function minesCombinations(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let value=1;for(let i=1;i<=k;i++)value=value*(n-k+i)/i;return value;}
+function renderMinesPayoutStrip(){
+ const strip=$("minesPayoutStrip");if(!strip)return;
+ const maxReveals=Math.min(5,25-minesBombCount);
+ strip.innerHTML=Array.from({length:maxReveals+1},(_,revealed)=>{
+  const multiplier=Math.max(1,minesCombinations(25,minesBombCount)/minesCombinations(25-revealed,minesBombCount)*0.96);
+  return '<div'+(revealed===0?' class="current"':'')+'><b>×'+multiplier.toFixed(2)+'</b><small>'+revealed+' '+(revealed===1?'кристал':revealed>=2&&revealed<=4?'кристали':'кристалів')+'</small></div>';
+ }).join("");
+}
+function selectMinesCount(count){if(![3,5,10,20].includes(Number(count)))return;minesBombCount=Number(count);document.querySelectorAll("[data-mines-count]").forEach(b=>b.classList.toggle("active",Number(b.dataset.minesCount)===minesBombCount));$("minesBombCount").textContent=minesBombCount;renderMinesPayoutStrip();}
 async function startMinesGame(){
  if(minesBusy)return;const stake=Number($("minesStakeInput").value);
  if(!Number.isInteger(stake)||stake<2||stake>50){toast("Ставка має бути від 2 до 50 UG COIN.");return;}
