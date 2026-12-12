@@ -996,7 +996,7 @@ async function spinSlots(){
  if(!freeSpin&&stake>guessWalletBalance){toast("Недостатньо UG COIN для такої ставки.");return;}
  button.disabled=true;button.classList.add("is-sending");ensureSlotsAudio();playSlotsSpinSound();
  const reels=$("slotsReels"),cells=[...reels.querySelectorAll(".slots-reel")];reels.classList.add("is-spinning");
- const spinTimer=setInterval(()=>{cells.forEach(el=>el.textContent=Object.values(slotsIcons)[Math.floor(Math.random()*7)]);},75);
+ const spinTimer=setInterval(()=>{cells.forEach(el=>{const symbol=Object.values(slotsIcons)[Math.floor(Math.random()*7)];el.innerHTML=symbol;});},75);
  try{
   const d=await post("/minigames/slots/spin",{stake});clearInterval(spinTimer);reels.classList.remove("is-spinning");
   (d.reels||[]).forEach((symbol,i)=>{const el=cells[i];if(!el)return;el.innerHTML=slotsIcons[symbol]||"✦";el.classList.remove("reveal","line-win","line-bonus");void el.offsetWidth;el.classList.add("reveal");});
