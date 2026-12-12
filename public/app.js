@@ -979,7 +979,9 @@ function animateSlotsCounter(element,amount,duration){
 }
 let slotsPendingWinAmount=0,slotsLastBonusAwarded=10;
 async function showSlotsWin(amount){
- const backdrop=$("slotsWinBackdrop"),counter=$("slotsWinAmount");
+ const backdrop=$("slotsWinBackdrop"),counter=$("slotsWinAmount"),reels=$("slotsReels");
+ // Place the win overlay directly over the complete 3×3 reel area.
+ if(reels&&backdrop.parentElement!==reels)reels.appendChild(backdrop);
  $("slotsWinTitle").textContent=Number(amount)>150?"Неймовірний виграш!":"Твій виграш!";
  $("slotsWinCaption").textContent="Виплату "+Number(amount).toLocaleString("uk-UA")+" UG COIN уже зараховано на твій баланс.";
  revealUI(backdrop);await animateSlotsCounter(counter,amount,amount>150?3900:850);
