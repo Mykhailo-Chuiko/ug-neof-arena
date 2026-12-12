@@ -1019,6 +1019,44 @@ async function spinSlots(){
  }catch(e){clearInterval(spinTimer);reels.classList.remove("is-spinning");toast(e.message);}
  finally{button.disabled=false;button.classList.remove("is-sending");updateSlotsFreeSpinUI();}
 }
+
+let slotsAutoSpinHeld=false,slotsAutoSpinRunning=false;
+const slotsAutoSpinDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function runSlotsAutoSpin(){
+ if(slotsAutoSpinRunning)return;
+ slotsAutoSpinRunning=true;
+ try{
+  while(slotsAutoSpinHeld&&!$("slotsGamePanel")?.classList.contains("hidden")){
+   const bonus=$("slotsBonusBackdrop"),win=$("slotsWinBackdrop");
+   if(bonus&&!bonus.classList.contains("hidden")){
+    concealUI("slotsBonusBackdrop");
+    if(slotsPendingWinAmount>0){const amount=slotsPendingWinAmount;slotsPendingWinAmount=0;await showSlotsWin(amount);}
+   }
+   if(win&&!win.classList.contains("hidden"))closeSlotsWin();
+   if(!slotsAutoSpinHeld)break;
+   const stake=Number($("slotsStakeInput")?.value);
+   if(slotsFreeSpins<=0&&(!Number.isInteger(stake)||stake<2||stake>50||stake>guessWalletBalance)){
+    if(stake>guessWalletBalance)toast("Недостатньо UG COIN для наступного спіну.");
+    break;
+   }
+   await spinSlots();
+   if(slotsAutoSpinHeld)await slotsAutoSpinDelay(450);
+  }
+ }finally{slotsAutoSpinRunning=false;}
+}
+document.addEventListener("keydown",event=>{
+ if(event.code!=="Space"||event.repeat)return;
+ const panel=$("slotsGamePanel");
+ if(!panel||panel.classList.contains("hidden"))return;
+ const target=event.target;
+ if(target instanceof HTMLElement&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)))return;
+ event.preventDefault();slotsAutoSpinHeld=true;runSlotsAutoSpin();
+});
+document.addEventListener("keyup",event=>{
+ if(event.code==="Space"){slotsAutoSpinHeld=false;}
+});
+window.addEventListener("blur",()=>{slotsAutoSpinHeld=false;});
+
 let minesBombCount=3,minesActive=false,minesBusy=false,minesRevealed=0,minesStake=10,minesMultiplier=1,minesGameId=null;
 async function openMinesGame(){
  ["guessGamePanel","rpsGamePanel","slotsGamePanel"].forEach(id=>$(id)?.classList.add("hidden"));
