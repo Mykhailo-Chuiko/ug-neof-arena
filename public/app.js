@@ -1045,12 +1045,15 @@ async function runSlotsAutoSpin(){
  }finally{slotsAutoSpinRunning=false;}
 }
 document.addEventListener("keydown",event=>{
- if(event.code!=="Space"||event.repeat)return;
+ if(event.code!=="Space")return;
  const panel=$("slotsGamePanel");
  if(!panel||panel.classList.contains("hidden"))return;
+ // Prevent the browser's default Space behavior (page scrolling) while Slots is open.
+ event.preventDefault();
+ if(event.repeat)return;
  const target=event.target;
- if(target instanceof HTMLElement&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)))return;
- event.preventDefault();slotsAutoSpinHeld=true;runSlotsAutoSpin();
+ if(target instanceof HTMLElement&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))return;
+ slotsAutoSpinHeld=true;runSlotsAutoSpin();
 });
 document.addEventListener("keyup",event=>{
  if(event.code==="Space"){slotsAutoSpinHeld=false;}
