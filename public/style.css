@@ -1261,7 +1261,7 @@ button.is-sending::after{animation:ugButtonSpin .7s linear infinite}
 @keyframes slotsLineWin{to{filter:brightness(1.45);transform:scale(1.035)}}
 .slots-payline-legend{display:grid;grid-template-columns:repeat(3,1fr);max-width:550px;margin:0 auto 10px;color:#9e89ba;font-size:8px;font-weight:900;letter-spacing:1.1px;text-align:center}.slots-payline-legend span:nth-child(2){color:#e0bdff}
 .slots-result{min-height:27px;text-align:center;color:#c8b8dd;font-size:13px;font-weight:650}.slots-result b{color:#f4d69a;text-shadow:0 0 15px #edbd6555}
-.slots-controls{display:flex;align-items:flex-end;justify-content:center;gap:15px;margin:19px auto 0;max-width:470px}
+.slots-controls{display:flex;align-items:center;justify-content:center;gap:15px;margin:19px auto 0;max-width:470px}
 .slots-bet-control{flex:1;max-width:200px}.slots-bet-control label{display:block;margin-bottom:7px;color:#bca8d4;font-size:9px;font-weight:900;letter-spacing:1px}
 .slots-bet-row{display:flex;align-items:center;gap:5px;padding:4px;border:1px solid #76569b;border-radius:11px;background:#0d0e1d}
 .slots-bet-row button{width:29px;height:29px;border:0;border-radius:8px;background:#302343;color:#ecd5ff;font-size:17px;cursor:pointer}
