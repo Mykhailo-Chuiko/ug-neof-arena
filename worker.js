@@ -524,6 +524,12 @@ async function handleApi(request, env) {
     // Recover the current user's active round if the browser sent a stale or missing game ID.
     if(!game)game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
     if(!game){
+      const ended=gameId?await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=?").bind(gameId,user.id).first():null;
+      if(ended?.status==="lost"){
+        const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+        return json({success:true,game_id:ended.id,bomb:true,mines:JSON.parse(ended.mines_json||"[]"),balance:Number(wallet?.balance||0),already_finished:true});
+      }
+      if(ended?.status==="cashed_out")return json({error:"Цей раунд уже завершено."},409);
       const activeInfo=await db.prepare("SELECT COUNT(*) AS total FROM minigame_mines_sessions WHERE user_id=? AND status='active'").bind(user.id).first();
       const latestInfo=await db.prepare("SELECT id,status,created_at FROM minigame_mines_sessions WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
       const latestStatus=latestInfo?.status||"none";
@@ -533,7 +539,15 @@ async function handleApi(request, env) {
     const mines=JSON.parse(game.mines_json||"[]"),revealed=JSON.parse(game.revealed_json||"[]");
     if(revealed.includes(index))return json({error:"Цю клітинку вже відкрито."},409);
     if(mines.includes(index)){
-      await db.prepare("UPDATE minigame_mines_sessions SET status='lost' WHERE id=? AND status='active'").bind(game.id).run();
+      const ended=await db.prepare("UPDATE minigame_mines_sessions SET status='lost' WHERE id=? AND status='active' RETURNING id").bind(game.id).first();
+      if(!ended){
+        const latest=await db.prepare("SELECT status,mines_json FROM minigame_mines_sessions WHERE id=? AND user_id=?").bind(game.id,user.id).first();
+        if(latest?.status==="lost"){
+          const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+          return json({success:true,game_id:game.id,bomb:true,mines:JSON.parse(latest.mines_json||"[]"),balance:Number(wallet?.balance||0),already_finished:true});
+        }
+        return json({error:"Раунд уже завершено."},409);
+      }
       const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
       let level=Number(p?.level||1),xp=Number(p?.xp||0)+3,totalXp=Number(p?.total_xp||0)+3,required=miniGameXpRequired(level),leveledUp=false;
       if(xp>=required){xp-=required;level++;leveledUp=true;}
