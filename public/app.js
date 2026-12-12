@@ -916,7 +916,9 @@ function updateSlotsSetting(key,value){
 }
 function openSlotsSettings(){readSlotsSettings();syncSlotsSettingsUI();revealUI("slotsSettingsBackdrop");}
 function closeSlotsSettings(){concealUI("slotsSettingsBackdrop");}
-function changeSlotsStake(delta){const input=$("slotsStakeInput");input.value=Math.max(2,Math.min(50,(Number(input.value)||2)+delta));}
+function onSlotsStakeInput(){const input=$("slotsStakeInput");input.value=input.value.replace(/\\D/g,"").slice(0,2);const value=Number(input.value);$("slotsStakeHint").textContent=input.value?(value<2||value>50?"Введи число від 2 до 50 UG COIN":value+" UG COIN · ставка прийнята"):"Введи ставку від 2 до 50 UG COIN";}
+function normalizeSlotsStake(){const input=$("slotsStakeInput");if(!input.value.trim())input.value="2";const value=Number(input.value);input.value=String(Math.max(2,Math.min(50,Number.isFinite(value)?Math.floor(value):2)));$("slotsStakeHint").textContent="2–50 UG COIN · пари не оплачуються";}
+function changeSlotsStake(delta){const input=$("slotsStakeInput");input.value=String(Math.max(2,Math.min(50,(Number(input.value)||2)+delta)));onSlotsStakeInput();}
 function updateSlotsFreeSpinUI(){
  const badge=$("slotsFreeSpinBadge"),button=$("slotsSpinButton"),stake=$("slotsStakeInput");
  badge.classList.toggle("hidden",slotsFreeSpins<=0);badge.textContent="FREE SPINS: "+slotsFreeSpins;
