@@ -553,12 +553,18 @@ async function handleApi(request, env) {
         }
         return json({error:"Раунд уже завершено."},409);
       }
-      const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
-      let level=Number(p?.level||1),xp=Number(p?.xp||0)+3,totalXp=Number(p?.total_xp||0)+3,required=miniGameXpRequired(level),leveledUp=false;
-      if(xp>=required){xp-=required;level++;leveledUp=true;}
-      await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,losses=losses+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,user.id).run();
+      // A mine hit must always be returned to the client, even if the optional XP/stat update fails.
+      let xpResult={};
+      try{
+        await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
+        const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+        let level=Number(p?.level||1),xp=Number(p?.xp||0)+3,totalXp=Number(p?.total_xp||0)+3,required=miniGameXpRequired(level),leveledUp=false;
+        if(xp>=required){xp-=required;level++;leveledUp=true;}
+        await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=COALESCE(games_played,0)+1,losses=COALESCE(losses,0)+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,user.id).run();
+        xpResult={level,xp,total_xp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp};
+      }catch(error){console.error("UG Mines loss XP/stat update failed:",error);}
       const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
-      return json({success:true,bomb:true,mines,balance:Number(wallet?.balance||0),level,xp,total_xp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
+      return json({success:true,bomb:true,mines,balance:Number(wallet?.balance||0),...xpResult});
     }
     revealed.push(index);await db.prepare("UPDATE minigame_mines_sessions SET revealed_json=? WHERE id=? AND status='active'").bind(JSON.stringify(revealed),game.id).run();
     const combinations=(n,k)=>{if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return v;};
