@@ -509,15 +509,13 @@ async function handleApi(request, env) {
     }
     // TESTER MODE: frequent ordinary wins, but bonus symbols stay rare.
     // During free spins, repeat-bonus flasks are rarer still.
-    const symbols=freeSpin?[
-      {id:"crown",weight:16},{id:"diamond",weight:16},{id:"star",weight:16},
-      {id:"bell",weight:16},{id:"cherry",weight:16},{id:"strawberry",weight:16},{id:"flask",weight:1}
-    ]:[
+    const symbols=[
       {id:"crown",weight:16},{id:"diamond",weight:16},{id:"star",weight:16},
       {id:"bell",weight:16},{id:"cherry",weight:16},{id:"strawberry",weight:16},{id:"flask",weight:4}
     ];
     const draw=()=>{let n=secureRandomNumber(symbols.reduce((sum,s)=>sum+s.weight,0)-1);for(const s of symbols){if(n<s.weight)return s.id;n-=s.weight;}return "flask";};
-    const grid=Array.from({length:3},()=>secureRandomNumber(99)<70?(()=>{const symbol=draw();return [symbol,symbol,symbol];})():[draw(),draw(),draw()]);
+    // Fair spin: each of the nine reel positions is drawn independently.
+    const grid=Array.from({length:3},()=>Array.from({length:3},()=>draw()));
     const winningLines=[];
     const multipliers={crown:10,diamond:7,star:5,bell:4,cherry:3,strawberry:2};
     let payout=0,bonusAwarded=0;
