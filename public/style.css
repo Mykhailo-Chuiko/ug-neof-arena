@@ -1363,3 +1363,47 @@ button.is-sending::after{animation:ugButtonSpin .7s linear infinite}
 .mines-rules{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.mines-rules span{padding:8px 10px;border:1px solid #24445b;border-radius:20px;background:#0b1d2c;color:#9eb9ca;font-size:9px}
 @media(max-width:760px){.mines-layout{grid-template-columns:1fr}.mines-board{gap:6px}.mines-cell{border-radius:9px}.mines-sidebar{order:2}.mines-board-wrap{order:1}}
 @media(max-width:480px){.mines-header{flex-direction:column}.mines-header h3{font-size:23px}.mines-board-wrap{padding:9px}.mines-board{gap:5px}.mines-cell{border-radius:7px}.mines-stake-row{flex-wrap:wrap}.mines-stake-row input{flex:1 1 100%}}
+
+
+/* UG NEOF ARENA · unified 3D mini-game visual language */
+.minigames-hero-orb{filter:drop-shadow(0 18px 24px #20cfff55);transform:translateZ(0)}
+.minigames-summary-item{position:relative;isolation:isolate;overflow:hidden}
+.minigames-summary-item:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff0c,transparent 48%);pointer-events:none}
+.minigames-summary-icon{display:grid;place-items:center;position:relative;isolation:isolate;width:48px;height:48px;border:1px solid #72dfff77;border-radius:15px;background:linear-gradient(145deg,#2c7194,#12334f 58%,#091d32);color:#e9fbff;font-size:23px;text-shadow:0 2px 0 #155078,0 5px 10px #0009;box-shadow:inset 0 2px 2px #ffffff55,inset 0 -7px 12px #03132188,0 8px 16px #0006,0 0 20px #28c9ff22;transform:perspective(100px) rotateX(5deg)}
+.minigame-tile{isolation:isolate;overflow:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s,box-shadow .24s}
+.minigame-tile:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#ffffff0c,transparent 42%,#39cfff08);pointer-events:none}
+.minigame-tile:hover{transform:translateY(-5px) perspective(700px) rotateX(1.5deg);box-shadow:0 16px 34px #0007,0 0 24px #31caff20}
+.minigame-tile-art{position:relative;isolation:isolate;display:grid;place-items:center;overflow:visible;filter:drop-shadow(0 10px 12px #0008)}
+.minigame-tile-art:before{content:"";position:absolute;z-index:-1;width:76%;height:22%;bottom:4px;border-radius:50%;background:#29c9ff35;filter:blur(13px)}
+.minigame-tile-art svg{overflow:visible;filter:drop-shadow(0 5px 2px #06101c88) drop-shadow(0 12px 13px #0008);transform:perspective(260px) rotateX(4deg);transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .28s}
+.minigame-tile:hover .minigame-tile-art svg{transform:perspective(260px) rotateX(0) translateY(-4px) scale(1.07);filter:drop-shadow(0 7px 2px #06101c88) drop-shadow(0 17px 18px #0009)}
+.guess-art:after,.rps-art:after,.slots-art:after,.locked-art:after{content:"";position:absolute;inset:8% 12%;border-radius:50%;background:radial-gradient(ellipse,#42cfff20,transparent 68%);z-index:-1;pointer-events:none}
+.guess-reward-icon,.slots-settings-emblem{display:grid;place-items:center;text-shadow:0 2px 0 #17527b,0 7px 12px #0009;box-shadow:inset 0 2px 2px #ffffff66,inset 0 -7px 12px #071b31aa,0 9px 18px #0007,0 0 24px #3ccfff2b;transform:perspective(160px) rotateX(5deg)}
+.rps-choice{position:relative;isolation:isolate;overflow:hidden;border:1px solid #4383a9;background:linear-gradient(145deg,#244f70,#102b45 62%,#091a2c);box-shadow:inset 0 2px 2px #ffffff35,inset 0 -9px 16px #020b17a8,0 9px 18px #0007;transition:transform .2s,box-shadow .2s,border-color .2s}
+.rps-choice:before{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(135deg,#ffffff18,transparent 48%);pointer-events:none}
+.rps-choice:hover:not(:disabled){transform:translateY(-5px) perspective(400px) rotateX(4deg);border-color:#8ceaff;box-shadow:inset 0 2px 2px #ffffff55,0 14px 24px #0008,0 0 24px #37cfff33}
+.rps-choice span,.rps-duel strong{display:inline-block;filter:drop-shadow(0 5px 2px #07111f) drop-shadow(0 9px 8px #0009);text-shadow:0 2px 0 #fff4;transform:translateY(-2px)}
+.rps-choice span{font-size:clamp(36px,5vw,54px)}
+.rps-duel strong{font-size:52px}
+.slots-reel{position:relative;isolation:isolate;text-shadow:0 3px 0 #3b244f,0 7px 2px #120d20,0 12px 16px #000b;filter:drop-shadow(0 5px 5px #0008);transform:translateZ(0)}
+.slots-reel:after{content:"";position:absolute;inset:5px;border-radius:10px;border-top:1px solid #ffffff28;border-bottom:1px solid #0006;pointer-events:none}
+.slots-reel.line-win{filter:drop-shadow(0 0 9px #ffe18a) drop-shadow(0 7px 5px #0008)}
+.slots-reel.line-bonus{filter:drop-shadow(0 0 11px #d4a0ff) drop-shadow(0 7px 5px #0008)}
+.slots-paytable-grid>div{position:relative;isolation:isolate;overflow:hidden;box-shadow:inset 0 1px #ffffff20,inset 0 -8px 14px #0005,0 5px 10px #0004;transition:transform .2s,border-color .2s}
+.slots-paytable-grid>div:hover{transform:translateY(-3px);border-color:#b995d9}
+.slots-paytable-grid>div>span{filter:drop-shadow(0 3px 1px #0008) drop-shadow(0 6px 6px #0008);text-shadow:0 2px 0 #ffffff35}
+.slots-bonus-flasks{filter:drop-shadow(0 5px 2px #241337) drop-shadow(0 10px 13px #0009);text-shadow:0 0 18px #c58aff}
+.mines-cell{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#285675 0%,#173b56 42%,#0b1c2d 100%);box-shadow:inset 0 2px 2px #ffffff35,inset 0 -9px 15px #020b17a8,0 7px 12px #0007}
+.mines-cell:before{content:"";position:absolute;inset:2px;border-radius:inherit;border-top:1px solid #ffffff24;background:linear-gradient(135deg,#ffffff12,transparent 50%);pointer-events:none}
+.mines-cell>span{position:relative;z-index:1;display:inline-block;filter:drop-shadow(0 4px 1px #061522) drop-shadow(0 9px 7px #0009);text-shadow:0 2px 0 #ffffff44}
+.mines-cell.revealed.gem{background:radial-gradient(circle at 35% 18%,#56e9c2,#168d79 46%,#073c3a);box-shadow:inset 0 2px 3px #ffffff66,inset 0 -9px 14px #032b2b99,0 0 20px #36e8a366,0 8px 13px #0007}
+.mines-cell.bomb,.mines-cell.mine-shown{background:radial-gradient(circle at 35% 18%,#ff9b9b,#b94456 48%,#481b2c);box-shadow:inset 0 2px 3px #ffffff55,inset 0 -9px 14px #2c071099,0 0 20px #ff526466,0 8px 13px #0007}
+.mines-inventory>div{box-shadow:inset 0 1px #ffffff24,inset 0 -7px 12px #0005,0 6px 12px #0005}
+.mines-inventory span{filter:drop-shadow(0 3px 1px #061522) drop-shadow(0 7px 6px #0008)}
+.mines-bomb-options button,.mines-stake-row button{box-shadow:inset 0 1px #ffffff25,inset 0 -5px 9px #0005,0 4px 8px #0004;transition:transform .18s,filter .18s}
+.mines-bomb-options button:hover,.mines-stake-row button:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.mines-primary-btn{position:relative;overflow:hidden;background:linear-gradient(150deg,#5deaff 0%,#1bbbdc 35%,#087aa9 100%);box-shadow:inset 0 2px 2px #ffffff88,inset 0 -7px 12px #03476e88,0 9px 18px #008fc044,0 2px 0 #06496a}
+.mines-primary-btn:before{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(115deg,#ffffff35,transparent 48%);pointer-events:none}
+.mines-stat-card{box-shadow:inset 0 1px #ffffff20,inset 0 -6px 12px #0005,0 5px 10px #0004}
+.minigames-level-card,.minigames-summary,.guess-game-panel{box-shadow:inset 0 1px #ffffff12,0 14px 30px #0005}
+@media(prefers-reduced-motion:reduce){.minigame-tile,.minigame-tile-art svg,.rps-choice,.slots-paytable-grid>div,.mines-bomb-options button,.mines-stake-row button{transition:none!important}}
