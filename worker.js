@@ -520,8 +520,10 @@ async function handleApi(request, env) {
     await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     const body=await readBody(request),gameId=safeText(body.game_id,80),index=Number(body.index);
     if(!gameId||!Number.isInteger(index)||index<0||index>24)return json({error:"Некоректна клітинка."},400);
-    const game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=? AND status='active'").bind(gameId,user.id).first();
-    if(!game)return json({error:"Активний раунд не знайдено."},404);
+    let game=gameId?await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=? AND status='active'").bind(gameId,user.id).first():null;
+    // Recover the current user's active round if the browser sent a stale or missing game ID.
+    if(!game)game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    if(!game)return json({error:"Активний раунд не знайдено. Онови гру та спробуй ще раз."},404);
     const mines=JSON.parse(game.mines_json||"[]"),revealed=JSON.parse(game.revealed_json||"[]");
     if(revealed.includes(index))return json({error:"Цю клітинку вже відкрито."},409);
     if(mines.includes(index)){
@@ -542,8 +544,10 @@ async function handleApi(request, env) {
     await ensureMiniGameTables(db);await ensureWalletTables(db);
     await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     const body=await readBody(request),gameId=safeText(body.game_id,80);
-    const game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=? AND status='active'").bind(gameId,user.id).first();
-    if(!game)return json({error:"Активний раунд не знайдено."},404);
+    let game=gameId?await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=? AND status='active'").bind(gameId,user.id).first():null;
+    // Recover the current user's active round if the browser sent a stale or missing game ID.
+    if(!game)game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE user_id=? AND status='active' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    if(!game)return json({error:"Активний раунд не знайдено. Онови гру та спробуй ще раз."},404);
     const revealed=JSON.parse(game.revealed_json||"[]");
     if(!revealed.length)return json({error:"Потрібно відкрити хоча б один кристал."},400);
     const combinations=(n,k)=>{if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return v;};
