@@ -486,6 +486,69 @@ async function handleApi(request, env) {
     let activeHistory=[];try{activeHistory=JSON.parse(active?.guess_history||"[]");}catch{}
     return json({profile:{level,xp:Number(profile?.xp||0),total_xp:Number(profile?.total_xp||0),games_played:Number(profile?.games_played||0),wins:Number(profile?.wins||0),losses:Number(profile?.losses||0),xp_required:miniGameXpRequired(level)},active_round:active?{id:Number(active.id),attempts:Number(active.attempts),attempts_left:Math.max(0,8-Number(active.attempts)),history:Array.isArray(activeHistory)?activeHistory:[],stake:Number(active.stake||0)}:null,balance:Number(wallet?.balance||0),slots_free_spins:Number(slotState?.free_spins||0)});
   }
+  if(path==="/api/minigames/mines/start"&&method==="POST"){
+    await ensureMiniGameTables(db);await ensureWalletTables(db);
+    await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
+    const body=await readBody(request),stake=Number(body.stake),bombs=Number(body.bombs);
+    if(!Number.isInteger(stake)||stake<2||stake>50)return json({error:"Ставка має бути цілим числом від 2 до 50 UG COIN."},400);
+    if(![3,5,10,20].includes(bombs))return json({error:"Обери 3, 5, 10 або 20 мін."},400);
+    const profile=await db.prepare("SELECT level FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+    if(Number(profile?.level||1)<1&&!isAdmin(user))return json({error:"Гра недоступна."},403);
+    if(await db.prepare("SELECT id FROM minigame_mines_sessions WHERE user_id=? AND status='active'").bind(user.id).first())return json({error:"У тебе вже є активний раунд мінувальника."},409);
+    const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=? RETURNING balance").bind(stake,user.id,stake).first();
+    if(!debit)return json({error:"Недостатньо UG COIN для такої ставки."},409);
+    await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'debit',?)").bind(user.id,-stake,Number(debit.balance),"Ставка у грі «UG Mines»").run();
+    const mines=[];while(mines.length<bombs){const n=secureRandomNumber(24);if(!mines.includes(n))mines.push(n);}
+    const gameId=crypto.randomUUID();
+    await db.prepare("INSERT INTO minigame_mines_sessions(id,user_id,stake,bombs,mines_json,revealed_json,status) VALUES(?,?,?,?,?,'[]','active')").bind(gameId,user.id,stake,bombs,JSON.stringify(mines)).run();
+    return json({success:true,game_id:gameId,stake,bombs,balance:Number(debit.balance)});
+  }
+  if(path==="/api/minigames/mines/reveal"&&method==="POST"){
+    await ensureMiniGameTables(db);await ensureWalletTables(db);
+    await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const body=await readBody(request),gameId=safeText(body.game_id,80),index=Number(body.index);
+    if(!gameId||!Number.isInteger(index)||index<0||index>24)return json({error:"Некоректна клітинка."},400);
+    const game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=? AND status='active'").bind(gameId,user.id).first();
+    if(!game)return json({error:"Активний раунд не знайдено."},404);
+    const mines=JSON.parse(game.mines_json||"[]"),revealed=JSON.parse(game.revealed_json||"[]");
+    if(revealed.includes(index))return json({error:"Цю клітинку вже відкрито."},409);
+    if(mines.includes(index)){
+      await db.prepare("UPDATE minigame_mines_sessions SET status='lost' WHERE id=? AND status='active'").bind(gameId).run();
+      const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+      let level=Number(p?.level||1),xp=Number(p?.xp||0)+3,totalXp=Number(p?.total_xp||0)+3,required=miniGameXpRequired(level),leveledUp=false;
+      if(xp>=required){xp-=required;level++;leveledUp=true;}
+      await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,losses=losses+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,user.id).run();
+      const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+      return json({success:true,bomb:true,mines,balance:Number(wallet?.balance||0),level,xp,total_xp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
+    }
+    revealed.push(index);await db.prepare("UPDATE minigame_mines_sessions SET revealed_json=? WHERE id=? AND status='active'").bind(JSON.stringify(revealed),gameId).run();
+    const combinations=(n,k)=>{if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return v;};
+    const multiplier=Math.max(1,combinations(25,game.bombs)/combinations(25-revealed.length,game.bombs)*0.96);
+    return json({success:true,bomb:false,revealed_count:revealed.length,multiplier,cashout:Math.floor(Number(game.stake)*multiplier),balance:Number((await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first())?.balance||0)});
+  }
+  if(path==="/api/minigames/mines/cashout"&&method==="POST"){
+    await ensureMiniGameTables(db);await ensureWalletTables(db);
+    await db.prepare("CREATE TABLE IF NOT EXISTS minigame_mines_sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,stake INTEGER NOT NULL,bombs INTEGER NOT NULL,mines_json TEXT NOT NULL,revealed_json TEXT NOT NULL DEFAULT '[]',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const body=await readBody(request),gameId=safeText(body.game_id,80);
+    const game=await db.prepare("SELECT * FROM minigame_mines_sessions WHERE id=? AND user_id=? AND status='active'").bind(gameId,user.id).first();
+    if(!game)return json({error:"Активний раунд не знайдено."},404);
+    const revealed=JSON.parse(game.revealed_json||"[]");
+    if(!revealed.length)return json({error:"Потрібно відкрити хоча б один кристал."},400);
+    const combinations=(n,k)=>{if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return v;};
+    const multiplier=Math.max(1,combinations(25,game.bombs)/combinations(25-revealed.length,game.bombs)*0.96);
+    const payout=Math.floor(Number(game.stake)*multiplier);
+    const closed=await db.prepare("UPDATE minigame_mines_sessions SET status='cashed_out' WHERE id=? AND status='active' RETURNING id").bind(gameId).first();
+    if(!closed)return json({error:"Раунд уже завершено."},409);
+    const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();
+    await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,payout,Number(credited?.balance||0),"Виграш у грі «UG Mines»").run();
+    const p=await db.prepare("SELECT level,xp,total_xp FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
+    let level=Number(p?.level||1),xp=Number(p?.xp||0)+8,totalXp=Number(p?.total_xp||0)+8,required=miniGameXpRequired(level),leveledUp=false;
+    if(xp>=required){xp-=required;level++;leveledUp=true;}
+    await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,user.id).run();
+    return json({success:true,payout,balance:Number(credited?.balance||0),level,xp,total_xp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
+  }
   if(path==="/api/minigames/slots/spin"&&method==="POST"){
     await ensureMiniGameTables(db);await ensureWalletTables(db);await ensureSlotTables(db);
     await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
