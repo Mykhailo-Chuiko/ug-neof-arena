@@ -893,14 +893,53 @@ function ensureSlotsAudio(){
 }
 function startSlotsMusic(){
  const ctx=ensureSlotsAudio();if(!ctx||slotsMusicNodes||!slotsSettings.music)return;
- const master=ctx.createGain();master.gain.value=slotsSettings.musicVolume/100*.28;master.connect(ctx.destination);
- const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=700;filter.connect(master);
- const oscs=[110,164.81,220].map((freq,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=i===1?"triangle":"sine";o.frequency.value=freq;g.gain.value=i===0?.62:.3;o.connect(g);g.connect(filter);o.start();return o;});
- const lfo=ctx.createOscillator(),lfoGain=ctx.createGain();lfo.frequency.value=.08;lfoGain.gain.value=170;lfo.connect(lfoGain);lfoGain.connect(filter.frequency);lfo.start();
- slotsMusicNodes={master,oscs,lfo,lfoGain,filter};
+ const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+ master.gain.setTargetAtTime(slotsSettings.musicVolume/100*.19,ctx.currentTime,.8);
+ const padFilter=ctx.createBiquadFilter();padFilter.type="lowpass";padFilter.frequency.value=950;padFilter.Q.value=.35;padFilter.connect(master);
+ const pad=[110,164.81,220].map((freq,i)=>{
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.value=freq;gain.gain.value=[.12,.065,.045][i];
+  osc.connect(gain);gain.connect(padFilter);osc.start();return osc;
+ });
+ const melodyFilter=ctx.createBiquadFilter();melodyFilter.type="lowpass";melodyFilter.frequency.value=1800;melodyFilter.Q.value=.45;melodyFilter.connect(master);
+ const notes=[440,523.25,659.25,523.25,392,493.88,587.33,493.88,440,523.25,698.46,659.25,392,440,523.25,493.88];
+ let step=0;
+ const playNote=()=>{
+  if(!slotsMusicNodes||ctx.state!=="running")return;
+  const now=ctx.currentTime,freq=notes[step%notes.length];
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.setValueAtTime(freq,now);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(.027,now+.045);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+.34);
+  osc.connect(gain);gain.connect(melodyFilter);osc.start(now);osc.stop(now+.37);
+  if(step%4===0){
+   const bass=ctx.createOscillator(),bg=ctx.createGain();
+   bass.type="sine";bass.frequency.setValueAtTime([110,82.41,98,73.42][Math.floor(step/4)%4],now);
+   bg.gain.setValueAtTime(.0001,now);bg.gain.exponentialRampToValueAtTime(.045,now+.035);bg.gain.exponentialRampToValueAtTime(.0001,now+.48);
+   bass.connect(bg);bg.connect(master);bass.start(now);bass.stop(now+.5);
+  }
+  step++;
+ };
+ const timer=setInterval(playNote,420);
+ slotsMusicNodes={master,pad,melodyFilter,padFilter,timer};
+ playNote();
 }
-function stopSlotsMusic(){if(!slotsMusicNodes)return;try{slotsMusicNodes.oscs.forEach(o=>o.stop());slotsMusicNodes.lfo.stop();slotsMusicNodes.master.disconnect();}catch{}slotsMusicNodes=null;}
-function refreshSlotsMusic(){if(slotsSettings.music){ensureSlotsAudio();startSlotsMusic();}else stopSlotsMusic();if(slotsMusicNodes)slotsMusicNodes.master.gain.setTargetAtTime(slotsSettings.musicVolume/100*.28,slotsAudioContext.currentTime,.12);}
+function stopSlotsMusic(){
+ if(!slotsMusicNodes)return;
+ const nodes=slotsMusicNodes;slotsMusicNodes=null;
+ clearInterval(nodes.timer);
+ try{
+  nodes.master.gain.setTargetAtTime(0,slotsAudioContext.currentTime,.08);
+  nodes.pad.forEach(o=>o.stop(slotsAudioContext.currentTime+.35));
+  setTimeout(()=>{try{nodes.master.disconnect();nodes.melodyFilter.disconnect();nodes.padFilter.disconnect();}catch{}},450);
+ }catch{}
+}
+function refreshSlotsMusic(){
+ if(slotsSettings.music){ensureSlotsAudio();startSlotsMusic();}
+ else stopSlotsMusic();
+ if(slotsMusicNodes)slotsMusicNodes.master.gain.setTargetAtTime(slotsSettings.musicVolume/100*.19,slotsAudioContext.currentTime,.25);
+}
 function slotsTone(freq,duration=.18,wave="sine",volume=.15,delay=0){
  if(!slotsSettings.sfx)return;const ctx=ensureSlotsAudio();if(!ctx)return;
  const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+delay;
