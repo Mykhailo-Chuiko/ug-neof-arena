@@ -140,6 +140,11 @@ function secureRandomNumber(maxInclusive){
 }
 async function ensureMiniGameTables(db){
   await db.prepare("CREATE TABLE IF NOT EXISTS minigame_profiles(user_id INTEGER PRIMARY KEY,level INTEGER NOT NULL DEFAULT 1,xp INTEGER NOT NULL DEFAULT 0,total_xp INTEGER NOT NULL DEFAULT 0,games_played INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const profileColumns=await db.prepare("PRAGMA table_info(minigame_profiles)").all();
+  const existingProfileColumns=new Set((profileColumns.results||[]).map(column=>column.name));
+  for(const [column,definition] of [["level","INTEGER NOT NULL DEFAULT 1"],["xp","INTEGER NOT NULL DEFAULT 0"],["total_xp","INTEGER NOT NULL DEFAULT 0"],["games_played","INTEGER NOT NULL DEFAULT 0"],["wins","INTEGER NOT NULL DEFAULT 0"],["losses","INTEGER NOT NULL DEFAULT 0"],["updated_at","TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP"]]){
+    if(!existingProfileColumns.has(column))await db.prepare("ALTER TABLE minigame_profiles ADD COLUMN "+column+" "+definition).run();
+  }
   await db.prepare("CREATE TABLE IF NOT EXISTS minigame_guess_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,secret_number INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,guess_history TEXT NOT NULL DEFAULT '[]',stake INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,completed_at TEXT)").run();
   const guessColumns=await db.prepare("PRAGMA table_info(minigame_guess_sessions)").all();
   if(!(guessColumns.results||[]).some(column=>column.name==="guess_history"))await db.prepare("ALTER TABLE minigame_guess_sessions ADD COLUMN guess_history TEXT NOT NULL DEFAULT '[]'").run();
