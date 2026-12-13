@@ -170,6 +170,12 @@ function premiumRoulettePrize() {
   return PREMIUM_ROULETTE_CONFIG[0];
 }
 
+async function ensureAdventTables(db){
+ await db.prepare("CREATE TABLE IF NOT EXISTS advent_days(day INTEGER PRIMARY KEY,task TEXT NOT NULL,reward_type TEXT NOT NULL DEFAULT 'coins',reward TEXT NOT NULL,reward_amount INTEGER NOT NULL DEFAULT 0)").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS advent_claims(user_id INTEGER NOT NULL,day INTEGER NOT NULL,reward_amount INTEGER NOT NULL DEFAULT 0,recovered INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day))").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS advent_user_state(user_id INTEGER PRIMARY KEY,free_recovery_used INTEGER NOT NULL DEFAULT 0,paid_recoveries INTEGER NOT NULL DEFAULT 0)").run();
+ const seeds=Array.from({length:31},(_,i)=>{const day=i+1,amount=day===31?250:day%7===0?100:day%5===0?50:25;return db.prepare("INSERT OR IGNORE INTO advent_days(day,task,reward_type,reward,reward_amount) VALUES(?,?,?,?,?)").bind(day,day===31?"Виконай фінальне новорічне завдання та забери особливий подарунок.":"Завітай на UG NEOF ARENA, виконай святкове завдання та відкрий подарунок дня.","coins",amount+" UG COIN",amount);});await db.batch(seeds);
+}
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -336,6 +342,27 @@ async function handleApi(request, env) {
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
 
 
+  if(path==="/api/advent"||path.startsWith("/api/advent/")||path.startsWith("/api/admin/advent"))await ensureAdventTables(db);
+
+  if(path==="/api/advent"&&method==="GET"){
+    const [days,claims,state,wallet]=await Promise.all([db.prepare("SELECT day,task,reward_type,reward,reward_amount FROM advent_days ORDER BY day").all(),db.prepare("SELECT day,reward_amount,recovered,created_at FROM advent_claims WHERE user_id=? ORDER BY day").bind(user.id).all(),db.prepare("SELECT free_recovery_used,paid_recoveries FROM advent_user_state WHERE user_id=?").bind(user.id).first(),db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first()]);
+    const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value])),active=Number(parts.year)===2026&&Number(parts.month)===12,claimsList=claims.results||[];let nextDay=1;const done=new Set(claimsList.map(x=>Number(x.day)));while(nextDay<=31&&done.has(nextDay))nextDay++;
+    return json({active,today_day:active?Number(parts.day):0,next_day:nextDay,days:days.results||[],claims:claimsList,free_recovery_used:Number(state?.free_recovery_used||0),paid_recoveries:Number(state?.paid_recoveries||0),balance:Number(wallet?.balance||0)});
+  }
+  if(path==="/api/advent/claim"&&method==="POST"){
+    const body=await readBody(request),day=Number(body.day);if(!Number.isInteger(day)||day<1||day>31)return json({error:"Некоректний день календаря."},400);
+    const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));if(Number(parts.year)!==2026||Number(parts.month)!==12)return json({error:"Адвент-календар доступний лише у грудні 2026 року."},403);const today=Number(parts.day);
+    const [existing,rows,state,info]=await Promise.all([db.prepare("SELECT day FROM advent_claims WHERE user_id=? AND day=?").bind(user.id,day).first(),db.prepare("SELECT day FROM advent_claims WHERE user_id=? ORDER BY day").bind(user.id).all(),db.prepare("SELECT free_recovery_used,paid_recoveries FROM advent_user_state WHERE user_id=?").bind(user.id).first(),db.prepare("SELECT * FROM advent_days WHERE day=?").bind(day).first()]);
+    if(existing)return json({error:"Цей подарунок уже отримано."},409);if(!info)return json({error:"Подарунок не знайдено."},404);const done=new Set((rows.results||[]).map(x=>Number(x.day)));let next=1;while(next<=31&&done.has(next))next++;if(day!==next)return json({error:"Спочатку відкрий попередній доступний день календаря."},409);if(day>today)return json({error:"Цей день ще не настав."},403);
+    const recovered=day<today,free=Number(state?.free_recovery_used||0),paid=Number(state?.paid_recoveries||0),cost=recovered?(free===0?0:25*(paid+1)):0;
+    if(cost){await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=? RETURNING balance").bind(cost,user.id,cost).first();if(!debit)return json({error:"Недостатньо UG COINS. Для відновлення потрібно "+cost+" UG COIN."},409);await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'debit',?)").bind(user.id,-cost,Number(debit.balance),"Відновлення адвент-календаря · день "+day).run();}
+    await db.prepare("INSERT INTO advent_user_state(user_id,free_recovery_used,paid_recoveries) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET free_recovery_used=excluded.free_recovery_used,paid_recoveries=excluded.paid_recoveries").bind(user.id,recovered&&free===0?1:free,recovered&&free!==0?paid+1:paid).run();
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();let balance=Number((await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first())?.balance||0),rewardAmount=0;
+    if(info.reward_type==="coins"&&Number(info.reward_amount)>0){rewardAmount=Number(info.reward_amount);const credit=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(rewardAmount,user.id).first();balance=Number(credit?.balance||balance);await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,rewardAmount,balance,"Адвент-календар · день "+day).run();}
+    await db.prepare("INSERT INTO advent_claims(user_id,day,reward_amount,recovered) VALUES(?,?,?,?)").bind(user.id,day,rewardAmount,recovered?1:0).run();return json({success:true,day,recovered,cost,reward:info.reward,reward_amount:rewardAmount,balance,message:recovered?(cost===0?"Пропущений день безкоштовно відновлено!":"День відновлено за "+cost+" UG COIN!"):"Подарунок дня отримано!"});
+  }
+  if(path==="/api/advent/admin"&&method==="GET"){if(!isAdmin(user))return json({error:"Недостатньо прав доступу."},403);const days=await db.prepare("SELECT day,task,reward_type,reward,reward_amount FROM advent_days ORDER BY day").all();return json({days:days.results||[]});}
+  if(path==="/api/advent/admin/day"&&method==="PUT"){if(!isAdmin(user))return json({error:"Недостатньо прав доступу."},403);const b=await readBody(request),day=Number(b.day),task=safeText(b.task,220),type=b.reward_type==="title"?"title":"coins",reward=safeText(b.reward,220),amount=Number(b.reward_amount);if(!Number.isInteger(day)||day<1||day>31||!task||!reward||!Number.isInteger(amount)||amount<0||amount>1000000)return json({error:"Перевір день, завдання та нагороду."},400);await db.prepare("UPDATE advent_days SET task=?,reward_type=?,reward=?,reward_amount=? WHERE day=?").bind(task,type,reward,amount,day).run();return json({success:true,day});}
   if(path.startsWith("/api/premium/") || path==="/api/premium") await ensurePremiumTables(db);
   if(path==="/api/premium"&&method==="GET"){
     await ensureWalletTables(db);
