@@ -177,6 +177,11 @@ async function ensureAdventTables(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS advent_user_state(user_id INTEGER PRIMARY KEY,free_recovery_used INTEGER NOT NULL DEFAULT 0,paid_recoveries INTEGER NOT NULL DEFAULT 0)").run();
  const seeds=Array.from({length:30},(_,i)=>{const day=i+1,amount=day===30?250:day%7===0?100:day%5===0?50:25;return db.prepare("INSERT OR IGNORE INTO advent_days(day,task,reward_type,reward,reward_amount) VALUES(?,?,?,?,?)").bind(day,day===30?"Виконай фінальне новорічне завдання та забери особливий подарунок.":"Завітай на UG NEOF ARENA, виконай святкове завдання та відкрий подарунок дня.","coins",amount+" UG COIN",amount);});await db.batch(seeds);
  await db.prepare("DELETE FROM advent_days WHERE day>30").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS advent_activity(user_id INTEGER NOT NULL,activity TEXT NOT NULL,total INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,activity))").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS advent_task_assignments(user_id INTEGER NOT NULL,day INTEGER NOT NULL,tasks_json TEXT NOT NULL,baselines_json TEXT NOT NULL,completed_task TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day))").run();
+}
+async function recordAdventActivity(db,userId,activity){
+ await db.prepare("INSERT INTO advent_activity(user_id,activity,total) VALUES(?,?,1) ON CONFLICT(user_id,activity) DO UPDATE SET total=total+1,updated_at=CURRENT_TIMESTAMP").bind(userId,activity).run();
 }
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
@@ -351,8 +356,39 @@ async function handleApi(request, env) {
     const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value])),adminTest=isAdmin(user),start=Date.UTC(2026,11,19),today=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)),dayIndex=Math.floor((today-start)/86400000)+1,active=adminTest||dayIndex>=1,claimsList=claims.results||[];let nextDay=1;const done=new Set(claimsList.map(x=>Number(x.day)));while(nextDay<=30&&done.has(nextDay))nextDay++;
     return json({active,today_day:adminTest?30:Math.max(0,Math.min(30,dayIndex)),next_day:nextDay,days:days.results||[],claims:claimsList,free_recovery_used:Number(state?.free_recovery_used||0),paid_recoveries:Number(state?.paid_recoveries||0),balance:Number(wallet?.balance||0)});
   }
+  if(path==="/api/advent/tasks"&&method==="GET"){
+    const day=Number(url.searchParams.get("day")),parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value])),adminTest=isAdmin(user),start=Date.UTC(2026,11,19),current=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)),dayIndex=Math.floor((current-start)/86400000)+1,today=adminTest?30:Math.min(30,dayIndex);
+    if(!Number.isInteger(day)||day<1||day>30)return json({error:"Некоректний день."},400);
+    const done=await db.prepare("SELECT day FROM advent_claims WHERE user_id=? ORDER BY day").bind(user.id).all();let next=1;const claimed=new Set((done.results||[]).map(x=>Number(x.day)));while(next<=30&&claimed.has(next))next++;
+    if(day!==next||day>today)return json({error:"Цей день поки недоступний."},403);
+    let assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
+    if(!assignment){
+      const pool=[{id:"guess",title:"Вгадай число",description:"Заверши один повноцінний раунд у мінігрі «Вгадай число».",icon:"⌗",page:"minigames"},{id:"rps",title:"Камінь, ножиці, папір",description:"Зіграй один раунд у мінігрі проти системи.",icon:"✊",page:"minigames"}];
+      const wheel=await db.prepare("SELECT MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first();
+      if(adminTest||!Number(wheel?.cooldown_seconds||0))pool.push({id:"wheel",title:"Колесо фортуни",description:"Зроби одне безкоштовне обертання колеса фортуни.",icon:"✦",page:"wheel"});
+      for(let i=pool.length-1;i>0;i--){const j=secureRandomNumber(i);[pool[i],pool[j]]=[pool[j],pool[i]];}
+      const selected=pool.slice(0,2),activities=["guess","rps","wheel"],rows=await db.prepare("SELECT activity,total FROM advent_activity WHERE user_id=?").bind(user.id).all(),baselines=Object.fromEntries(activities.map(k=>[k,0]));for(const row of rows.results||[])baselines[row.activity]=Number(row.total||0);
+      await db.prepare("INSERT OR IGNORE INTO advent_task_assignments(user_id,day,tasks_json,baselines_json) VALUES(?,?,?,?)").bind(user.id,day,JSON.stringify(selected),JSON.stringify(baselines)).run();
+      assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
+    }
+    let tasks=[],baselines={};try{tasks=JSON.parse(assignment.tasks_json||"[]");baselines=JSON.parse(assignment.baselines_json||"{}");}catch{}
+    return json({day,tasks,completed_task:assignment.completed_task||null});
+  }
+  if(path==="/api/advent/tasks/complete"&&method==="POST"){
+    const body=await readBody(request),day=Number(body.day),taskId=safeText(body.task_id,20);
+    const assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
+    if(!assignment)return json({error:"Спочатку відкрий завдання цього дня."},404);
+    if(assignment.completed_task)return json({success:true,completed_task:assignment.completed_task});
+    let tasks=[],baselines={};try{tasks=JSON.parse(assignment.tasks_json||"[]");baselines=JSON.parse(assignment.baselines_json||"{}");}catch{}
+    if(!tasks.some(t=>t.id===taskId))return json({error:"Такого завдання немає серед сьогоднішніх."},400);
+    const activity=await db.prepare("SELECT total FROM advent_activity WHERE user_id=? AND activity=?").bind(user.id,taskId).first();
+    if(Number(activity?.total||0)<=Number(baselines[taskId]||0))return json({error:"Завдання ще не виконано. Зроби його на сайті, а потім перевір знову."},409);
+    await db.prepare("UPDATE advent_task_assignments SET completed_task=? WHERE user_id=? AND day=? AND completed_task IS NULL").bind(taskId,user.id,day).run();
+    return json({success:true,completed_task:taskId});
+  }
   if(path==="/api/advent/claim"&&method==="POST"){
     const body=await readBody(request),day=Number(body.day);if(!Number.isInteger(day)||day<1||day>30)return json({error:"Некоректний день календаря."},400);
+    const taskAssignment=await db.prepare("SELECT completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();if(!taskAssignment?.completed_task)return json({error:"Спочатку виконай одне із двох завдань дня."},409);
     const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value])),adminTest=isAdmin(user),start=Date.UTC(2026,11,19),current=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)),dayIndex=Math.floor((current-start)/86400000)+1;if(!adminTest&&dayIndex<1)return json({error:"Адвент-календар відкриється 19 грудня 2026 року."},403);const today=adminTest?30:Math.min(30,dayIndex);
     const [existing,rows,state,info]=await Promise.all([db.prepare("SELECT day FROM advent_claims WHERE user_id=? AND day=?").bind(user.id,day).first(),db.prepare("SELECT day FROM advent_claims WHERE user_id=? ORDER BY day").bind(user.id).all(),db.prepare("SELECT free_recovery_used,paid_recoveries FROM advent_user_state WHERE user_id=?").bind(user.id).first(),db.prepare("SELECT * FROM advent_days WHERE day=?").bind(day).first()]);
     if(existing)return json({error:"Цей подарунок уже отримано."},409);if(!info)return json({error:"Подарунок не знайдено."},404);const done=new Set((rows.results||[]).map(x=>Number(x.day)));let next=1;while(next<=30&&done.has(next))next++;if(day!==next)return json({error:"Спочатку відкрий попередній доступний день календаря."},409);if(day>today)return json({error:"Цей день ще не настав."},403);
@@ -663,6 +699,7 @@ async function handleApi(request, env) {
       await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,coinReward,Number(credited?.balance||0),"Приз колеса фортуни: "+prize.name).run();
     }
     await db.prepare("INSERT INTO fortune_wheel_spins(user_id,prize_index,prize_name,spin_type) VALUES(?,?,?,?)").bind(user.id,prizeIndex,prize.name,mode).run();
+    if(mode==="free")await recordAdventActivity(db,user.id,"wheel");
     await db.prepare("DELETE FROM fortune_wheel_spins WHERE user_id=? AND id NOT IN (SELECT id FROM fortune_wheel_spins WHERE user_id=? ORDER BY id DESC LIMIT 10)").bind(user.id,user.id).run();
     const [wallet,state]=await Promise.all([
       db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
@@ -892,6 +929,7 @@ async function handleApi(request, env) {
     if(xp+rewardXp>=required){level+=1;xp=xp+rewardXp-required;leveledUp=true;}else xp+=rewardXp;
     totalXp+=rewardXp;
     await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,losses=losses+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,outcome==="win"?1:0,outcome==="loss"?1:0,user.id).run();
+    await recordAdventActivity(db,user.id,"rps");
     return json({success:true,player_choice:choice,computer_choice:computerChoice,outcome,stake,payout,balance,reward_xp:rewardXp,level,xp,total_xp:totalXp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
   }
   if(path==="/api/minigames/guess/start"&&method==="POST"){
@@ -937,6 +975,7 @@ async function handleApi(request, env) {
         db.prepare("UPDATE minigame_guess_sessions SET status='completed',completed_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status='active'").bind(active.id,user.id),
         db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,losses=losses+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,won?1:0,won?0:1,user.id)
       ]);
+      await recordAdventActivity(db,user.id,"guess");
       xpRequired=miniGameXpRequired(level);
       if(won&&Number(active.stake||0)>0){const payout=Number(active.stake)*2;const credited=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(payout,user.id).first();await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'credit', ?)").bind(user.id,payout,Number(credited?.balance||0),"Виграш у грі «Вгадай число» · виплата 2×").run();}
     }
