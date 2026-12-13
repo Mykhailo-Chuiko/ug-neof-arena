@@ -35,7 +35,109 @@ function startPresenceHeartbeat(){const ping=()=>{api("/presence",{method:"POST"
 function applySnowAmount(amount){const n=Math.max(0,Math.min(180,Math.round(Number(amount)||0))),slider=$("snowAmount"),value=$("snowAmountValue");if(slider)slider.value=String(n);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}
 async function saveSnowPreference(amount){try{await api("/me/preferences",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({snow_amount:amount})});if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}catch(e){toast("Не вдалося зберегти налаштування снігу: "+e.message);}}
 function initSnowControl(serverAmount=null){const slider=$("snowAmount"),value=$("snowAmountValue");if(!slider)return;const initial=serverAmount!==null&&serverAmount!==undefined?serverAmount:(window.ugGetSnowAmount?window.ugGetSnowAmount():Number(slider.value));applySnowAmount(initial);if(slider.dataset.bound)return;slider.dataset.bound="1";slider.addEventListener("input",()=>{const n=Number(slider.value);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);});slider.addEventListener("change",()=>saveSnowPreference(Number(slider.value)));}
-function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");renderFortuneWheel();currentUser=u;startSupportNotificationPolling();loadFortuneWheelStatus();initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
+function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");renderFortuneWheel();currentUser=u;startSupportNotificationPolling();loadFortuneWheelStatus();initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();applyPremiumAppearance(u);loadPremiumPage();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
+
+let premiumChatPoller=null,premiumChatOpened=false,premiumLastSpinAt=null;
+const premiumFontClass=font=>({inter:"premium-font-inter",serif:"premium-font-serif",mono:"premium-font-mono",rounded:"premium-font-rounded"})[font]||"premium-font-inter";
+function applyPremiumAppearance(user=currentUser){
+ const active=!!user?.premium?.active,settings=user?.premium_customization||{};
+ document.documentElement.dataset.theme=active&&settings.theme==="light"?"light":"dark";
+ const nick=$("profileNick");
+ if(nick){nick.className=active?premiumFontClass(settings.nickname_font):"";nick.textContent=(active&&settings.nickname_emoji?settings.nickname_emoji+" ":"")+(user?.nickname||"Гравець");}
+}
+function premiumDate(value){if(!value)return"—";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"—":d.toLocaleString("uk-UA",{dateStyle:"medium",timeStyle:"short"});}
+function updatePremiumSpinState(data){
+ premiumLastSpinAt=data?.last_spin_at||null;
+ const btn=$("premiumSpinBtn"),note=$("premiumSpinCooldown");if(!btn||!note)return;
+ const active=!!data?.active,can=!!data?.can_spin;
+ btn.disabled=!active||!can;note.textContent=!active?"Потрібен активний преміум-статус.":can?"Рулетка готова до прокруту!":"Наступний прокрут буде доступний через 24 години після попереднього.";
+}
+async function loadPremiumPage(){
+ try{
+  const d=await api("/premium");
+  const title=$("premiumStatusTitle"),badge=$("premiumStatusBadge"),expiry=$("premiumExpiry"),desc=$("premiumStatusDescription"),buy=$("premiumPurchaseBtn");
+  if(title)title.textContent=d.active?"Premium активний":"Premium не активний";
+  if(badge){badge.textContent=d.active?"ACTIVE":"INACTIVE";badge.classList.toggle("active",!!d.active);badge.classList.toggle("inactive",!d.active);}
+  if(expiry)expiry.textContent=d.active?premiumDate(d.expires_at):"—";
+  if(desc)desc.textContent=d.active?"Усі чотири преміум-можливості відкриті. Повторна покупка додасть ще 30 днів до чинного терміну.":"Придбай преміум за 250 UG COIN на 30 днів. Якщо статус ще активний, термін буде продовжено.";
+  if(buy){buy.disabled=Number(d.balance)<250;buy.innerHTML=Number(d.balance)<250?"Недостатньо UG COIN":"Придбати преміум <span>→</span>";}
+  updatePremiumSpinState(d);
+  const font=$("premiumFontSelect"),emoji=$("premiumEmojiSelect"),theme=$("premiumThemeSelect");
+  if(font)font.value=d.customization?.nickname_font||"inter";
+  if(emoji)emoji.value=d.customization?.nickname_emoji||"";
+  if(theme)theme.value=d.customization?.theme||"dark";
+  const settingsBtn=$("premiumSaveSettingsBtn");if(settingsBtn)settingsBtn.disabled=!d.active;
+  const chatForm=$("premiumChatForm"),chatNotice=$("premiumChatNotice");
+  if(chatForm)chatForm.classList.toggle("premium-chat-disabled",!d.active);
+  if(chatNotice)chatNotice.textContent=d.active?"Тільки активні преміум-користувачі можуть читати й надсилати повідомлення.":"Потрібен активний преміум-статус.";
+  if(currentUser){currentUser.premium={active:!!d.active,expires_at:d.expires_at,price:d.price,days:d.days};currentUser.premium_customization=d.customization;applyPremiumAppearance(currentUser);}
+  const bal=$("topbarWalletBalance");if(bal)bal.textContent=Number(d.balance||0).toLocaleString("uk-UA");
+  return d;
+ }catch(e){if(e.status===401)return;toast(e.message);return null;}
+}
+async function buyPremium(){
+ const confirmed=await ugDialog({title:"Придбати Premium?",message:"З балансу буде списано 250 UG COIN. Статус діятиме 30 днів, а якщо він уже активний — ще 30 днів додадуться до поточного терміну.",confirmText:"Придбати за 250",cancelText:"Скасувати"});
+ if(!confirmed)return;
+ const btn=$("premiumPurchaseBtn");if(btn)btn.disabled=true;
+ try{
+  const d=await post("/premium/purchase",{});
+  if(currentUser){currentUser.premium={active:true,expires_at:d.expires_at,price:250,days:30};}
+  toast("Premium активовано! Термін продовжено.");
+  await loadPremiumPage();await loadWallet();
+  const me=await api("/me");currentUser=me.user;applyPremiumAppearance(currentUser);
+ }catch(e){toast(e.message);await loadPremiumPage();}
+ finally{if(btn)btn.disabled=false;}
+}
+async function spinPremiumRoulette(){
+ const btn=$("premiumSpinBtn");if(btn)btn.disabled=true;
+ try{
+  const d=await post("/premium/roulette",{});
+  const result=$("premiumSpinResult");if(result){result.classList.remove("hidden");result.innerHTML='<strong>'+esc(d.prize.icon||"🎁")+'</strong><b>'+esc(d.prize.label)+'</b><span>Нагороду успішно отримано!</span>';}
+  toast("Преміум-рулетка: "+d.prize.label);
+  await loadPremiumPage();await loadWallet();
+ }catch(e){toast(e.message);await loadPremiumPage();}
+ finally{if(btn)btn.disabled=false;}
+}
+async function savePremiumCustomization(){
+ const payload={nickname_font:$("premiumFontSelect")?.value||"inter",nickname_emoji:$("premiumEmojiSelect")?.value||"",theme:$("premiumThemeSelect")?.value||"dark"};
+ const btn=$("premiumSaveSettingsBtn"),message=$("premiumSettingsMessage");if(btn)btn.disabled=true;if(message)message.textContent="Збереження…";
+ try{
+  const d=await api("/premium/customization",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  if(currentUser){currentUser.premium_customization=d.customization;applyPremiumAppearance(currentUser);}
+  if(message)message.textContent="Налаштування збережено.";
+  toast("Преміум-оформлення оновлено.");
+ }catch(e){if(message)message.textContent=e.message;toast(e.message);}
+ finally{if(btn)btn.disabled=!currentUser?.premium?.active;}
+}
+function focusPremiumSettings(){ $("premiumSettingsCard")?.scrollIntoView({behavior:"smooth",block:"center"}); }
+async function openPremiumChat(){
+ const d=await loadPremiumPage();if(!d?.active){toast("Преміум-чат доступний лише з активним статусом.");return;}
+ premiumChatOpened=true;$("premiumChatCard")?.scrollIntoView({behavior:"smooth",block:"center"});
+ await loadPremiumChat();
+ if(premiumChatPoller)clearInterval(premiumChatPoller);
+ premiumChatPoller=setInterval(()=>{if(document.getElementById("page-premium")?.classList.contains("active")&&premiumChatOpened)loadPremiumChat();},5000);
+}
+async function loadPremiumChat(){
+ const box=$("premiumChatMessages");if(!box)return;
+ try{
+  const d=await api("/premium/chat/messages");
+  box.innerHTML=(d.messages||[]).length?d.messages.map(m=>{
+   const date=m.created_at?new Date(m.created_at.replace(" ","T")+"Z").toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"}):"";
+   const cls=premiumFontClass(m.nickname_font);
+   return '<article class="premium-chat-message"><div class="premium-chat-message-head"><b class="'+cls+'">'+esc((m.nickname_emoji?m.nickname_emoji+" ":"")+m.nickname)+'</b><time>'+esc(date)+'</time></div><p>'+esc(m.message)+'</p></article>';
+  }).join(""):'<div class="empty">Поки що повідомлень немає. Будь першим!</div>';
+  box.scrollTop=box.scrollHeight;
+  $("premiumChatNotice").textContent="Повідомлення оновлюються автоматично.";
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>';if(e.status===403){premiumChatOpened=false;if(premiumChatPoller){clearInterval(premiumChatPoller);premiumChatPoller=null;}}}
+}
+async function sendPremiumChatMessage(event){
+ event?.preventDefault();const input=$("premiumChatInput"),message=input?.value.trim();if(!message)return;
+ const btn=$("premiumChatForm")?.querySelector("button");if(btn)btn.disabled=true;
+ try{await post("/premium/chat/messages",{message});input.value="";await loadPremiumChat();}
+ catch(e){toast(e.message);}
+ finally{if(btn)btn.disabled=false;}
+}
+
 function renderProfileStats(stats={}){
  const matches=Math.max(0,Number(stats.matches)||0),wins=Math.max(0,Number(stats.wins)||0),losses=Math.max(0,Number(stats.losses)||0);
  const rate=matches?Math.min(100,Math.max(0,wins/matches*100)):0;
@@ -200,7 +302,7 @@ async function decidePasswordReset(id,decision){
 }
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});const verified=await api("/me");if(!verified?.authenticated||!verified.user)throw Error("Не вдалося зберегти авторизацію. Перевір налаштування cookie браузера та спробуй ще раз.");showApp(verified.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
-function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));const targetPage=$("page-"+page);targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");targetPage.classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",gifts:"Подарунки",support:"Підтримка",minigames:"Мініігри",leaderboard:"Forbs Leader",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="profile")refreshProfileStats();if(page==="home")loadTournaments();if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();if(page==="support")loadSupportTickets();if(page==="minigames")loadMiniGames();if(page==="leaderboard")loadLeaderboards();}
+function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));const targetPage=$("page-"+page);targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");targetPage.classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",premium:"Преміум",gifts:"Подарунки",support:"Підтримка",minigames:"Мініігри",leaderboard:"Forbs Leader",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="profile")refreshProfileStats();if(page==="home")loadTournaments();if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();if(page==="support")loadSupportTickets();if(page==="minigames")loadMiniGames();if(page==="leaderboard")loadLeaderboards();if(page==="premium"){loadPremiumPage();if(premiumChatOpened)loadPremiumChat();}if(page!=="premium"&&premiumChatPoller){clearInterval(premiumChatPoller);premiumChatPoller=null;}}
 function goByName(p){go(p);}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function loadPlayers(){try{const d=await api("/players");players=d.players||[];playersCurrentPage=1;renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="6" class="empty">'+esc(e.message)+'</td></tr>';$("playersPagination").innerHTML="";}}
