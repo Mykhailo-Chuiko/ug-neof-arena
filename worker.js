@@ -325,9 +325,10 @@ async function handleApi(request, env) {
       db.prepare("SELECT nickname_font,nickname_emoji,theme FROM premium_customization WHERE user_id=?").bind(user.id).first()
     ]);
     const active=Number(membership?.active||0)===1;
+    const adminAccess=["owner","deputy"].includes(user.role);
     if(!active&&custom?.theme&&custom.theme!=="dark")await db.prepare("UPDATE premium_customization SET theme='dark',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
-    const canSpin=active&&(!spin||Number(spin.can_spin)===1);
-    return json({active,expires_at:active?membership.expires_at:null,price:PREMIUM_PRICE,days:PREMIUM_DAYS,balance:Number(wallet?.balance||0),can_spin:canSpin,last_spin_at:spin?.last_spin_at||null,roulette:PREMIUM_ROULETTE_CONFIG.map(({id,label,weight,icon})=>({id,label,weight,icon})),effects:effects.results||[],customization:{nickname_font:custom?.nickname_font||"inter",nickname_emoji:custom?.nickname_emoji||"",theme:active?(custom?.theme||"dark"):"dark"}});
+    const canSpin=adminAccess||(active&&(!spin||Number(spin.can_spin)===1));
+    return json({active,expires_at:active?membership.expires_at:null,price:PREMIUM_PRICE,days:PREMIUM_DAYS,balance:Number(wallet?.balance||0),can_spin:canSpin,is_admin:adminAccess,last_spin_at:spin?.last_spin_at||null,roulette:PREMIUM_ROULETTE_CONFIG.map(({id,label,weight,icon})=>({id,label,weight,icon})),effects:effects.results||[],customization:{nickname_font:custom?.nickname_font||"inter",nickname_emoji:custom?.nickname_emoji||"",theme:active?(custom?.theme||"dark"):"dark"}});
   }
   if(path==="/api/premium/purchase"&&method==="POST"){
     await ensureWalletTables(db);
@@ -349,10 +350,14 @@ async function handleApi(request, env) {
     return json({success:true,expires_at:membership?.expires_at,balance:Number(wallet?.balance||0),extended:true});
   }
   if(path==="/api/premium/roulette"&&method==="POST"){
-    if(!(await premiumIsActive(db,user.id)))return json({error:"Преміум-статус неактивний."},403);
-    await db.prepare("INSERT OR IGNORE INTO premium_daily_spin_state(user_id,last_spin_at) VALUES(?,NULL)").bind(user.id).run();
-    const lock=await db.prepare("UPDATE premium_daily_spin_state SET last_spin_at=CURRENT_TIMESTAMP WHERE user_id=? AND (last_spin_at IS NULL OR last_spin_at<=datetime('now','-24 hours')) RETURNING last_spin_at").bind(user.id).first();
-    if(!lock)return json({error:"Рулетка доступна раз на 24 години. Спробуй пізніше."},429);
+    const adminAccess=["owner","deputy"].includes(user.role);
+    if(!adminAccess&&!(await premiumIsActive(db,user.id)))return json({error:"Преміум-статус неактивний."},403);
+    let lock=null;
+    if(!adminAccess){
+      await db.prepare("INSERT OR IGNORE INTO premium_daily_spin_state(user_id,last_spin_at) VALUES(?,NULL)").bind(user.id).run();
+      lock=await db.prepare("UPDATE premium_daily_spin_state SET last_spin_at=CURRENT_TIMESTAMP WHERE user_id=? AND (last_spin_at IS NULL OR last_spin_at<=datetime('now','-24 hours')) RETURNING last_spin_at").bind(user.id).first();
+      if(!lock)return json({error:"Рулетка доступна раз на 24 години. Спробуй пізніше."},429);
+    }
     const prize=premiumRoulettePrize();
     if(prize.type==="coins"){
       await ensureWalletTables(db);
@@ -364,7 +369,7 @@ async function handleApi(request, env) {
     }
     await db.prepare("INSERT INTO premium_roulette_spins(user_id,prize_id,prize_label) VALUES(?,?,?)").bind(user.id,prize.id,prize.label).run();
     const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
-    return json({success:true,prize:{id:prize.id,label:prize.label,type:prize.type,amount:prize.amount||null,effect:prize.effect||null,hours:prize.hours||null,icon:prize.icon},last_spin_at:lock.last_spin_at,balance:Number(wallet?.balance||0)});
+    return json({success:true,prize:{id:prize.id,label:prize.label,type:prize.type,amount:prize.amount||null,effect:prize.effect||null,hours:prize.hours||null,icon:prize.icon},last_spin_at:lock?.last_spin_at||null,is_admin:adminAccess,balance:Number(wallet?.balance||0)});
   }
   if(path==="/api/premium/customization"&&method==="PUT"){
     if(!(await premiumIsActive(db,user.id)))return json({error:"Налаштування преміуму доступні лише з активним статусом."},403);
