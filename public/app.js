@@ -89,12 +89,12 @@ function closePremiumRoulette(){
 }
 async function spinPremiumRoulette(){
  const modal=$("premiumRouletteModal");if(!modal)return;
- const data=await loadPremiumPage();if(!data?.can_spin){toast("Зараз прокрут недоступний.");return;}
+ const data=await loadPremiumPage();if(!data||(!data.active&&!data.is_admin)){toast("Преміум-рулетка доступна з активним преміум-статусом або для адміністрації.");return;}
  renderPremiumRouletteWheel(data.roulette||[]);
  const status=$("premiumRouletteStatus"),win=$("premiumRouletteWin"),go=$("premiumRouletteGoBtn");
- if(status)status.textContent=data.is_admin?"Адміністративний режим · прокрути без обмежень.":"Твоя щоденна нагорода вже чекає.";
+ if(status)status.textContent=data.is_admin?"Адміністративний режим · необмежені прокрути.":data.can_spin?"Твоя щоденна нагорода вже чекає.":"Щоденний прокрут уже використано. Наступна спроба буде доступна через 24 години.";
  if(win){win.classList.add("hidden");win.innerHTML="";}
- if(go){go.disabled=false;go.classList.remove("is-done");go.textContent=data.is_admin?"ADMIN SPIN · БЕЗ ЛІМІТУ":"КРУТИТИ РУЛЕТКУ ✦";}
+ if(go){go.disabled=!data.can_spin;go.classList.remove("is-done");go.textContent=data.is_admin?"ADMIN SPIN · БЕЗ ЛІМІТУ":data.can_spin?"КРУТИТИ РУЛЕТКУ ✦":"ПОВЕРТАЙСЯ ЧЕРЕЗ 24 ГОД";}
  modal.classList.remove("hidden");
 }
 async function executePremiumRouletteSpin(){
