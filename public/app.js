@@ -59,11 +59,69 @@ function selectPremiumOption(key,value){
  premiumCustomizationDraft[key]=value;syncPremiumCustomizationChoices();
 }
 function premiumDate(value){if(!value)return"—";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"—":d.toLocaleString("uk-UA",{dateStyle:"medium",timeStyle:"short"});}
+let premiumRoulettePrizes=[],premiumRouletteRotation=0,premiumRouletteBusy=false;
 function updatePremiumSpinState(data){
  premiumLastSpinAt=data?.last_spin_at||null;
  const btn=$("premiumSpinBtn"),note=$("premiumSpinCooldown");if(!btn||!note)return;
- const active=!!data?.active,can=!!data?.can_spin;
- btn.disabled=!active||!can;note.textContent=!active?"Потрібен активний преміум-статус.":can?"Рулетка готова до прокруту!":"Наступний прокрут буде доступний через 24 години після попереднього.";
+ const active=!!data?.active,admin=!!data?.is_admin,can=!!data?.can_spin;
+ btn.disabled=!can;
+ note.textContent=admin?"ADMIN MODE · Необмежена кількість прокрутів.":!active?"Потрібен активний преміум-статус.":can?"Твоя щоденна нагорода вже чекає!":"Наступний прокрут буде доступний через 24 години.";
+ const badge=$("premiumRouletteAdminBadge");if(badge)badge.classList.toggle("hidden",!admin);
+ const go=$("premiumRouletteGoBtn");if(go)go.textContent=admin?"ADMIN SPIN · БЕЗ ЛІМІТУ":"КРУТИТИ РУЛЕТКУ ✦";
+}
+function renderPremiumRouletteWheel(prizes){
+ const wheel=$("premiumRouletteWheel"),symbols=$("premiumRouletteSymbols"),legend=$("premiumRouletteLegend");if(!wheel||!symbols||!legend||!Array.isArray(prizes))return;
+ premiumRoulettePrizes=prizes;
+ const colors=["#f4c96b","#8e68d8","#e9a7cb","#5c9fe1","#54c7b4","#c18a4c"];
+ let cursor=0;const stops=[],nodes=[],items=[];
+ prizes.forEach((p,i)=>{
+  const weight=Math.max(1,Number(p.weight)||1),start=cursor,end=cursor+weight*3.6,mid=cursor+weight*1.8;
+  stops.push(colors[i%colors.length]+" "+start+"deg "+end+"deg");
+  nodes.push('<span class="premium-wheel-symbol" style="--sector-mid:'+mid+'deg">'+esc(p.icon||"✦")+'</span>');
+  items.push('<div class="premium-roulette-legend-item"><i style="--legend-color:'+colors[i%colors.length]+'"></i><span>'+esc(p.label)+'</span><small>'+weight+'%</small></div>');
+  cursor=end;
+ });
+ wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
+ symbols.innerHTML=nodes.join("");legend.innerHTML=items.join("");
+}
+function closePremiumRoulette(){
+ const modal=$("premiumRouletteModal");if(modal&&!premiumRouletteBusy)modal.classList.add("hidden");
+}
+async function spinPremiumRoulette(){
+ const modal=$("premiumRouletteModal");if(!modal)return;
+ const data=await loadPremiumPage();if(!data?.can_spin){toast("Зараз прокрут недоступний.");return;}
+ renderPremiumRouletteWheel(data.roulette||[]);
+ const status=$("premiumRouletteStatus"),win=$("premiumRouletteWin"),go=$("premiumRouletteGoBtn");
+ if(status)status.textContent=data.is_admin?"Адміністративний режим · прокрути без обмежень.":"Твоя щоденна нагорода вже чекає.";
+ if(win){win.classList.add("hidden");win.innerHTML="";}
+ if(go){go.disabled=false;go.classList.remove("is-done");go.textContent=data.is_admin?"ADMIN SPIN · БЕЗ ЛІМІТУ":"КРУТИТИ РУЛЕТКУ ✦";}
+ modal.classList.remove("hidden");
+}
+async function executePremiumRouletteSpin(){
+ const wheel=$("premiumRouletteWheel"),go=$("premiumRouletteGoBtn"),status=$("premiumRouletteStatus"),win=$("premiumRouletteWin");
+ if(!wheel||!go||premiumRouletteBusy)return;
+ premiumRouletteBusy=true;go.disabled=true;go.classList.remove("is-done");
+ if(status)status.textContent="Колесо набирає швидкість…";
+ if(win){win.classList.add("hidden");win.innerHTML="";}
+ try{
+  const d=await post("/premium/roulette",{});
+  const prize=d.prize,index=premiumRoulettePrizes.findIndex(p=>p.id===prize.id);
+  if(index<0)throw Error("Не вдалося визначити сектор виграшу.");
+  let cumulative=0;for(let i=0;i<index;i++)cumulative+=Math.max(1,Number(premiumRoulettePrizes[i].weight)||1);
+  const weight=Math.max(1,Number(premiumRoulettePrizes[index].weight)||1),total=premiumRoulettePrizes.reduce((s,p)=>s+Math.max(1,Number(p.weight)||1),0);
+  const center=(cumulative+weight/2)*360/total;
+  const current=((premiumRouletteRotation%360)+360)%360,target=(360-center%360+360)%360,delta=(target-current+360)%360;
+  const start=premiumRouletteRotation;premiumRouletteRotation=start+360*8+delta;
+  wheel.getAnimations().forEach(a=>a.cancel());wheel.style.transform="rotate("+start+"deg)";void wheel.offsetWidth;
+  const animation=wheel.animate([{transform:"rotate("+start+"deg)"},{transform:"rotate("+premiumRouletteRotation+"deg)"}],{duration:6500,easing:"cubic-bezier(.10,.72,.12,1)",fill:"forwards"});
+  await animation.finished;wheel.style.transform="rotate("+premiumRouletteRotation+"deg)";wheel.getAnimations().forEach(a=>a.cancel());
+  if(status)status.textContent="✨ РУЛЕТКА ОБРАЛА ПЕРЕМОЖЦЯ ✨";
+  if(win){win.innerHTML='<span class="premium-roulette-win-icon">'+esc(prize.icon||"✦")+'</span><b>'+esc(prize.label)+'</b><small>НАГОРОДУ ЗАРАХОВАНО</small>';win.classList.remove("hidden");win.classList.remove("is-revealed");void win.offsetWidth;win.classList.add("is-revealed");}
+  go.textContent="ЩЕ ОДИН ПРОКРУТ ✦";go.classList.add("is-done");go.disabled=false;
+  const inline=$("premiumSpinResult");if(inline){inline.innerHTML='<strong>'+esc(prize.icon||"🎁")+'</strong><b>'+esc(prize.label)+'</b><span>Нагороду успішно отримано!</span>';inline.classList.remove("hidden");}
+  toast("Преміум-рулетка: "+prize.label);await loadPremiumPage();await loadWallet();
+ }catch(e){if(status)status.textContent=e.message;toast(e.message);await loadPremiumPage();go.disabled=false;}
+ finally{premiumRouletteBusy=false;}
 }
 async function loadPremiumPage(){
  try{
