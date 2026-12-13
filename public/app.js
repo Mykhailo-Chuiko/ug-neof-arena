@@ -81,7 +81,7 @@ function renderPremiumRouletteWheel(prizes){
   items.push('<div class="premium-roulette-legend-item"><i style="--legend-color:'+colors[i%colors.length]+'"></i><span>'+esc(p.label)+'</span><small>'+weight+'%</small></div>');
   cursor=end;
  });
- wheel.style.background="conic-gradient(from -90deg,"+stops.join(",")+")";
+ wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
  symbols.innerHTML=nodes.join("");legend.innerHTML=items.join("");
 }
 function closePremiumRoulette(){
