@@ -176,6 +176,7 @@ async function ensureAdventTables(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS advent_claims(user_id INTEGER NOT NULL,day INTEGER NOT NULL,reward_amount INTEGER NOT NULL DEFAULT 0,recovered INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day))").run();
  await db.prepare("CREATE TABLE IF NOT EXISTS advent_user_state(user_id INTEGER PRIMARY KEY,free_recovery_used INTEGER NOT NULL DEFAULT 0,paid_recoveries INTEGER NOT NULL DEFAULT 0)").run();
  const seeds=Array.from({length:30},(_,i)=>{const day=i+1,amount=day===30?250:day%7===0?100:day%5===0?50:25;return db.prepare("INSERT OR IGNORE INTO advent_days(day,task,reward_type,reward,reward_amount) VALUES(?,?,?,?,?)").bind(day,day===30?"Виконай фінальне новорічне завдання та забери особливий подарунок.":"Завітай на UG NEOF ARENA, виконай святкове завдання та відкрий подарунок дня.","coins",amount+" UG COIN",amount);});await db.batch(seeds);
+ await db.prepare("DELETE FROM advent_days WHERE day>30").run();
 }
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
