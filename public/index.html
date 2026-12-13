@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="style.css?v=20261213-slots-controls-alignment">
-<script src="app.js?v=20261213-mines-payout-smooth-scroll" defer></script>
+<link rel="stylesheet" href="style.css?v=20261213-forbs-leader-v1">
+<script src="app.js?v=20261213-forbs-leader-v1" defer></script>
 </head>
 <body>
 <div id="authScreen" class="auth-wrap">
@@ -65,6 +65,7 @@
   <button data-page="profile" onclick="go('profile',this)"><span class="ico">◈</span><span class="navtext">Мій профіль</span></button>
   <button data-page="wallet" onclick="go('wallet',this)"><span class="ico">₵</span><span class="navtext">Гаманець</span></button>
   <button data-page="minigames" onclick="go('minigames')"><span class="ico">✦</span><span class="navtext">Мініігри</span></button>
+  <button data-page="leaderboard" onclick="go('leaderboard')"><span class="ico">♛</span><span class="navtext">Forbs Leader</span></button>
   <button data-page="gifts" onclick="go('gifts',this)"><span class="ico">✧</span><span class="navtext">Подарунки</span></button>
   <button data-page="support" onclick="go('support',this)"><span class="ico">✉</span><span class="navtext">Підтримка</span><span id="supportNavBadge" class="support-nav-badge hidden">0</span></button>
  </nav>
@@ -137,6 +138,29 @@
    <div class="section-head" style="margin-top:0"><div><h3>Історія операцій</h3><p class="muted">Останні надходження та списання монет</p></div><span class="tag">30 ОСТАННІХ</span></div>
    <div id="walletHistory"><div class="empty">Завантаження історії…</div></div>
   </div>
+ </section>
+ <section id="page-leaderboard" class="page">
+  <div class="leaderboard-hero">
+   <div class="leaderboard-hero-glow" aria-hidden="true">♛</div>
+   <div><div class="eyebrow">UG NEOF ARENA · COMMUNITY RANKINGS</div><h2>FORBS <span>LEADER</span></h2><p>Рейтинги гравців арени. Баланс, досвід та активність у мінііграх.</p></div>
+   <div class="leaderboard-hero-count"><small>УЧАСНИКІВ У РЕЙТИНГУ</small><strong id="leaderboardPlayersCount">—</strong><span>ЗАРЕЄСТРОВАНІ ГРАВЦІ</span></div>
+  </div>
+  <div class="leaderboard-section-head"><div><div class="eyebrow">THE TOP PLAYERS</div><h3>Рейтинги спільноти</h3><p>Дані оновлюються з бази платформи.</p></div><button class="btn secondary small" type="button" onclick="loadLeaderboards()">↻ Оновити</button></div>
+  <div class="leaderboard-grid">
+   <article class="leaderboard-card">
+    <div class="leaderboard-card-head"><div><span class="leaderboard-kicker">01 · WEALTH</span><h3>UG COIN LEADERBOARD</h3><p>Найбільший баланс монет</p></div><span class="leaderboard-card-icon coin">₵</span></div>
+    <div class="leaderboard-table-wrap"><table class="table leaderboard-table"><thead><tr><th>МІСЦЕ</th><th>ГРАВЕЦЬ</th><th>UG COIN</th></tr></thead><tbody id="leaderboardCoins"><tr><td colspan="3" class="empty">Завантаження рейтингу…</td></tr></tbody></table></div>
+   </article>
+   <article class="leaderboard-card">
+    <div class="leaderboard-card-head"><div><span class="leaderboard-kicker">02 · EXPERIENCE</span><h3>XP LEADERBOARD</h3><p>Найбільше накопиченого досвіду</p></div><span class="leaderboard-card-icon xp">✦</span></div>
+    <div class="leaderboard-table-wrap"><table class="table leaderboard-table"><thead><tr><th>МІСЦЕ</th><th>ГРАВЕЦЬ</th><th>ЗАГАЛЬНИЙ XP</th></tr></thead><tbody id="leaderboardXp"><tr><td colspan="3" class="empty">Завантаження рейтингу…</td></tr></tbody></table></div>
+   </article>
+   <article class="leaderboard-card leaderboard-card-wide">
+    <div class="leaderboard-card-head"><div><span class="leaderboard-kicker">03 · ACTIVITY</span><h3>MINIGAMES LEADERBOARD</h3><p>Найактивніші гравці за кількістю зіграних партій</p></div><span class="leaderboard-card-icon activity">♜</span></div>
+    <div class="leaderboard-table-wrap"><table class="table leaderboard-table leaderboard-activity-table"><thead><tr><th>МІСЦЕ</th><th>ГРАВЕЦЬ</th><th>ЗІГРАНО</th><th>ПЕРЕМОГИ</th><th>WIN RATE</th></tr></thead><tbody id="leaderboardActivity"><tr><td colspan="5" class="empty">Завантаження рейтингу…</td></tr></tbody></table></div>
+   </article>
+  </div>
+  <p class="leaderboard-footnote">Рейтинги враховують статистику мініігор та поточний баланс UG COIN. Турнірні результати не включені.</p>
  </section>
  <section id="page-minigames" class="page">
 <div class="minigames-hero"><div class="minigames-hero-orb"></div><div class="minigames-hero-copy"><div class="eyebrow">UG NEOF ARENA · PLAY & PROGRESS</div><h2>Мініігри <span>UG</span></h2><p>Грай, заробляй досвід і відкривай нові випробування. Твій рівень спільний для всіх мініігор.</p></div><div class="minigames-level-card"><div class="minigames-level-top"><span>ТВІЙ РІВЕНЬ</span><b id="miniGameLevel">1</b></div><div class="minigames-xp-line"><strong id="miniGameXp">0</strong><span id="miniGameXpNeed">/ 150 XP</span></div><div class="minigames-xp-track"><span id="miniGameXpBar"></span></div><div class="minigames-level-foot"><span id="miniGameNextLevel">До рівня 2</span><span id="miniGameXpPercent">0%</span></div></div></div>
