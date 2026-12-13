@@ -507,7 +507,7 @@ async function handleApi(request, env) {
     await db.prepare("INSERT OR IGNORE INTO minigame_profiles(user_id) VALUES(?)").bind(user.id).run();
     await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
     const body=await readBody(request),stake=Number(body.stake),bombs=Number(body.bombs);
-    if(!Number.isInteger(stake)||stake<2||stake>50)return json({error:"Ставка має бути цілим числом від 2 до 50 UG COIN."},400);
+    if(!Number.isInteger(stake)||stake<10||stake>500)return json({error:"Ставка має бути цілим числом від 10 до 500 UG COIN."},400);
     if(![3,5,10,20].includes(bombs))return json({error:"Обери 3, 5, 10 або 20 мін."},400);
     const profile=await db.prepare("SELECT level FROM minigame_profiles WHERE user_id=?").bind(user.id).first();
     if(Number(profile?.level||1)<5&&!isAdmin(user))return json({error:"UG Mines відкривається з 5 рівня."},403);
