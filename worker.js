@@ -1180,11 +1180,11 @@ async function handleApi(request, env) {
   const bracketResult=path.match(/^\/api\/bracket-matches\/(\d+)\/result$/);
   if(bracketResult&&method==="POST"){
    if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);await ensureBracketTables(db);
-   const id=Number(bracketResult[1]),b=await readBody(request),winner=Number(b.winner_team_id),a=Number(b.score_a),c=Number(b.score_b),m=await db.prepare("SELECT * FROM tournament_bracket_matches WHERE id=?").bind(id).first();
+   const id=Number(bracketResult[1]),b=await readBody(request),winner=Number(b.winner_team_id),m=await db.prepare("SELECT * FROM tournament_bracket_matches WHERE id=?").bind(id).first();
    if(!m)return json({error:"Матч не знайдено"},404);if(m.status==="completed")return json({error:"Результат уже зафіксований."},409);
-   if(![Number(m.team_a_id),Number(m.team_b_id)].includes(winner)||!Number.isInteger(a)||!Number.isInteger(c)||a<0||c<0||a===c)return json({error:"Вкажи переможця та коректний рахунок без нічиєї."},400);
-   if((winner===Number(m.team_a_id)&&a<=c)||(winner===Number(m.team_b_id)&&c<=a))return json({error:"Переможець має мати більший рахунок."},400);
-   await db.prepare("UPDATE tournament_bracket_matches SET winner_team_id=?,score_a=?,score_b=?,status='completed' WHERE id=?").bind(winner,a,c,id).run();await advanceBracket(db,Number(m.tournament_id));return json({success:true});
+   if(!m.team_a_id||!m.team_b_id||![Number(m.team_a_id),Number(m.team_b_id)].includes(winner))return json({error:"Обери одну з команд цього матчу як переможця."},400);
+   const scoreA=winner===Number(m.team_a_id)?1:0,scoreB=winner===Number(m.team_b_id)?1:0;
+   await db.prepare("UPDATE tournament_bracket_matches SET winner_team_id=?,score_a=?,score_b=?,status='completed' WHERE id=?").bind(winner,scoreA,scoreB,id).run();await advanceBracket(db,Number(m.tournament_id));return json({success:true});
   }
   if (path === "/api/resources" && method === "GET") {
     await ensureResourceDimensions(db);
