@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
 <link rel="stylesheet" href="style.css?v=20261213-premium-system-v1">
-<script src="app.js?v=20261213-premium-system-v3" defer></script>
+<script src="app.js?v=20261213-premium-customization-v4" defer></script>
 </head>
 <body>
 <div id="authScreen" class="auth-wrap">
@@ -157,9 +157,32 @@
   </div>
   <div class="premium-settings-layout">
    <section id="premiumSettingsCard" class="card premium-settings-card"><div class="eyebrow">PERSONALIZATION</div><h3>Налаштування преміуму</h3><p class="muted">Обраний шрифт та емодзі збережуться після завершення статусу. Застосування преміум-оформлення працює лише за активної підписки.</p>
-    <div class="field"><label for="premiumFontSelect">Шрифт нікнейму</label><select id="premiumFontSelect" class="input"><option value="inter">Inter · стандартний</option><option value="serif">Serif · класичний</option><option value="mono">Monospace · техно</option><option value="rounded">Rounded · м'який</option></select></div>
-    <div class="field"><label for="premiumEmojiSelect">Емодзі біля нікнейму</label><select id="premiumEmojiSelect" class="input"><option value="">Без емодзі</option><option>✨</option><option>👑</option><option>💎</option><option>⚡</option><option>🔥</option><option>🌙</option><option>🎯</option><option>🦊</option><option>🐉</option><option>🌟</option><option>🪽</option><option>🍀</option></select></div>
-    <div class="field"><label for="premiumThemeSelect">Тема інтерфейсу</label><select id="premiumThemeSelect" class="input"><option value="dark">Темна · стандартна</option><option value="light">Світла · біла</option></select></div>
+    <div class="premium-choice-section"><div class="premium-choice-heading"><label>Шрифт нікнейму</label><span>ОБЕРИ СТИЛЬ</span></div><div id="premiumFontChoices" class="premium-font-choices">
+      <button type="button" class="premium-font-choice" data-premium-font="inter" onclick="selectPremiumOption('nickname_font','inter')"><span class="premium-font-sample premium-font-inter">Aa</span><span><b>Inter</b><small>Сучасний</small></span><i>✓</i></button>
+      <button type="button" class="premium-font-choice" data-premium-font="serif" onclick="selectPremiumOption('nickname_font','serif')"><span class="premium-font-sample premium-font-serif">Aa</span><span><b>Serif</b><small>Класичний</small></span><i>✓</i></button>
+      <button type="button" class="premium-font-choice" data-premium-font="mono" onclick="selectPremiumOption('nickname_font','mono')"><span class="premium-font-sample premium-font-mono">Aa</span><span><b>Mono</b><small>Техно</small></span><i>✓</i></button>
+      <button type="button" class="premium-font-choice" data-premium-font="rounded" onclick="selectPremiumOption('nickname_font','rounded')"><span class="premium-font-sample premium-font-rounded">Aa</span><span><b>Rounded</b><small>М'який</small></span><i>✓</i></button>
+     </div></div>
+    <div class="premium-choice-section"><div class="premium-choice-heading"><label>Емодзі біля нікнейму</label><span>12 ДОСТУПНИХ</span></div><div id="premiumEmojiChoices" class="premium-emoji-choices">
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="" onclick="selectPremiumOption('nickname_emoji','')" aria-label="Без емодзі"><span>∅</span><small>Без</small></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="✨" onclick="selectPremiumOption('nickname_emoji','✨')" aria-label="Іскри"><span>✨</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="👑" onclick="selectPremiumOption('nickname_emoji','👑')" aria-label="Корона"><span>👑</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="💎" onclick="selectPremiumOption('nickname_emoji','💎')" aria-label="Діамант"><span>💎</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="⚡" onclick="selectPremiumOption('nickname_emoji','⚡')" aria-label="Блискавка"><span>⚡</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🔥" onclick="selectPremiumOption('nickname_emoji','🔥')" aria-label="Полум'я"><span>🔥</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🌙" onclick="selectPremiumOption('nickname_emoji','🌙')" aria-label="Місяць"><span>🌙</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🎯" onclick="selectPremiumOption('nickname_emoji','🎯')" aria-label="Мішень"><span>🎯</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🦊" onclick="selectPremiumOption('nickname_emoji','🦊')" aria-label="Лисиця"><span>🦊</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🐉" onclick="selectPremiumOption('nickname_emoji','🐉')" aria-label="Дракон"><span>🐉</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🌟" onclick="selectPremiumOption('nickname_emoji','🌟')" aria-label="Зірка"><span>🌟</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🪽" onclick="selectPremiumOption('nickname_emoji','🪽')" aria-label="Крила"><span>🪽</span></button>
+      <button type="button" class="premium-emoji-choice" data-premium-emoji="🍀" onclick="selectPremiumOption('nickname_emoji','🍀')" aria-label="Конюшина"><span>🍀</span></button>
+     </div></div>
+    <div class="premium-choice-section"><div class="premium-choice-heading"><label>Тема інтерфейсу</label><span>PREMIUM THEME</span></div><div class="premium-theme-choices">
+      <button type="button" class="premium-theme-choice" data-premium-theme="dark" onclick="selectPremiumOption('theme','dark')"><span class="premium-theme-preview premium-theme-dark"><i></i><i></i><i></i></span><b>Темна</b><small>Стандартна</small><i class="premium-choice-check">✓</i></button>
+      <button type="button" class="premium-theme-choice" data-premium-theme="light" onclick="selectPremiumOption('theme','light')"><span class="premium-theme-preview premium-theme-light"><i></i><i></i><i></i></span><b>Світла</b><small>Біла тема</small><i class="premium-choice-check">✓</i></button>
+     </div></div>
+    <div class="premium-nickname-preview"><span>ПОПЕРЕДНІЙ ПЕРЕГЛЯД</span><strong id="premiumNicknamePreview">Гравець</strong></div>
     <div class="premium-settings-actions"><button id="premiumSaveSettingsBtn" class="btn primary" type="button" onclick="savePremiumCustomization()">Зберегти налаштування</button><span id="premiumSettingsMessage" class="sub"></span></div>
    </section>
    <section id="premiumChatCard" class="card premium-chat-card"><div class="premium-chat-head"><div><div class="eyebrow">PRIVATE SPACE</div><h3>Преміум-чат</h3><p class="muted">Лише для гравців з активним Premium.</p></div><span class="premium-chat-lock">🔒</span></div><div id="premiumChatMessages" class="premium-chat-messages"><div class="empty">Відкрий чат, щоб завантажити повідомлення.</div></div><form id="premiumChatForm" class="premium-chat-form" onsubmit="sendPremiumChatMessage(event)"><input id="premiumChatInput" class="input" maxlength="800" placeholder="Напиши повідомлення…" autocomplete="off" required><button class="btn primary" type="submit" aria-label="Надіслати повідомлення">➤</button></form><p id="premiumChatNotice" class="sub">Чат доступний лише з активним преміум-статусом.</p></section>
