@@ -42,7 +42,7 @@ const premiumFontClass=font=>({inter:"premium-font-inter",serif:"premium-font-se
 function applyPremiumAppearance(user=currentUser){
  const active=!!user?.premium?.active,settings=user?.premium_customization||{};
  clearTimeout(premiumExpiryTimer);
- if(active&&user?.premium?.expires_at){const expires=new Date(String(user.premium.expires_at).replace(" ","T")+"Z").getTime();const delay=expires-Date.now();if(delay>0)premiumExpiryTimer=setTimeout(()=>{if(currentUser){currentUser.premium.active=false;currentUser.premium_customization={...(currentUser.premium_customization||{}),theme:"dark"};}document.documentElement.dataset.theme="dark";applyPremiumAppearance(currentUser);loadPremiumPage();},delay+250);}
+ if(active&&user?.premium?.expires_at){const expires=new Date(String(user.premium.expires_at).replace(" ","T")+"Z").getTime();const delay=expires-Date.now();if(delay>0)premiumExpiryTimer=setTimeout(()=>{if(Date.now()<expires){applyPremiumAppearance(currentUser);return;}if(currentUser){currentUser.premium.active=false;currentUser.premium_customization={...(currentUser.premium_customization||{}),theme:"dark"};}document.documentElement.dataset.theme="dark";applyPremiumAppearance(currentUser);loadPremiumPage();},Math.min(delay+250,2147483647));}
  document.documentElement.dataset.theme=active&&settings.theme==="light"?"light":"dark";
  const nick=$("profileNick");
  if(nick){nick.className=active?premiumFontClass(settings.nickname_font):"";nick.textContent=(active&&settings.nickname_emoji?settings.nickname_emoji+" ":"")+(user?.nickname||"Гравець");}
