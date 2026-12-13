@@ -1001,7 +1001,7 @@ async function handleApi(request, env) {
     await db.batch(Array.from({ length: 6 }, (_, i) => db.prepare("INSERT INTO matches (tournament_id, match_number) VALUES (?, ?)").bind(id, i + 1)));
     return json({ success: true, tournament: { id, title, description, status: "upcoming", scheduled_at:scheduledDate.toISOString(), capacity:16 } }, 201);
   }
-  const bracketRoute=path.match(/^\\/api\\/tournaments\\/(\\d+)\\/(team-register|bracket-start|rules)(?:\\/(\\d+))?$/);
+  const bracketRoute=path.match(/^\/api\/tournaments\/(\d+)\/(team-register|bracket-start|rules)(?:\/(\d+))?$/);
   if(bracketRoute){
    await ensureBracketTables(db);const tid=Number(bracketRoute[1]),action=bracketRoute[2],rid=Number(bracketRoute[3]||0),t=await db.prepare("SELECT * FROM tournaments WHERE id=?").bind(tid).first();
    if(!t)return json({error:"Турнір не знайдено"},404);if(t.tournament_type!=="bracket")return json({error:"Ця дія доступна лише для турнірів із сіткою"},400);
@@ -1168,7 +1168,7 @@ async function handleApi(request, env) {
       return json({ success: true }, 201);
     }
   }
-  const bracketResult=path.match(/^\\/api\\/bracket-matches\\/(\\d+)\\/result$/);
+  const bracketResult=path.match(/^\/api\/bracket-matches\/(\d+)\/result$/);
   if(bracketResult&&method==="POST"){
    if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);await ensureBracketTables(db);
    const id=Number(bracketResult[1]),b=await readBody(request),winner=Number(b.winner_team_id),a=Number(b.score_a),c=Number(b.score_b),m=await db.prepare("SELECT * FROM tournament_bracket_matches WHERE id=?").bind(id).first();
