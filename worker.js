@@ -1003,7 +1003,7 @@ async function handleApi(request, env) {
   }
   const bracketRoute=path.match(/^\/api\/tournaments\/(\d+)\/(team-register|bracket-start|rules)(?:\/(\d+))?$/);
   if(bracketRoute){
-   await ensureBracketTables(db);const tid=Number(bracketRoute[1]),action=bracketRoute[2],rid=Number(bracketRoute[3]||0),t=await db.prepare("SELECT * FROM tournaments WHERE id=?").bind(tid).first();
+   await ensureTournamentRegistrationTables(db);await ensureBracketTables(db);const tid=Number(bracketRoute[1]),action=bracketRoute[2],rid=Number(bracketRoute[3]||0),t=await db.prepare("SELECT * FROM tournaments WHERE id=?").bind(tid).first();
    if(!t)return json({error:"Турнір не знайдено"},404);if(t.tournament_type!=="bracket")return json({error:"Ця дія доступна лише для турнірів із сіткою"},400);
    if(action==="team-register"&&method==="POST"){
     if(t.status!=="upcoming"||t.bracket_generated||(t.scheduled_at&&new Date(t.scheduled_at).getTime()<=Date.now()))return json({error:"Реєстрація на цей турнір уже закрита."},400);
