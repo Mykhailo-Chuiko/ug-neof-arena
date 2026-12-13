@@ -1706,3 +1706,95 @@ html[data-theme="light"] #page-minigames .mines-balance span,
 html[data-theme="light"] #page-minigames .mines-balance small{color:#80652d}
 html[data-theme="light"] #page-minigames .mines-balance b{color:#634710}
 html[data-theme="light"] #page-leaderboard .leaderboard-card-icon.coin{background:#fff2ce;border-color:#e6cf91;color:#8a6418}
+
+
+/* LIGHT THEME QA — complete UG MINES surface */
+html[data-theme="light"] #page-minigames .mines-header h3 span{color:#078dbd;text-shadow:0 2px 10px #35b9e533}
+html[data-theme="light"] #page-minigames .mines-sidebar{
+ background:linear-gradient(155deg,#fff,#f0f7fb);border-color:#d0e0e9;
+ box-shadow:0 8px 22px #34536b0c;
+}
+html[data-theme="light"] #page-minigames .mines-balance{border-bottom-color:#d8e5ed}
+html[data-theme="light"] #page-minigames .mines-setup>label{color:#536f83}
+html[data-theme="light"] #page-minigames .mines-stake-row button,
+html[data-theme="light"] #page-minigames .mines-bomb-options button{
+ background:linear-gradient(145deg,#fff,#eaf4f9);border-color:#c8dbe7;color:#31566d;
+ box-shadow:0 2px 6px #34536b0b;
+}
+html[data-theme="light"] #page-minigames .mines-stake-row button:hover,
+html[data-theme="light"] #page-minigames .mines-bomb-options button:hover{
+ background:#e4f5fc;border-color:#70c6e7;color:#075f86;
+}
+html[data-theme="light"] #page-minigames .mines-bomb-options button.active{
+ background:linear-gradient(145deg,#dff5fd,#c9eaf7);border-color:#39aeda;color:#075b7d;
+ box-shadow:0 0 0 2px #39aeda20,0 4px 10px #2488b51a;
+}
+html[data-theme="light"] #page-minigames .mines-primary-btn{
+ background:linear-gradient(110deg,#087eae,#21b9d0 58%,#1688b8);
+ border-color:#49b9d7;color:#fff;text-shadow:0 1px 1px #07547766;
+ box-shadow:0 7px 17px #078bbd2b;
+}
+html[data-theme="light"] #page-minigames .mines-primary-btn:disabled{
+ background:linear-gradient(110deg,#dce8ee,#cbdce5);border-color:#c5d5de;color:#718796;
+ box-shadow:none;opacity:1;
+}
+html[data-theme="light"] #page-minigames .mines-active-controls{border-top:1px solid #d8e5ed}
+html[data-theme="light"] #page-minigames .mines-stat-card{
+ background:linear-gradient(145deg,#fff,#edf6fa);border-color:#d0e1ea;
+}
+html[data-theme="light"] #page-minigames .mines-stat-card b{color:#087da9}
+html[data-theme="light"] #page-minigames .mines-inventory>div{
+ background:linear-gradient(145deg,#fff,#f0f7fb);border-color:#d5e3eb;
+ box-shadow:0 4px 10px #34536b09;
+}
+html[data-theme="light"] #page-minigames .mines-inventory b{color:#536f83}
+html[data-theme="light"] #page-minigames .mines-inventory strong{color:#1c3d53}
+html[data-theme="light"] #page-minigames .mines-note{
+ background:#edf6fb;border:1px solid #d4e4ed;border-radius:9px;padding:9px;color:#526f83;
+}
+html[data-theme="light"] #page-minigames .mines-board-wrap{
+ background:linear-gradient(155deg,#f9fcfe,#eaf3f8);border-color:#cfdee8;
+ box-shadow:inset 0 0 22px #34536b0a,0 8px 22px #34536b0a;
+}
+html[data-theme="light"] #page-minigames .mines-board-top{color:#536f83}
+html[data-theme="light"] #page-minigames .mines-board-top span:last-child{color:#087da9}
+html[data-theme="light"] #page-minigames .mines-cell{
+ background:linear-gradient(145deg,#fff,#eaf5fb);border-color:#c4dce9;color:#2789b8;
+ box-shadow:inset 0 1px #fff,0 4px 10px #31556b12;
+}
+html[data-theme="light"] #page-minigames .mines-cell:not(:disabled):hover{
+ background:linear-gradient(145deg,#f4fcff,#dff3fb);border-color:#54bde3;
+ box-shadow:0 7px 16px #19a8d52b;
+}
+html[data-theme="light"] #page-minigames .mines-cell:disabled{opacity:.88}
+html[data-theme="light"] #page-minigames .mines-cell.revealed.gem{
+ background:radial-gradient(circle at 35% 20%,#c7f5e4,#e8fbf4 75%);
+ border-color:#6bcba6;color:#087b59;box-shadow:inset 0 0 14px #4ad99a22,0 3px 10px #36b98720;
+}
+html[data-theme="light"] #page-minigames .mines-cell.bomb,
+html[data-theme="light"] #page-minigames .mines-cell.mine-shown{
+ background:radial-gradient(circle at 35% 20%,#ffe0e2,#f8cdd2 75%);
+ border-color:#e58b94;color:#a52e43;box-shadow:0 3px 12px #d74d5d20;
+}
+html[data-theme="light"] #page-minigames .mines-cell.mine-shown{opacity:.9}
+html[data-theme="light"] #page-minigames .mines-payout-strip{
+ background:#eaf3f8;border:1px solid #d1e0e9;border-radius:10px;padding:7px;
+}
+html[data-theme="light"] #page-minigames .mines-payout-track>div{
+ background:linear-gradient(145deg,#fff,#f4f8fb);border-color:#d5e2eb;color:#526f84;
+ box-shadow:0 3px 8px #34536b08;
+}
+html[data-theme="light"] #page-minigames .mines-payout-track>div b{color:#34556c}
+html[data-theme="light"] #page-minigames .mines-payout-track>div small{color:#647d90}
+html[data-theme="light"] #page-minigames .mines-payout-track>div.current{
+ background:linear-gradient(145deg,#e5f8ff,#d3f0fb);border-color:#43b4e4;
+ box-shadow:0 0 0 2px #43b4e422,0 4px 10px #2487b51a;
+}
+html[data-theme="light"] #page-minigames .mines-payout-track>div.current b{color:#087da9}
+html[data-theme="light"] #page-minigames .mines-payout-track>div.current small{color:#35647b}
+html[data-theme="light"] #page-minigames .mines-rules span{
+ background:#f4f9fc;border-color:#d3e2eb;color:#526e82;
+}
+html[data-theme="light"] #page-minigames .mines-rules span:first-child{background:#eaf8f2;border-color:#c4e6d6;color:#287454}
+html[data-theme="light"] #page-minigames .mines-rules span:nth-child(2){background:#fff0f1;border-color:#f0cdd1;color:#9c4651}
+html[data-theme="light"] #page-minigames .mines-rules span:nth-child(3){background:#edf7fc;border-color:#cfe3ee;color:#35657d}
