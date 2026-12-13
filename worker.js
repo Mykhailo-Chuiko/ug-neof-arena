@@ -81,6 +81,20 @@ async function ensureResourceDimensions(db) {
   await db.prepare("UPDATE resources SET image_width=442,image_height=438 WHERE category IN ('skin_male','skin_female','skin') AND image_width=64 AND image_height=64").run();
 }
 async function ensureTournamentRegistrationTables(db){const columns=await db.prepare("PRAGMA table_info(tournaments)").all();const names=new Set((columns.results||[]).map(c=>c.name));if(!names.has("scheduled_at"))await db.prepare("ALTER TABLE tournaments ADD COLUMN scheduled_at TEXT").run();if(!names.has("capacity"))await db.prepare("ALTER TABLE tournaments ADD COLUMN capacity INTEGER NOT NULL DEFAULT 16").run();await db.prepare(`CREATE TABLE IF NOT EXISTS tournament_registrations(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,user_id INTEGER NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,telegram TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,user_id),UNIQUE(tournament_id,game_id))`).run();}
+async function ensureBracketTables(db){
+ const cols=await db.prepare("PRAGMA table_info(tournaments)").all(),names=new Set((cols.results||[]).map(c=>c.name));
+ for(const [name,def] of [["tournament_type","TEXT NOT NULL DEFAULT 'classic'"],["team_size","INTEGER NOT NULL DEFAULT 1"],["bracket_capacity","INTEGER NOT NULL DEFAULT 16"],["bracket_generated","INTEGER NOT NULL DEFAULT 0"]])if(!names.has(name))await db.prepare("ALTER TABLE tournaments ADD COLUMN "+name+" "+def).run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS tournament_bracket_teams(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,team_name TEXT NOT NULL,captain_user_id INTEGER NOT NULL,telegram TEXT NOT NULL,male_skin TEXT NOT NULL,female_skin TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,team_name),UNIQUE(tournament_id,captain_user_id))").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS tournament_bracket_members(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,team_id INTEGER NOT NULL,member_order INTEGER NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,UNIQUE(tournament_id,game_id),UNIQUE(team_id,member_order))").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS tournament_bracket_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_number INTEGER NOT NULL,match_number INTEGER NOT NULL,team_a_id INTEGER,team_b_id INTEGER,score_a INTEGER,score_b INTEGER,winner_team_id INTEGER,status TEXT NOT NULL DEFAULT 'pending',source_a_id INTEGER,source_b_id INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_number,match_number))").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS tournament_rules(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,rule_text TEXT NOT NULL,sort_order INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function advanceBracket(db,tid){
+ const result=await db.prepare("SELECT * FROM tournament_bracket_matches WHERE tournament_id=? ORDER BY round_number,match_number").bind(tid).all(),rows=result.results||[],byId=new Map(rows.map(x=>[Number(x.id),x]));
+ for(const m of rows){if(Number(m.round_number)===1)continue;const a=byId.get(Number(m.source_a_id)),b=byId.get(Number(m.source_b_id));if(!a||!b||a.status!=="completed"||b.status!=="completed")continue;const ta=a.winner_team_id||null,tb=b.winner_team_id||null;await db.prepare("UPDATE tournament_bracket_matches SET team_a_id=?,team_b_id=?,winner_team_id=?,status=? WHERE id=?").bind(ta,tb,(ta||tb||null),(!ta||!tb)?"completed":"pending",m.id).run();m.team_a_id=ta;m.team_b_id=tb;m.winner_team_id=ta||tb||null;m.status=(!ta||!tb)?"completed":"pending";}
+ const finalRound=Math.max(0,...rows.map(x=>Number(x.round_number))),final=rows.find(x=>Number(x.round_number)===finalRound);if(final&&final.status==="completed"&&final.winner_team_id)await db.prepare("UPDATE tournaments SET status='completed' WHERE id=?").bind(tid).run();
+}
+
 async function ensureUserProfileTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id INTEGER PRIMARY KEY, avatar_data TEXT, snow_amount INTEGER, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
   const columns = await db.prepare("PRAGMA table_info(user_profiles)").all();
@@ -957,12 +971,23 @@ async function handleApi(request, env) {
     return json({ players: result.results || [] });
   }
   if (method === "GET" && path === "/api/tournaments") {
-    await ensureTournamentRegistrationTables(db);
-    const result = await db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count,
-      (SELECT COUNT(*) FROM tournament_registrations r WHERE r.tournament_id=t.id) AS registration_count,
-      EXISTS(SELECT 1 FROM tournament_registrations r WHERE r.tournament_id=t.id AND r.user_id=?) AS is_registered
-      FROM tournaments t ORDER BY CASE WHEN t.status='upcoming' THEN 0 ELSE 1 END, t.scheduled_at ASC, t.created_at DESC`).bind(user.id).all();
-    return json({ tournaments: result.results || [] });
+    await ensureTournamentRegistrationTables(db);await ensureBracketTables(db);
+    const result=await db.prepare(`SELECT t.*,(SELECT COUNT(*) FROM matches m WHERE m.tournament_id=t.id) AS match_count,
+      CASE WHEN t.tournament_type='bracket' THEN (SELECT COUNT(*) FROM tournament_bracket_teams bt WHERE bt.tournament_id=t.id) ELSE (SELECT COUNT(*) FROM tournament_registrations r WHERE r.tournament_id=t.id) END AS registration_count,
+      CASE WHEN t.tournament_type='bracket' THEN EXISTS(SELECT 1 FROM tournament_bracket_teams bt WHERE bt.tournament_id=t.id AND bt.captain_user_id=?) ELSE EXISTS(SELECT 1 FROM tournament_registrations r WHERE r.tournament_id=t.id AND r.user_id=?) END AS is_registered
+      FROM tournaments t ORDER BY CASE WHEN t.status='upcoming' THEN 0 ELSE 1 END,t.scheduled_at ASC,t.created_at DESC`).bind(user.id,user.id).all();
+    return json({tournaments:result.results||[]});
+  }
+  if(method==="POST"&&path==="/api/tournaments/bracket"){
+    if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);
+    await ensureBracketTables(db);
+    const b=await readBody(request),title=safeText(b.title,100),description=safeText(b.description,1000),scheduledAt=safeText(b.scheduled_at,40),teamSize=Number(b.team_size),capacity=Number(b.capacity),date=new Date(scheduledAt);
+    if(title.length<3)return json({error:"Назва турніру має містити щонайменше 3 символи"},400);
+    if(![1,2,3,4,5].includes(teamSize))return json({error:"Некоректний формат команди"},400);
+    if(![4,8,16,32,64].includes(capacity))return json({error:"Кількість команд має бути 4, 8, 16, 32 або 64"},400);
+    if(!scheduledAt||!Number.isFinite(date.getTime())||date.getTime()<=Date.now())return json({error:"Вкажи коректні дату й час у майбутньому."},400);
+    const made=await db.prepare("INSERT INTO tournaments(title,description,status,scheduled_at,capacity,tournament_type,team_size,bracket_capacity) VALUES(?,?,'upcoming',?,?,'bracket',?,?)").bind(title,description||null,date.toISOString(),capacity,teamSize,capacity).run();
+    return json({success:true,tournament:{id:made.meta.last_row_id,title,description,status:"upcoming",scheduled_at:date.toISOString(),tournament_type:"bracket",team_size:teamSize,capacity}},201);
   }
   if (method === "POST" && path === "/api/tournaments") {
     if (!isAdmin(user)) return json({ error: "Недостатньо прав доступу" }, 403);
@@ -976,12 +1001,56 @@ async function handleApi(request, env) {
     await db.batch(Array.from({ length: 6 }, (_, i) => db.prepare("INSERT INTO matches (tournament_id, match_number) VALUES (?, ?)").bind(id, i + 1)));
     return json({ success: true, tournament: { id, title, description, status: "upcoming", scheduled_at:scheduledDate.toISOString(), capacity:16 } }, 201);
   }
+  const bracketRoute=path.match(/^\\/api\\/tournaments\\/(\\d+)\\/(team-register|bracket-start|rules)(?:\\/(\\d+))?$/);
+  if(bracketRoute){
+   await ensureBracketTables(db);const tid=Number(bracketRoute[1]),action=bracketRoute[2],rid=Number(bracketRoute[3]||0),t=await db.prepare("SELECT * FROM tournaments WHERE id=?").bind(tid).first();
+   if(!t)return json({error:"Турнір не знайдено"},404);if(t.tournament_type!=="bracket")return json({error:"Ця дія доступна лише для турнірів із сіткою"},400);
+   if(action==="team-register"&&method==="POST"){
+    if(t.status!=="upcoming"||t.bracket_generated||(t.scheduled_at&&new Date(t.scheduled_at).getTime()<=Date.now()))return json({error:"Реєстрація на цей турнір уже закрита."},400);
+    const b=await readBody(request),name=safeText(b.team_name,60),telegram=safeText(b.telegram,100),male=safeText(b.male_skin,100),female=safeText(b.female_skin,100),members=Array.isArray(b.members)?b.members:[];
+    if(name.length<2||!telegram||!male||!female)return json({error:"Заповни назву команди, Telegram та обидва поля скінів. Якщо жіночий скін не використовується — постав прочерк."},400);
+    if(members.length!==Number(t.team_size))return json({error:"Кількість гравців не відповідає формату турніру."},400);
+    const clean=members.map(x=>({nickname:safeText(x.nickname,40),game_id:safeText(x.game_id,30)}));
+    if(clean.some(x=>x.nickname.length<2||!x.game_id)||clean[0].game_id!==String(user.game_id))return json({error:"Першим учасником має бути твій акаунт. Перевір нікнейм та ігровий ID кожного гравця."},400);
+    if(new Set(clean.map(x=>x.game_id)).size!==clean.length)return json({error:"У команді не можуть повторюватися ігрові ID."},400);
+    if(await db.prepare("SELECT id FROM tournament_bracket_teams WHERE tournament_id=? AND captain_user_id=?").bind(tid,user.id).first())return json({error:"Ти вже зареєстрував команду на цей турнір."},409);
+    if(await db.prepare("SELECT id FROM tournament_bracket_teams WHERE tournament_id=? AND team_name=? COLLATE NOCASE").bind(tid,name).first())return json({error:"Команда з такою назвою вже зареєстрована."},409);
+    for(const x of clean)if(await db.prepare("SELECT id FROM tournament_bracket_members WHERE tournament_id=? AND game_id=?").bind(tid,x.game_id).first())return json({error:"Гравець з ID "+x.game_id+" уже зареєстрований у цьому турнірі."},409);
+    const count=await db.prepare("SELECT COUNT(*) AS total FROM tournament_bracket_teams WHERE tournament_id=?").bind(tid).first();if(Number(count?.total||0)>=Number(t.bracket_capacity))return json({error:"Усі командні місця вже зайняті."},409);
+    const made=await db.prepare("INSERT INTO tournament_bracket_teams(tournament_id,team_name,captain_user_id,telegram,male_skin,female_skin) VALUES(?,?,?,?,?,?)").bind(tid,name,user.id,telegram,male,female).run(),teamId=made.meta.last_row_id;
+    await db.batch(clean.map((x,i)=>db.prepare("INSERT INTO tournament_bracket_members(tournament_id,team_id,member_order,nickname,game_id) VALUES(?,?,?,?,?)").bind(tid,teamId,i+1,x.nickname,x.game_id)));
+    return json({success:true,team_id:teamId},201);
+   }
+   if(action==="rules"&&method==="GET"){const q=await db.prepare("SELECT id,rule_text,sort_order FROM tournament_rules WHERE tournament_id=? ORDER BY sort_order,id").bind(tid).all();return json({rules:q.results||[]});}
+   if(action==="rules"&&method==="POST"){if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);const b=await readBody(request),rule=safeText(b.rule_text,1500);if(rule.length<3)return json({error:"Правило має містити щонайменше 3 символи"},400);const q=await db.prepare("SELECT COUNT(*) AS total FROM tournament_rules WHERE tournament_id=?").bind(tid).first(),made=await db.prepare("INSERT INTO tournament_rules(tournament_id,rule_text,sort_order) VALUES(?,?,?)").bind(tid,rule,Number(q?.total||0)).run();return json({success:true,id:made.meta.last_row_id},201);}
+   if(action==="rules"&&rid&&method==="PATCH"){if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);const b=await readBody(request),rule=safeText(b.rule_text,1500);if(rule.length<3)return json({error:"Правило має містити щонайменше 3 символи"},400);const q=await db.prepare("UPDATE tournament_rules SET rule_text=? WHERE id=? AND tournament_id=?").bind(rule,rid,tid).run();if(!q.meta.changes)return json({error:"Правило не знайдено"},404);return json({success:true});}
+   if(action==="rules"&&rid&&method==="DELETE"){if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);await db.prepare("DELETE FROM tournament_rules WHERE id=? AND tournament_id=?").bind(rid,tid).run();return json({success:true});}
+   if(action==="bracket-start"&&method==="POST"){
+    if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);if(t.bracket_generated)return json({error:"Сітка вже сформована."},409);
+    const q=await db.prepare("SELECT id FROM tournament_bracket_teams WHERE tournament_id=? ORDER BY created_at,id").bind(tid).all(),teams=q.results||[];if(teams.length<2)return json({error:"Для запуску потрібно щонайменше дві команди."},400);
+    const cap=Number(t.bracket_capacity),roundCount=Math.log2(cap),roundIds=[];
+    for(let round=1;round<=roundCount;round++){const ids=[];for(let n=1;n<=cap/Math.pow(2,round);n++){const a=round===1?null:roundIds[round-2][(n-1)*2],b=round===1?null:roundIds[round-2][(n-1)*2+1],made=await db.prepare("INSERT INTO tournament_bracket_matches(tournament_id,round_number,match_number,source_a_id,source_b_id) VALUES(?,?,?,?,?)").bind(tid,round,n,a,b).run();ids.push(made.meta.last_row_id);}roundIds.push(ids);}
+    for(let i=0;i<cap/2;i++){const a=teams[i*2]?.id||null,b=teams[i*2+1]?.id||null;await db.prepare("UPDATE tournament_bracket_matches SET team_a_id=?,team_b_id=?,winner_team_id=?,status=? WHERE id=?").bind(a,b,a||b||null,(!a||!b)?"completed":"pending",roundIds[0][i]).run();}
+    await db.prepare("UPDATE tournaments SET bracket_generated=1,status='active' WHERE id=?").bind(tid).run();await advanceBracket(db,tid);return json({success:true,team_count:teams.length,round_count:roundCount});
+   }
+  }
   const tournamentMatch = path.match(/^\/api\/tournaments\/(\d+)(?:\/(roulette|exclusions|status|delete|register))?$/);
   if (tournamentMatch) {
     const tournamentId = Number(tournamentMatch[1]), action = tournamentMatch[2] || "";
     const tournament = await db.prepare("SELECT * FROM tournaments WHERE id = ?").bind(tournamentId).first();
     if (!tournament) return json({ error: "Турнір не знайдено" }, 404);
     if (!action && method === "GET") {
+      await ensureTournamentRegistrationTables(db);await ensureBracketTables(db);
+      if(tournament.tournament_type==="bracket"){
+       const [ts,ms,bs,rs]=await Promise.all([
+        db.prepare("SELECT bt.id,bt.team_name,bt.telegram,bt.male_skin,bt.female_skin,bt.created_at,u.nickname AS captain_nickname FROM tournament_bracket_teams bt JOIN users u ON u.id=bt.captain_user_id WHERE bt.tournament_id=? ORDER BY bt.created_at,bt.id").bind(tournamentId).all(),
+        db.prepare("SELECT team_id,member_order,nickname,game_id FROM tournament_bracket_members WHERE tournament_id=? ORDER BY team_id,member_order").bind(tournamentId).all(),
+        db.prepare("SELECT * FROM tournament_bracket_matches WHERE tournament_id=? ORDER BY round_number,match_number").bind(tournamentId).all(),
+        db.prepare("SELECT id,rule_text,sort_order FROM tournament_rules WHERE tournament_id=? ORDER BY sort_order,id").bind(tournamentId).all()
+       ]);
+       const members=ms.results||[],teams=(ts.results||[]).map(x=>({...x,telegram:isAdmin(user)?x.telegram:null,members:members.filter(m=>Number(m.team_id)===Number(x.id))}));
+       return json({tournament,teams,bracket_matches:bs.results||[],rules:rs.results||[]});
+      }
       await ensureTournamentRegistrationTables(db);
       const [matches,registrations]=await Promise.all([
         db.prepare(`SELECT m.*, g.nickname AS guest_nickname, o.nickname AS opponent_nickname FROM matches m LEFT JOIN users g ON g.id=m.guest_id LEFT JOIN users o ON o.id=m.opponent_id WHERE m.tournament_id=? ORDER BY m.match_number`).bind(tournamentId).all(),
@@ -1011,6 +1080,10 @@ async function handleApi(request, env) {
         db.prepare("DELETE FROM matches WHERE tournament_id=?").bind(tournamentId),
         db.prepare("DELETE FROM exclusions WHERE tournament_id=?").bind(tournamentId),
         db.prepare("DELETE FROM tournament_registrations WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM tournament_bracket_members WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM tournament_bracket_teams WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM tournament_bracket_matches WHERE tournament_id=?").bind(tournamentId),
+        db.prepare("DELETE FROM tournament_rules WHERE tournament_id=?").bind(tournamentId),
         db.prepare("DELETE FROM tournaments WHERE id=?").bind(tournamentId)
       ]);
       return json({ success: true });
@@ -1094,6 +1167,15 @@ async function handleApi(request, env) {
       await db.prepare("INSERT INTO match_messages (match_id,user_id,message) VALUES (?,?,?)").bind(matchId,user.id,message).run();
       return json({ success: true }, 201);
     }
+  }
+  const bracketResult=path.match(/^\\/api\\/bracket-matches\\/(\\d+)\\/result$/);
+  if(bracketResult&&method==="POST"){
+   if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);await ensureBracketTables(db);
+   const id=Number(bracketResult[1]),b=await readBody(request),winner=Number(b.winner_team_id),a=Number(b.score_a),c=Number(b.score_b),m=await db.prepare("SELECT * FROM tournament_bracket_matches WHERE id=?").bind(id).first();
+   if(!m)return json({error:"Матч не знайдено"},404);if(m.status==="completed")return json({error:"Результат уже зафіксований."},409);
+   if(![Number(m.team_a_id),Number(m.team_b_id)].includes(winner)||!Number.isInteger(a)||!Number.isInteger(c)||a<0||c<0||a===c)return json({error:"Вкажи переможця та коректний рахунок без нічиєї."},400);
+   if((winner===Number(m.team_a_id)&&a<=c)||(winner===Number(m.team_b_id)&&c<=a))return json({error:"Переможець має мати більший рахунок."},400);
+   await db.prepare("UPDATE tournament_bracket_matches SET winner_team_id=?,score_a=?,score_b=?,status='completed' WHERE id=?").bind(winner,a,c,id).run();await advanceBracket(db,Number(m.tournament_id));return json({success:true});
   }
   if (path === "/api/resources" && method === "GET") {
     await ensureResourceDimensions(db);
