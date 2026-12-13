@@ -31,7 +31,16 @@ function showRegister(){$("loginForm").classList.add("hidden");$("registerForm")
 function showLogin(){$("registerForm").classList.add("hidden");$("loginForm").classList.remove("hidden");$("authMessage").textContent="";}
 function showAuth(){if(supportNotificationPoller){clearInterval(supportNotificationPoller);supportNotificationPoller=null;}$("fortuneWheelDock")?.classList.add("hidden");$("fortuneWheelModal")?.classList.add("hidden");if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}currentUser=null;$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLogin();}
 function renderAvatar(data){const letter=(currentUser?.nickname||"U")[0].toUpperCase();["avatar","profileAvatar"].forEach(id=>{const el=$(id);if(!el)return;el.textContent="";el.style.backgroundImage=data?"url("+JSON.stringify(data)+")":"";el.classList.toggle("has-image",!!data);if(!data)el.textContent=letter;});}
-function startPresenceHeartbeat(){const ping=()=>{api("/presence",{method:"POST"}).catch(()=>{});if($("page-players")?.classList.contains("active")&&isAdmin())loadPlayers();};ping();if(!presenceTimer)presenceTimer=setInterval(ping,30000);}
+function startPresenceHeartbeat(){
+ const ping=()=>{api("/presence",{method:"POST"}).catch(()=>{});if($("page-players")?.classList.contains("active")&&isAdmin())loadPlayers();};
+ const stop=()=>{if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}};
+ const resume=()=>{if(document.hidden){stop();return;}ping();if(!presenceTimer)presenceTimer=setInterval(ping,30000);};
+ if(!document.documentElement.dataset.presenceVisibilityBound){
+  document.documentElement.dataset.presenceVisibilityBound="1";
+  document.addEventListener("visibilitychange",()=>{if(currentUser)resume();},{passive:true});
+ }
+ resume();
+}
 function applySnowAmount(amount){const n=Math.max(0,Math.min(180,Math.round(Number(amount)||0))),slider=$("snowAmount"),value=$("snowAmountValue");if(slider)slider.value=String(n);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}
 async function saveSnowPreference(amount){try{await api("/me/preferences",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({snow_amount:amount})});if(window.ugSaveSnowAmount)window.ugSaveSnowAmount();}catch(e){toast("Не вдалося зберегти налаштування снігу: "+e.message);}}
 function initSnowControl(serverAmount=null){const slider=$("snowAmount"),value=$("snowAmountValue");if(!slider)return;const initial=serverAmount!==null&&serverAmount!==undefined?serverAmount:(window.ugGetSnowAmount?window.ugGetSnowAmount():Number(slider.value));applySnowAmount(initial);if(slider.dataset.bound)return;slider.dataset.bound="1";slider.addEventListener("input",()=>{const n=Number(slider.value);if(value)value.textContent=String(n);if(window.ugSetSnowAmount)window.ugSetSnowAmount(n);});slider.addEventListener("change",()=>saveSnowPreference(Number(slider.value)));}
