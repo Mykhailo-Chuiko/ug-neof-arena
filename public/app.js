@@ -1088,7 +1088,7 @@ function renderMinesPayoutStrip(){
 function selectMinesCount(count){if(![3,5,10,20].includes(Number(count)))return;minesBombCount=Number(count);document.querySelectorAll("[data-mines-count]").forEach(b=>b.classList.toggle("active",Number(b.dataset.minesCount)===minesBombCount));$("minesBombCount").textContent=minesBombCount;renderMinesPayoutStrip();}
 async function startMinesGame(){
  if(minesBusy)return;const stake=Number($("minesStakeInput").value);
- if(!Number.isInteger(stake)||stake<2||stake>50){toast("Ставка має бути від 2 до 50 UG COIN.");return;}
+ if(!Number.isInteger(stake)||stake<10||stake>500){toast("Ставка має бути від 10 до 500 UG COIN.");return;}
  if(stake>guessWalletBalance){toast("Недостатньо UG COIN на балансі.");return;}
  minesBusy=true;$("minesStartBtn").disabled=true;
  try{const d=await post("/minigames/mines/start",{stake,bombs:minesBombCount});resetMinesBoard();minesGameId=d.game_id;minesStake=stake;minesActive=true;minesRevealed=0;minesMultiplier=1;guessWalletBalance=Number(d.balance);$("minesBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("minesSetup").classList.add("hidden");$("minesActiveControls").classList.remove("hidden");$("minesStatus").textContent="Раунд розпочато. Обирай клітинки!";$("minesRoundStatus").textContent="РАУНД АКТИВНИЙ";document.querySelectorAll(".mines-cell").forEach(c=>{c.disabled=false;});updateMinesStats(d);}catch(e){toast(e.message);}finally{minesBusy=false;$("minesStartBtn").disabled=false;}
