@@ -271,6 +271,20 @@ async function handleApi(request, env) {
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
 
+  if(path==="/api/leaderboards"&&method==="GET"){
+    await ensureMiniGameTables(db);
+    await ensureWalletTables(db);
+    await ensureUserProfileTable(db);
+    const base="SELECT u.id,u.nickname,COALESCE(w.balance,0) AS balance,COALESCE(mp.total_xp,0) AS total_xp,COALESCE(mp.games_played,0) AS games_played,COALESCE(mp.wins,0) AS wins,COALESCE(mp.losses,0) AS losses,up.avatar_data FROM users u LEFT JOIN wallet_balances w ON w.user_id=u.id LEFT JOIN minigame_profiles mp ON mp.user_id=u.id LEFT JOIN user_profiles up ON up.user_id=u.id";
+    const [coins,xp,activity,count]=await Promise.all([
+      db.prepare(base+" ORDER BY COALESCE(w.balance,0) DESC,u.nickname COLLATE NOCASE ASC LIMIT 50").all(),
+      db.prepare(base+" ORDER BY COALESCE(mp.total_xp,0) DESC,u.nickname COLLATE NOCASE ASC LIMIT 50").all(),
+      db.prepare(base+" ORDER BY COALESCE(mp.games_played,0) DESC,COALESCE(mp.wins,0) DESC,u.nickname COLLATE NOCASE ASC LIMIT 50").all(),
+      db.prepare("SELECT COUNT(*) AS total FROM users").first()
+    ]);
+    const normalize=row=>({id:Number(row.id),nickname:row.nickname,balance:Number(row.balance||0),total_xp:Number(row.total_xp||0),games_played:Number(row.games_played||0),wins:Number(row.wins||0),losses:Number(row.losses||0),avatar_data:row.avatar_data||null});
+    return json({players_count:Number(count?.total||0),coins:(coins.results||[]).map(normalize),xp:(xp.results||[]).map(normalize),activity:(activity.results||[]).map(normalize)});
+  }
   if(path.startsWith("/api/support/")){
     await ensureSupportTables(db);
     await closeExpiredSupportTickets(db);
