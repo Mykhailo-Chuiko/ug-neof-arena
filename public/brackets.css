@@ -69,4 +69,4 @@ html[data-theme="light"] .bracket-team.is-placeholder{color:#70899a}
  #page-leaderboard .leaderboard-card-head{padding:13px}
  #page-leaderboard .leaderboard-card-head h3{font-size:13px}
 }
-html[data-theme="light"] @media(max-width:600px){#page-leaderboard .leaderboard-table tbody tr{background:#fff;border-color:#d7e2eb}#page-leaderboard #leaderboardActivity td:nth-child(3),#page-leaderboard #leaderboardActivity td:nth-child(4),#page-leaderboard #leaderboardActivity td:nth-child(5){background:#edf4f8;color:#38566b}}
+@media(max-width:600px){html[data-theme="light"] #page-leaderboard .leaderboard-table tbody tr{background:#fff;border-color:#d7e2eb}html[data-theme="light"] #page-leaderboard #leaderboardActivity td:nth-child(3),html[data-theme="light"] #page-leaderboard #leaderboardActivity td:nth-child(4),html[data-theme="light"] #page-leaderboard #leaderboardActivity td:nth-child(5){background:#edf4f8;color:#38566b}}
