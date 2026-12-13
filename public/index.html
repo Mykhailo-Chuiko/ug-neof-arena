@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
 <link rel="stylesheet" href="style.css?v=20261213-forbs-hero-filled-layout">
-<script src="app.js?v=20261213-forbs-leader-v1" defer></script>
+<script src="app.js?v=20261213-premium-system-v1" defer></script>
 </head>
 <body>
 <div id="authScreen" class="auth-wrap">
@@ -64,6 +64,7 @@
   <button id="playersNavButton" data-page="players" onclick="go('players',this)"><span class="ico">♙</span><span class="navtext">Гравці</span></button>
   <button data-page="profile" onclick="go('profile',this)"><span class="ico">◈</span><span class="navtext">Мій профіль</span></button>
   <button data-page="wallet" onclick="go('wallet',this)"><span class="ico">₵</span><span class="navtext">Гаманець</span></button>
+  <button data-page="premium" onclick="go('premium',this)"><span class="ico">♛</span><span class="navtext">Преміум</span><span class="premium-nav-crown">✦</span></button>
   <button data-page="minigames" onclick="go('minigames')"><span class="ico">✦</span><span class="navtext">Мініігри</span></button>
   <button data-page="leaderboard" onclick="go('leaderboard')"><span class="ico">♛</span><span class="navtext">Forbs Leader</span></button>
   <button data-page="gifts" onclick="go('gifts',this)"><span class="ico">✧</span><span class="navtext">Подарунки</span></button>
@@ -139,6 +140,32 @@
    <div id="walletHistory"><div class="empty">Завантаження історії…</div></div>
   </div>
  </section>
+
+ <section id="page-premium" class="page">
+  <div class="premium-hero">
+   <div class="premium-hero-copy"><div class="eyebrow">UG NEOF ARENA · EXCLUSIVE MEMBERSHIP</div><h2>PREMIUM <span>STATUS</span></h2><p>Більше можливостей, власний стиль та закритий простір спільноти.</p><div class="premium-hero-pills"><span>✦ 30 ДНІВ</span><span>♛ PREMIUM CHAT</span><span>🎁 DAILY REWARDS</span></div></div>
+   <div class="premium-hero-art" aria-hidden="true">♛<span>✦</span></div>
+  </div>
+  <div class="premium-overview-grid">
+   <article class="card premium-status-card"><div class="premium-card-top"><div><span class="premium-kicker">ТВІЙ СТАТУС</span><h3 id="premiumStatusTitle">Premium не активний</h3></div><span id="premiumStatusBadge" class="premium-status-badge inactive">INACTIVE</span></div><div class="premium-expiry"><span>ДІЄ ДО</span><strong id="premiumExpiry">—</strong></div><p id="premiumStatusDescription" class="muted">Відкрий усі преміум-можливості за 250 UG COIN на 30 днів.</p><div class="premium-purchase-row"><div><strong>250 <small>UG COIN</small></strong><span>30 днів доступу</span></div><button id="premiumPurchaseBtn" class="btn primary" type="button" onclick="buyPremium()">Придбати преміум <span>→</span></button></div></article>
+   <article class="card premium-roulette-card"><div class="premium-card-top"><div><span class="premium-kicker">DAILY PREMIUM REWARD</span><h3>Преміум-рулетка</h3></div><span class="premium-roulette-icon">🎁</span></div><p class="muted">Один прокрут раз на 24 години. Усередині — UG COIN, тимчасові бафи та імунітет.</p><div class="premium-prize-preview"><span>₵ Монети</span><span>⚡ Бафи</span><span>🛡️ Імунітет</span></div><button id="premiumSpinBtn" class="btn secondary premium-spin-btn" type="button" onclick="spinPremiumRoulette()" disabled>Крутити рулетку</button><p id="premiumSpinCooldown" class="sub">Потрібен активний преміум-статус.</p><div id="premiumSpinResult" class="premium-spin-result hidden" aria-live="polite"></div></article>
+  </div>
+  <div class="premium-feature-grid">
+   <article class="card premium-feature-card"><span class="premium-feature-icon">💬</span><div><span class="premium-kicker">EXCLUSIVE COMMUNITY</span><h3>Закритий преміум-чат</h3><p class="muted">Спілкуйся з іншими власниками активного преміуму. Доступ перевіряється сервером.</p></div><button class="btn secondary small" type="button" onclick="openPremiumChat()">Відкрити чат</button></article>
+   <article class="card premium-feature-card"><span class="premium-feature-icon">✧</span><div><span class="premium-kicker">YOUR IDENTITY</span><h3>Стиль нікнейму</h3><p class="muted">Обери шрифт та емодзі, які відображатимуться поруч із твоїм ніком у чаті й профілі.</p></div><button class="btn secondary small" type="button" onclick="focusPremiumSettings()">Налаштувати</button></article>
+   <article class="card premium-feature-card"><span class="premium-feature-icon">◐</span><div><span class="premium-kicker">INTERFACE THEMES</span><h3>Тема інтерфейсу</h3><p class="muted">Перемикайся між світлою та темною темами. Після завершення преміуму повернеться стандартна.</p></div><button class="btn secondary small" type="button" onclick="focusPremiumSettings()">Обрати тему</button></article>
+  </div>
+  <div class="premium-settings-layout">
+   <section id="premiumSettingsCard" class="card premium-settings-card"><div class="eyebrow">PERSONALIZATION</div><h3>Налаштування преміуму</h3><p class="muted">Обраний шрифт та емодзі збережуться після завершення статусу. Застосування преміум-оформлення працює лише за активної підписки.</p>
+    <div class="field"><label for="premiumFontSelect">Шрифт нікнейму</label><select id="premiumFontSelect" class="input"><option value="inter">Inter · стандартний</option><option value="serif">Serif · класичний</option><option value="mono">Monospace · техно</option><option value="rounded">Rounded · м'який</option></select></div>
+    <div class="field"><label for="premiumEmojiSelect">Емодзі біля нікнейму</label><select id="premiumEmojiSelect" class="input"><option value="">Без емодзі</option><option>✨</option><option>👑</option><option>💎</option><option>⚡</option><option>🔥</option><option>🌙</option><option>🎯</option><option>🦊</option><option>🐉</option><option>🌟</option><option>🪽</option><option>🍀</option></select></div>
+    <div class="field"><label for="premiumThemeSelect">Тема інтерфейсу</label><select id="premiumThemeSelect" class="input"><option value="dark">Темна · стандартна</option><option value="light">Світла · біла</option></select></div>
+    <div class="premium-settings-actions"><button id="premiumSaveSettingsBtn" class="btn primary" type="button" onclick="savePremiumCustomization()">Зберегти налаштування</button><span id="premiumSettingsMessage" class="sub"></span></div>
+   </section>
+   <section id="premiumChatCard" class="card premium-chat-card"><div class="premium-chat-head"><div><div class="eyebrow">PRIVATE SPACE</div><h3>Преміум-чат</h3><p class="muted">Лише для гравців з активним Premium.</p></div><span class="premium-chat-lock">🔒</span></div><div id="premiumChatMessages" class="premium-chat-messages"><div class="empty">Відкрий чат, щоб завантажити повідомлення.</div></div><form id="premiumChatForm" class="premium-chat-form" onsubmit="sendPremiumChatMessage(event)"><input id="premiumChatInput" class="input" maxlength="800" placeholder="Напиши повідомлення…" autocomplete="off" required><button class="btn primary" type="submit" aria-label="Надіслати повідомлення">➤</button></form><p id="premiumChatNotice" class="sub">Чат доступний лише з активним преміум-статусом.</p></section>
+  </div>
+ </section>
+
  <section id="page-leaderboard" class="page">
   <div class="leaderboard-hero">
    <div class="leaderboard-hero-glow" aria-hidden="true">♛</div>
