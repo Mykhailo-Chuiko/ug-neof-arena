@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
 <link rel="stylesheet" href="style.css?v=20261213-forbs-hero-filled-layout">
-<script src="app.js?v=20261213-premium-system-v1" defer></script>
+<script src="app.js?v=20261213-premium-system-v2" defer></script>
 </head>
 <body>
 <div id="authScreen" class="auth-wrap">
@@ -148,7 +148,7 @@
   </div>
   <div class="premium-overview-grid">
    <article class="card premium-status-card"><div class="premium-card-top"><div><span class="premium-kicker">ТВІЙ СТАТУС</span><h3 id="premiumStatusTitle">Premium не активний</h3></div><span id="premiumStatusBadge" class="premium-status-badge inactive">INACTIVE</span></div><div class="premium-expiry"><span>ДІЄ ДО</span><strong id="premiumExpiry">—</strong></div><p id="premiumStatusDescription" class="muted">Відкрий усі преміум-можливості за 250 UG COIN на 30 днів.</p><div class="premium-purchase-row"><div><strong>250 <small>UG COIN</small></strong><span>30 днів доступу</span></div><button id="premiumPurchaseBtn" class="btn primary" type="button" onclick="buyPremium()">Придбати преміум <span>→</span></button></div></article>
-   <article class="card premium-roulette-card"><div class="premium-card-top"><div><span class="premium-kicker">DAILY PREMIUM REWARD</span><h3>Преміум-рулетка</h3></div><span class="premium-roulette-icon">🎁</span></div><p class="muted">Один прокрут раз на 24 години. Усередині — UG COIN, тимчасові бафи та імунітет.</p><div class="premium-prize-preview"><span>₵ Монети</span><span>⚡ Бафи</span><span>🛡️ Імунітет</span></div><button id="premiumSpinBtn" class="btn secondary premium-spin-btn" type="button" onclick="spinPremiumRoulette()" disabled>Крутити рулетку</button><p id="premiumSpinCooldown" class="sub">Потрібен активний преміум-статус.</p><div id="premiumSpinResult" class="premium-spin-result hidden" aria-live="polite"></div></article>
+   <article class="card premium-roulette-card"><div class="premium-card-top"><div><span class="premium-kicker">DAILY PREMIUM REWARD</span><h3>Преміум-рулетка</h3></div><span class="premium-roulette-icon">🎁</span></div><p class="muted">Один прокрут раз на 24 години. Усередині — UG COIN, тимчасові бафи та імунітет.</p><div class="premium-prize-preview"><span>₵ Монети</span><span>⚡ Бафи</span><span>🛡️ Імунітет</span></div><button id="premiumSpinBtn" class="btn secondary premium-spin-btn" type="button" onclick="spinPremiumRoulette()" disabled>Крутити рулетку</button><p id="premiumSpinCooldown" class="sub">Потрібен активний преміум-статус.</p><div id="premiumSpinResult" class="premium-spin-result hidden" aria-live="polite"></div><div id="premiumActiveEffects" class="premium-active-effects" aria-live="polite"><span class="sub">Активних бафів поки немає.</span></div></article>
   </div>
   <div class="premium-feature-grid">
    <article class="card premium-feature-card"><span class="premium-feature-icon">💬</span><div><span class="premium-kicker">EXCLUSIVE COMMUNITY</span><h3>Закритий преміум-чат</h3><p class="muted">Спілкуйся з іншими власниками активного преміуму. Доступ перевіряється сервером.</p></div><button class="btn secondary small" type="button" onclick="openPremiumChat()">Відкрити чат</button></article>
