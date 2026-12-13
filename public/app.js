@@ -200,7 +200,7 @@ async function decidePasswordReset(id,decision){
 }
 $("loginFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/login",{email:$("loginEmail").value.trim(),password:$("loginPassword").value});const verified=await api("/me");if(!verified?.authenticated||!verified.user)throw Error("Не вдалося зберегти авторизацію. Перевір налаштування cookie браузера та спробуй ще раз.");showApp(verified.user);}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
 $("registerFormElement").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{const d=await post("/register",{nickname:$("regNick").value.trim(),game_id:$("regGameId").value.trim(),email:$("regEmail").value.trim(),telegram:$("regTelegram").value.trim(),password:$("regPassword").value});$("registerFormElement").reset();showApp(d.user);toast("Акаунт створено.");}catch(x){$("authMessage").textContent=x.message;}finally{if(b)b.disabled=false;}});
-function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));const targetPage=$("page-"+page);targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");targetPage.classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",gifts:"Подарунки",support:"Підтримка",minigames:"Мініігри",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="profile")refreshProfileStats();if(page==="home")loadTournaments();if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();if(page==="support")loadSupportTickets();if(page==="minigames")loadMiniGames();}
+function go(page){if(!document.getElementById("page-"+page))return;if(["control","resources","players"].includes(page)&&!isAdmin()){toast("Цей розділ доступний лише власнику та заступнику.");return;}document.querySelectorAll(".page").forEach(n=>n.classList.remove("active"));const targetPage=$("page-"+page);targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");targetPage.classList.add("active");document.querySelectorAll(".nav button").forEach(n=>n.classList.toggle("active",n.dataset.page===page));$("pageTitle").textContent=({home:"Головна",tournaments:"Турніри",live:"Пряма трансляція",players:"Гравці",profile:"Мій профіль",wallet:"Гаманець",gifts:"Подарунки",support:"Підтримка",minigames:"Мініігри",leaderboard:"Forbs Leader",control:"Панель керування",resources:"Керування ресурсами"})[page]||"UG Neof Arena";if(page==="profile")refreshProfileStats();if(page==="home")loadTournaments();if(page==="players")loadPlayers();if(page==="tournaments")loadTournaments();if(page==="resources")loadResources();if(page==="control")loadAdmin();if(page==="wallet")loadWallet();if(page==="support")loadSupportTickets();if(page==="minigames")loadMiniGames();if(page==="leaderboard")loadLeaderboards();}
 function goByName(p){go(p);}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function loadPlayers(){try{const d=await api("/players");players=d.players||[];playersCurrentPage=1;renderPlayers();}catch(e){$("playersTable").innerHTML='<tr><td colspan="6" class="empty">'+esc(e.message)+'</td></tr>';$("playersPagination").innerHTML="";}}
@@ -818,6 +818,37 @@ function toggleFortuneWheel(){toggleAnimatedUI("fortuneWheelModal");}
 function closeFortuneWheel(){concealUI("fortuneWheelModal");}
 window.toggleFortuneWheel=toggleFortuneWheel;window.closeFortuneWheel=closeFortuneWheel;
 
+function leaderboardIdentity(player,rank){
+ const initial=esc((player.nickname||"U").trim().charAt(0).toUpperCase()||"U");
+ const avatar=player.avatar_data?'<img src="'+esc(player.avatar_data)+'" alt="" loading="lazy" decoding="async">':'<span>'+initial+'</span>';
+ const medal=rank===1?"🥇":rank===2?"🥈":rank===3?"🥉":String(rank).padStart(2,"0");
+ return '<div class="leaderboard-player"><span class="leaderboard-rank">'+medal+'</span><span class="leaderboard-avatar">'+avatar+'</span><b>'+esc(player.nickname||"Гравець")+'</b></div>';
+}
+function renderLeaderboardTable(targetId,rows,mode){
+ const target=$(targetId);if(!target)return;
+ if(!rows?.length){target.innerHTML='<tr><td colspan="'+(mode==="activity"?5:3)+'" class="empty">Поки що немає даних для рейтингу.</td></tr>';return;}
+ target.innerHTML=rows.map((player,index)=>{
+  const rank=index+1,top=rank<=3?' class="leaderboard-top-rank rank-'+rank+'"':"";
+  const identity='<td>'+leaderboardIdentity(player,rank)+'</td>';
+  if(mode==="coins")return '<tr'+top+'><td><span class="leaderboard-position">'+rank+'</span></td>'+identity+'<td><strong class="leaderboard-score coin-score">'+Number(player.balance||0).toLocaleString("uk-UA")+'</strong></td></tr>';
+  if(mode==="xp")return '<tr'+top+'><td><span class="leaderboard-position">'+rank+'</span></td>'+identity+'<td><strong class="leaderboard-score xp-score">'+Number(player.total_xp||0).toLocaleString("uk-UA")+' XP</strong></td></tr>';
+  const played=Number(player.games_played||0),wins=Number(player.wins||0),rate=played?Math.min(100,wins/played*100):0;
+  return '<tr'+top+'><td><span class="leaderboard-position">'+rank+'</span></td>'+identity+'<td>'+played.toLocaleString("uk-UA")+'</td><td>'+wins.toLocaleString("uk-UA")+'</td><td><span class="leaderboard-winrate">'+rate.toFixed(1)+'%</span></td></tr>';
+ }).join("");
+}
+async function loadLeaderboards(){
+ const ids=["leaderboardCoins","leaderboardXp","leaderboardActivity"];
+ ids.forEach(id=>{const el=$(id);if(el)el.innerHTML='<tr><td colspan="'+(id==="leaderboardActivity"?5:3)+'" class="empty">Оновлюємо рейтинг…</td></tr>';});
+ try{
+  const data=await api("/leaderboards");
+  $("leaderboardPlayersCount").textContent=Number(data.players_count||0).toLocaleString("uk-UA");
+  renderLeaderboardTable("leaderboardCoins",data.coins,"coins");
+  renderLeaderboardTable("leaderboardXp",data.xp,"xp");
+  renderLeaderboardTable("leaderboardActivity",data.activity,"activity");
+ }catch(error){
+  ids.forEach(id=>{const el=$(id);if(el)el.innerHTML='<tr><td colspan="'+(id==="leaderboardActivity"?5:3)+'" class="empty">'+esc(error.message)+'</td></tr>';});
+ }
+}
 async function loadMiniGames(){
   const catalog=$("miniGameCatalog");
   try{
