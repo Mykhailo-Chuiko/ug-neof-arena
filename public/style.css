@@ -1491,3 +1491,6 @@ html[data-theme="light"] .premium-hero-pills span{background:#fff;color:#745a2e;
 html[data-theme="light"] .premium-feature-icon{background:#eaf5fb;border-color:#c7deeb}
 @media(max-width:900px){.premium-overview-grid,.premium-settings-layout{grid-template-columns:1fr}.premium-feature-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.premium-hero{min-height:0;padding:22px;gap:10px}.premium-hero-art{flex-basis:76px;width:76px;height:76px;border-radius:22px;font-size:45px}.premium-hero-art span{font-size:17px}.premium-hero h2{font-size:28px}.premium-hero-pills{gap:5px}.premium-hero-pills span{font-size:8px;padding:5px 6px}.premium-purchase-row{align-items:stretch;flex-direction:column}.premium-purchase-row button{width:100%}.premium-feature-grid{grid-template-columns:1fr}.premium-feature-card{display:grid;grid-template-columns:auto 1fr}.premium-feature-card button{grid-column:1/-1;width:100%}.premium-spin-result{flex-wrap:wrap}.premium-spin-result span{margin-left:0;flex-basis:100%}}
+
+.premium-active-effects{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.premium-active-effects>span{padding:6px 8px;border:1px solid #3c684f;border-radius:8px;background:#123729;color:#a5edc6;font-size:9px;font-weight:800}
+html[data-theme="light"] .premium-active-effects>span{background:#e8f7ef;border-color:#b6dfc6;color:#26744b}
