@@ -1798,3 +1798,54 @@ html[data-theme="light"] #page-minigames .mines-rules span{
 html[data-theme="light"] #page-minigames .mines-rules span:first-child{background:#eaf8f2;border-color:#c4e6d6;color:#287454}
 html[data-theme="light"] #page-minigames .mines-rules span:nth-child(2){background:#fff0f1;border-color:#f0cdd1;color:#9c4651}
 html[data-theme="light"] #page-minigames .mines-rules span:nth-child(3){background:#edf7fc;border-color:#cfe3ee;color:#35657d}
+
+
+/* LIGHT THEME QA — complete UG COINS wallet page */
+html[data-theme="light"] #page-wallet .wallet-hero{
+ background:radial-gradient(ellipse at 88% 10%,#d9f2ff 0,transparent 40%),linear-gradient(125deg,#fafdff,#e9f4fa 68%,#f3f8fc);
+ border-color:#c8dce9;box-shadow:0 12px 30px #31536b12;color:#20384c;
+}
+html[data-theme="light"] #page-wallet .wallet-hero .eyebrow{color:#087da9}
+html[data-theme="light"] #page-wallet .wallet-hero h2{color:#18364d}
+html[data-theme="light"] #page-wallet .wallet-hero p{color:#58758a}
+html[data-theme="light"] #page-wallet .wallet-balance{
+ background:radial-gradient(ellipse at 90% 0,#fff9e8 0,transparent 55%),linear-gradient(145deg,#fff8e7,#ffefc8);
+ border-color:#e5ce91;box-shadow:0 8px 22px #9d7a2518;
+}
+html[data-theme="light"] #page-wallet .wallet-balance span{color:#80601e}
+html[data-theme="light"] #page-wallet .wallet-balance strong{color:#654611;text-shadow:none}
+html[data-theme="light"] #page-wallet .wallet-balance small{color:#8b6b2c}
+html[data-theme="light"] #page-wallet .wallet-history-card{
+ background:linear-gradient(145deg,#fff,#f5f9fc);border-color:#d3e1ea;
+ box-shadow:0 9px 24px #34536b0b;color:#20384c;
+}
+html[data-theme="light"] #page-wallet .wallet-history-card h3{color:#1d3b52}
+html[data-theme="light"] #page-wallet .wallet-history-card .muted{color:#607b8f}
+html[data-theme="light"] #page-wallet .wallet-history-card .tag{
+ background:#eaf6fc;border-color:#c9e2ef;color:#176c91;
+}
+html[data-theme="light"] #page-wallet .wallet-transaction{
+ border-color:#dce6ed;border-radius:10px;padding:13px 10px;
+}
+html[data-theme="light"] #page-wallet .wallet-transaction:hover{
+ background:#edf7fc;padding-left:14px;padding-right:14px;
+}
+html[data-theme="light"] #page-wallet .wallet-transaction-icon.positive{
+ color:#168258;background:#e4f6ee;border-color:#b9e2ce;
+}
+html[data-theme="light"] #page-wallet .wallet-transaction-icon.negative{
+ color:#bd4354;background:#fff0f1;border-color:#f0cbd0;
+}
+html[data-theme="light"] #page-wallet .wallet-transaction-info b{color:#20384c}
+html[data-theme="light"] #page-wallet .wallet-transaction-info span{color:#61798b}
+html[data-theme="light"] #page-wallet .wallet-transaction-amount.positive{color:#168258}
+html[data-theme="light"] #page-wallet .wallet-transaction-amount.negative{color:#bd4354}
+html[data-theme="light"] #page-wallet #walletHistory .empty{
+ background:#f2f8fb;border:1px dashed #cbdde8;border-radius:12px;color:#60798c;padding:22px;
+}
+@media(max-width:600px){
+ html[data-theme="light"] #page-wallet .wallet-transaction{padding:12px 7px;gap:9px}
+ html[data-theme="light"] #page-wallet .wallet-transaction:hover{padding-left:9px;padding-right:9px}
+ html[data-theme="light"] #page-wallet .wallet-transaction-info b{font-size:12px}
+ html[data-theme="light"] #page-wallet .wallet-transaction-info span{font-size:10px}
+}
