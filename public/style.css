@@ -1660,3 +1660,49 @@ html[data-theme="light"] #page-control .support-ticket-row small{color:#607b8f}
 html[data-theme="light"] #page-control .support-ticket-row .support-ticket-status{color:#48677d}
 html[data-theme="light"] #page-control .support-ticket-row .support-ticket-mark{color:#087da9}
 html[data-theme="light"] #page-control .support-admin-panel .eyebrow{color:#087da9}
+
+
+/* LIGHT THEME QA — Premium roulette and every visible UG COIN balance */
+html[data-theme="light"] #page-premium .premium-roulette-card{
+ background:radial-gradient(ellipse at 92% 0,#e8ddff 0,transparent 42%),linear-gradient(145deg,#fff,#f4f7fc);
+ border-color:#d8cdea;color:#20384c;box-shadow:0 12px 30px #51407812;
+}
+html[data-theme="light"] #page-premium .premium-roulette-card .premium-kicker{color:#7256a5}
+html[data-theme="light"] #page-premium .premium-roulette-card h3{color:#263b55}
+html[data-theme="light"] #page-premium .premium-roulette-card>p,
+html[data-theme="light"] #page-premium .premium-roulette-card .sub{color:#536b80}
+html[data-theme="light"] #page-premium .premium-roulette-icon{
+ background:linear-gradient(145deg,#e8dcff,#cdb8f2);border-color:#b9a1df;color:#65449a;
+ box-shadow:inset 0 2px #fff,0 7px 16px #69519b20;
+}
+html[data-theme="light"] #page-premium .premium-prize-preview span{background:#f4f0fc;border-color:#ded3f0;color:#594777}
+html[data-theme="light"] #page-premium .premium-spin-btn{
+ background:linear-gradient(110deg,#d9c8fa,#b8dcf4);border:1px solid #b9a7dc;color:#34234f;box-shadow:0 7px 18px #7455a51c;
+}
+html[data-theme="light"] #page-premium .premium-spin-btn:disabled{background:#edf0f4;border-color:#d9e0e7;color:#8998a6;opacity:1}
+html[data-theme="light"] #page-premium .premium-spin-result{background:linear-gradient(120deg,#fff7df,#fff1c9);border-color:#e5cb83;color:#624817;box-shadow:0 6px 18px #9c772015}
+html[data-theme="light"] #page-premium .premium-spin-result strong,
+html[data-theme="light"] #page-premium .premium-spin-result b{color:#654817}
+html[data-theme="light"] #page-premium .premium-spin-result span{color:#806b43}
+html[data-theme="light"] #page-premium .premium-active-effects>span{background:#e8f7ef;border-color:#b6dfc6;color:#26744b}
+
+/* Consistent readable coin/balance surfaces */
+html[data-theme="light"] .wallet-topbar-balance{background:linear-gradient(110deg,#fff8e5,#fff1c9);border-color:#e4c879;color:#74551b;box-shadow:0 3px 12px #9d7a2512}
+html[data-theme="light"] .wallet-topbar-balance b{color:#684817}
+html[data-theme="light"] .wallet-balance{background:linear-gradient(145deg,#fff8e7,#ffefc4);border-color:#e4c879;box-shadow:0 8px 22px #9d7a2518}
+html[data-theme="light"] .wallet-balance span{color:#80601e}
+html[data-theme="light"] .wallet-balance strong{color:#654611;text-shadow:none}
+html[data-theme="light"] .wallet-balance small{color:#8b6b2c}
+html[data-theme="light"] .wallet-transaction{border-color:#dce6ed}
+html[data-theme="light"] .wallet-transaction-info b{color:#20384c}
+html[data-theme="light"] .wallet-transaction-info span{color:#61798b}
+html[data-theme="light"] .wallet-transaction-amount.positive{color:#168258}
+html[data-theme="light"] .wallet-transaction-amount.negative{color:#c04455}
+html[data-theme="light"] #page-minigames .minigames-summary-item:nth-child(2){background:linear-gradient(145deg,#fff9e9,#fff1ce);border-color:#ead49b}
+html[data-theme="light"] #page-minigames .minigames-summary-item:nth-child(2) .minigames-summary-icon{background:#f8e8bb;border-color:#e6cf91;color:#805d16}
+html[data-theme="light"] #page-minigames .minigames-summary-item:nth-child(2) b{color:#674a14}
+html[data-theme="light"] #page-minigames .mines-balance{background:linear-gradient(145deg,#fff9e9,#fff0c9);border-color:#e6cf91;color:#674a14;box-shadow:0 8px 20px #9d7a2512}
+html[data-theme="light"] #page-minigames .mines-balance span,
+html[data-theme="light"] #page-minigames .mines-balance small{color:#80652d}
+html[data-theme="light"] #page-minigames .mines-balance b{color:#634710}
+html[data-theme="light"] #page-leaderboard .leaderboard-card-icon.coin{background:#fff2ce;border-color:#e6cf91;color:#8a6418}
