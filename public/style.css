@@ -2009,3 +2009,21 @@ html[data-theme="light"] .topbar .top-right > .status-pill.wallet-topbar-balance
 .advent-task-option-icon{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:#43a9ff20;color:#9edcff;font-size:24px}.advent-task-option-copy{min-width:0}.advent-task-option-copy>span{font-size:9px;letter-spacing:1.5px;color:#e6bd69;font-weight:900}.advent-task-option-copy h3{font-size:16px;margin:5px 0}.advent-task-option-copy p{font-size:12px;line-height:1.5;color:#a4b6c9;margin:0 0 14px}.advent-task-option-actions{display:flex;flex-wrap:wrap;gap:7px}.advent-task-option-actions .btn{font-size:11px;padding:8px 11px}.advent-task-done{color:#6ce0b4;font-size:11px;letter-spacing:1px}
 .advent-task-bottom{margin-top:20px;padding-top:16px;border-top:1px solid #ffffff15;color:#8da6bd;font-size:12px;line-height:1.6}.advent-task-bottom .btn{margin-left:10px}
 @media(max-width:760px){.cyber-advent-shell{padding:28px 20px 18px;border-radius:20px}.cyber-advent-main{grid-template-columns:1fr;gap:4px}.cyber-advent-art{height:210px}.cyber-advent-crystal{width:115px;height:132px;font-size:65px}.cyber-advent-current{padding:22px}.cyber-advent-day-number{font-size:58px}.cyber-advent-footer{flex-direction:column}.advent-task-dialog{padding:27px 18px}.advent-task-options{grid-template-columns:1fr}}
+
+
+/* PERFORMANCE PACK · adaptive effects for lower-powered devices */
+html[data-performance="lite"] #ugSnowOverlay .ug-snowflake{ text-shadow:none; }
+html[data-performance="lite"] .cyber-advent-art:before{filter:none;opacity:.65}
+html[data-performance="lite"] .cyber-advent-crystal{filter:none;animation-duration:8s}
+html[data-performance="lite"] .cyber-advent-current,
+html[data-performance="lite"] .advent-task-overlay,
+html[data-performance="lite"] .ug-dialog-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-performance="lite"] .cyber-advent-shell,
+html[data-performance="lite"] .cyber-advent-current,
+html[data-performance="lite"] .advent-task-dialog,
+html[data-performance="lite"] .ug-dialog-card{box-shadow:0 10px 28px #0006}
+#ugSnowOverlay.is-paused .ug-snowflake{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ html{scroll-behavior:auto!important}
+}
