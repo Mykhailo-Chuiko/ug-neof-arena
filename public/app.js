@@ -73,13 +73,12 @@ function renderPremiumRouletteWheel(prizes){
  const wheel=$("premiumRouletteWheel"),symbols=$("premiumRouletteSymbols"),legend=$("premiumRouletteLegend");if(!wheel||!symbols||!legend||!Array.isArray(prizes))return;
  premiumRoulettePrizes=prizes;
  const colors=["#f4c96b","#8e68d8","#e9a7cb","#5c9fe1","#54c7b4","#c18a4c"];
- let cursor=0;const stops=[],nodes=[],items=[];
+ const sectorSize=prizes.length?360/prizes.length:0;const stops=[],nodes=[],items=[];
  prizes.forEach((p,i)=>{
-  const weight=Math.max(1,Number(p.weight)||1),start=cursor,end=cursor+weight*3.6,mid=cursor+weight*1.8;
+  const start=i*sectorSize,end=(i+1)*sectorSize,mid=start+sectorSize/2,weight=Math.max(1,Number(p.weight)||1);
   stops.push(colors[i%colors.length]+" "+start+"deg "+end+"deg");
   nodes.push('<span class="premium-wheel-symbol" style="--sector-mid:'+mid+'deg">'+esc(p.icon||"✦")+'</span>');
   items.push('<div class="premium-roulette-legend-item"><i style="--legend-color:'+colors[i%colors.length]+'"></i><span>'+esc(p.label)+'</span><small>'+weight+'%</small></div>');
-  cursor=end;
  });
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
  symbols.innerHTML=nodes.join("");legend.innerHTML=items.join("");
@@ -107,9 +106,7 @@ async function executePremiumRouletteSpin(){
   const d=await post("/premium/roulette",{});
   const prize=d.prize,index=premiumRoulettePrizes.findIndex(p=>p.id===prize.id);
   if(index<0)throw Error("Не вдалося визначити сектор виграшу.");
-  let cumulative=0;for(let i=0;i<index;i++)cumulative+=Math.max(1,Number(premiumRoulettePrizes[i].weight)||1);
-  const weight=Math.max(1,Number(premiumRoulettePrizes[index].weight)||1),total=premiumRoulettePrizes.reduce((s,p)=>s+Math.max(1,Number(p.weight)||1),0);
-  const center=(cumulative+weight/2)*360/total;
+  const center=(index+.5)*360/premiumRoulettePrizes.length;
   const current=((premiumRouletteRotation%360)+360)%360,target=(360-center%360+360)%360,delta=(target-current+360)%360;
   const start=premiumRouletteRotation;premiumRouletteRotation=start+360*8+delta;
   wheel.getAnimations().forEach(a=>a.cancel());wheel.style.transform="rotate("+start+"deg)";void wheel.offsetWidth;
