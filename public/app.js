@@ -1069,6 +1069,7 @@ async function openMinesGame(){
  $("minesSetup").classList.remove("hidden");$("minesActiveControls").classList.add("hidden");
  $("minesStatus").textContent="Обери ставку та кількість мін, щоб почати.";
  $("minesGamePanel").scrollIntoView({behavior:"smooth",block:"start"});
+ renderMinesPayoutStrip(0);
  try{const d=await api("/minigames/mines/state");guessWalletBalance=Number(d.balance||0);$("minesBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if(d.active){minesGameId=d.game_id;minesStake=Number(d.stake);minesBombCount=Number(d.bombs);minesActive=true;minesRevealed=0;selectMinesCount(minesBombCount);$("minesStakeInput").value=minesStake;$("minesSetup").classList.add("hidden");$("minesActiveControls").classList.remove("hidden");document.querySelectorAll(".mines-cell").forEach(c=>c.disabled=false);(d.revealed||[]).forEach(index=>{const cell=document.querySelector('[data-mines-cell="'+index+'"]');if(cell){cell.disabled=true;cell.classList.add("revealed","gem");cell.innerHTML="<span>💎</span>";}});updateMinesStats(d);$("minesStatus").textContent="Відновлено активний раунд. Продовжуй!";$("minesRoundStatus").textContent="РАУНД АКТИВНИЙ";}}
  catch(e){toast("Не вдалося перевірити активний раунд: "+e.message);}
 }
