@@ -1,8 +1,8 @@
 /* UG NEOF ARENA — bracket tournaments */
 const classicCreateTournament=window.createTournament;
 function bracketHideLegacyCreate(){const legacy=document.getElementById("createTournamentModal");if(legacy){legacy.classList.add("hidden");legacy.style.setProperty("display","none","important");}}
-function bracketModal(id){const n=document.getElementById(id);if(n)n.classList.add("hidden");if(id==="bracketCreateModal")bracketHideLegacyCreate();}
-function bracketShow(id){const n=document.getElementById(id);if(!n)return;document.querySelectorAll(".bracket-backdrop").forEach(x=>x.classList.add("hidden"));bracketHideLegacyCreate();n.style.position="fixed";n.style.inset="0";n.style.zIndex="2147483647";n.style.display="grid";n.classList.remove("hidden");}
+function bracketModal(id){const n=document.getElementById(id);if(n){n.classList.add("hidden");n.style.removeProperty("display");n.style.removeProperty("position");n.style.removeProperty("inset");n.style.removeProperty("z-index");}if(id==="bracketCreateModal")bracketHideLegacyCreate();}
+function bracketShow(id){const n=document.getElementById(id);if(!n)return;document.querySelectorAll(".bracket-backdrop").forEach(x=>{x.classList.add("hidden");x.style.removeProperty("display");});bracketHideLegacyCreate();n.classList.remove("hidden");}
 function bracketEsc(v){return typeof esc==="function"?esc(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function bracketInit(){
  if(document.getElementById("bracketCreateChoice"))return;
