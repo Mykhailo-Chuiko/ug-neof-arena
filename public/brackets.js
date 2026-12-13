@@ -1,7 +1,7 @@
 /* UG NEOF ARENA — bracket tournaments */
 const classicCreateTournament=window.createTournament;
 function bracketModal(id){const n=document.getElementById(id);if(n)n.classList.add("hidden");}
-function bracketShow(id){const n=document.getElementById(id);if(n)n.classList.remove("hidden");}
+function bracketShow(id){const n=document.getElementById(id);if(!n)return;const legacy=document.getElementById("createTournamentModal");if(legacy)legacy.classList.add("hidden");document.querySelectorAll(".bracket-backdrop").forEach(x=>x.classList.add("hidden"));n.style.zIndex="2147483647";n.classList.remove("hidden");}
 function bracketEsc(v){return typeof esc==="function"?esc(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function bracketInit(){
  if(document.getElementById("bracketCreateChoice"))return;
