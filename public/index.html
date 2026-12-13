@@ -384,7 +384,11 @@
     layer.id="ugSnowOverlay";
     layer.setAttribute("aria-hidden","true");
     const glyphs=["❄","❅","❆","✻"];
-    const defaultAmount=window.matchMedia("(max-width:700px)").matches?52:92;
+    const isMobile=window.matchMedia("(max-width:700px)").matches;
+    const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+    const lowPower=Number(navigator.deviceMemory||0)>0&&Number(navigator.deviceMemory)<=4||Number(navigator.hardwareConcurrency||0)>0&&Number(navigator.hardwareConcurrency)<=4||!!connection?.saveData;
+    if(lowPower)document.documentElement.dataset.performance="lite";
+    const defaultAmount=lowPower?(isMobile?14:24):(isMobile?52:92);
     let savedAmount=Number(localStorage.getItem("ugSnowAmount"));
     let amount=Number.isFinite(savedAmount)&&localStorage.getItem("ugSnowAmount")!==null?Math.max(0,Math.min(180,savedAmount)):defaultAmount;
     function createSnowflake(){
@@ -433,6 +437,7 @@
     window.ugSaveSnowAmount=function(){try{localStorage.setItem("ugSnowAmount",String(amount));}catch(e){}};
     window.ugGetSnowAmount=function(){return amount;};
     document.body.appendChild(layer);
+    document.addEventListener("visibilitychange",()=>layer.classList.toggle("is-paused",document.hidden),{passive:true});
     setSnowCount(amount);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountUGSnow,{once:true});
