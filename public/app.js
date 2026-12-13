@@ -38,6 +38,7 @@ function initSnowControl(serverAmount=null){const slider=$("snowAmount"),value=$
 function showApp(u){$("fortuneWheelDock")?.classList.remove("hidden");renderFortuneWheel();currentUser=u;startSupportNotificationPolling();loadFortuneWheelStatus();initSnowControl(u.snow_amount);startPresenceHeartbeat();$("authScreen").classList.add("hidden");$("app").classList.remove("hidden");$("roleLabel").textContent=roles[u.role]||"Гравець";renderAvatar(u.avatar_data||null);$("adminNav").classList.toggle("hidden",!isAdmin());$("playersNavButton").classList.toggle("hidden",!isAdmin());$("createTournamentBtn").classList.toggle("hidden",!isAdmin());$("ownerWalletAdmin").classList.toggle("hidden",!isAdmin());$("ownerPasswordResetAdmin").classList.toggle("hidden",u.role!=="owner");$("profileNick").textContent=u.nickname;$("profileEmail").textContent=u.email;$("editEmail").value=u.email||"";$("editTelegram").value=u.telegram||"";$("profileId").textContent=u.game_id;$("profileTelegram").textContent=u.telegram||"Не вказано";$("profileRole").textContent=roles[u.role]||"Гравець";renderProfileStats(u.stats||{});loadStats();loadWallet();applyPremiumAppearance(u);loadPremiumPage();goByName("home");window.setTimeout(checkWinnerAnnouncement,450);if(u.avatar_data===undefined||u.snow_amount===undefined)api("/me").then(d=>{if(currentUser&&String(currentUser.id)===String(d.user.id)){currentUser=d.user;renderAvatar(d.user.avatar_data||null);if(d.user.snow_amount===null||d.user.snow_amount===undefined)saveSnowPreference(Number($("snowAmount")?.value??(window.ugGetSnowAmount?window.ugGetSnowAmount():92)));else applySnowAmount(d.user.snow_amount);}}).catch(()=>{});}
 
 let premiumChatPoller=null,premiumChatOpened=false,premiumLastSpinAt=null,premiumExpiryTimer=null;
+let premiumCustomizationDraft={nickname_font:"inter",nickname_emoji:"",theme:"dark"};
 const premiumFontClass=font=>({inter:"premium-font-inter",serif:"premium-font-serif",mono:"premium-font-mono",rounded:"premium-font-rounded"})[font]||"premium-font-inter";
 function applyPremiumAppearance(user=currentUser){
  const active=!!user?.premium?.active,settings=user?.premium_customization||{};
@@ -46,6 +47,16 @@ function applyPremiumAppearance(user=currentUser){
  document.documentElement.dataset.theme=active&&settings.theme==="light"?"light":"dark";
  const nick=$("profileNick");
  if(nick){nick.className=active?premiumFontClass(settings.nickname_font):"";nick.textContent=(active&&settings.nickname_emoji?settings.nickname_emoji+" ":"")+(user?.nickname||"Гравець");}
+}
+function syncPremiumCustomizationChoices(){
+ document.querySelectorAll("[data-premium-font]").forEach(button=>button.classList.toggle("selected",button.dataset.premiumFont===premiumCustomizationDraft.nickname_font));
+ document.querySelectorAll("[data-premium-emoji]").forEach(button=>button.classList.toggle("selected",button.dataset.premiumEmoji===premiumCustomizationDraft.nickname_emoji));
+ document.querySelectorAll("[data-premium-theme]").forEach(button=>button.classList.toggle("selected",button.dataset.premiumTheme===premiumCustomizationDraft.theme));
+ const preview=$("premiumNicknamePreview");if(preview){preview.className=premiumFontClass(premiumCustomizationDraft.nickname_font);preview.textContent=(premiumCustomizationDraft.nickname_emoji?premiumCustomizationDraft.nickname_emoji+" ":"")+(currentUser?.nickname||"Гравець");}
+}
+function selectPremiumOption(key,value){
+ if(!["nickname_font","nickname_emoji","theme"].includes(key))return;
+ premiumCustomizationDraft[key]=value;syncPremiumCustomizationChoices();
 }
 function premiumDate(value){if(!value)return"—";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"—":d.toLocaleString("uk-UA",{dateStyle:"medium",timeStyle:"short"});}
 function updatePremiumSpinState(data){
@@ -64,10 +75,8 @@ async function loadPremiumPage(){
   if(desc)desc.textContent=d.active?"Усі чотири преміум-можливості відкриті. Повторна покупка додасть ще 30 днів до чинного терміну.":"Придбай преміум за 250 UG COIN на 30 днів. Якщо статус ще активний, термін буде продовжено.";
   if(buy){buy.disabled=Number(d.balance)<250;buy.innerHTML=Number(d.balance)<250?"Недостатньо UG COIN":"Придбати преміум <span>→</span>";}
   updatePremiumSpinState(d);
-  const font=$("premiumFontSelect"),emoji=$("premiumEmojiSelect"),theme=$("premiumThemeSelect");
-  if(font)font.value=d.customization?.nickname_font||"inter";
-  if(emoji)emoji.value=d.customization?.nickname_emoji||"";
-  if(theme)theme.value=d.customization?.theme||"dark";
+  premiumCustomizationDraft={nickname_font:d.customization?.nickname_font||"inter",nickname_emoji:d.customization?.nickname_emoji||"",theme:d.customization?.theme||"dark"};
+  syncPremiumCustomizationChoices();
   const settingsBtn=$("premiumSaveSettingsBtn");if(settingsBtn)settingsBtn.disabled=!d.active;
   const chatForm=$("premiumChatForm"),chatNotice=$("premiumChatNotice");
   if(chatForm)chatForm.classList.toggle("premium-chat-disabled",!d.active);
@@ -102,11 +111,12 @@ async function spinPremiumRoulette(){
  finally{if(btn)btn.disabled=false;}
 }
 async function savePremiumCustomization(){
- const payload={nickname_font:$("premiumFontSelect")?.value||"inter",nickname_emoji:$("premiumEmojiSelect")?.value||"",theme:$("premiumThemeSelect")?.value||"dark"};
+ const payload={...premiumCustomizationDraft};
  const btn=$("premiumSaveSettingsBtn"),message=$("premiumSettingsMessage");if(btn)btn.disabled=true;if(message)message.textContent="Збереження…";
  try{
   const d=await api("/premium/customization",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   if(currentUser){currentUser.premium_customization=d.customization;applyPremiumAppearance(currentUser);}
+  premiumCustomizationDraft={...d.customization};syncPremiumCustomizationChoices();
   if(message)message.textContent="Налаштування збережено.";
   toast("Преміум-оформлення оновлено.");
  }catch(e){if(message)message.textContent=e.message;toast(e.message);}
