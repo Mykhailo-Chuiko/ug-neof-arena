@@ -181,6 +181,7 @@ async function ensureAdventTables(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS advent_task_assignments(user_id INTEGER NOT NULL,day INTEGER NOT NULL,tasks_json TEXT NOT NULL,baselines_json TEXT NOT NULL,completed_task TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,day))").run();
 }
 async function recordAdventActivity(db,userId,activity){
+ await db.prepare("CREATE TABLE IF NOT EXISTS advent_activity(user_id INTEGER NOT NULL,activity TEXT NOT NULL,total INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,activity))").run();
  await db.prepare("INSERT INTO advent_activity(user_id,activity,total) VALUES(?,?,1) ON CONFLICT(user_id,activity) DO UPDATE SET total=total+1,updated_at=CURRENT_TIMESTAMP").bind(userId,activity).run();
 }
 async function ensureWalletTables(db) {
@@ -364,11 +365,18 @@ async function handleApi(request, env) {
     let assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
     if(!assignment){
       await ensureFortuneWheelTables(db);
-      const pool=[{id:"guess",title:"Вгадай число",description:"Заверши один повноцінний раунд у мінігрі «Вгадай число».",icon:"⌗",page:"minigames"},{id:"rps",title:"Камінь, ножиці, папір",description:"Зіграй один раунд у мінігрі проти системи.",icon:"✊",page:"minigames"}];
+      await ensureMiniGameTables(db);
+      const gameProfile=await db.prepare("SELECT level FROM minigame_profiles WHERE user_id=?").bind(user.id).first(),gameLevel=Number(gameProfile?.level||1);
+      const pool=[
+       {id:"guess",title:"Вгадай число",description:"Заверши один повноцінний раунд у мінігрі «Вгадай число».",icon:"⌗",page:"minigames"},
+       {id:"rps",title:"Камінь, ножиці, папір",description:"Зіграй один раунд у мінігрі проти системи.",icon:"✊",page:"minigames"}
+      ];
+      if(adminTest||gameLevel>=4)pool.push({id:"slots",title:"UG Slots",description:"Зроби одне обертання у мінігрі UG Slots.",icon:"🎰",page:"minigames"});
+      if(adminTest||gameLevel>=5)pool.push({id:"mines",title:"UG Mines",description:"Заверши один раунд у UG Mines: відкрий кристал і забери виграш або заверши раунд на міні.",icon:"💎",page:"minigames"});
       const wheel=await db.prepare("SELECT MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first();
       if(adminTest||!Number(wheel?.cooldown_seconds||0))pool.push({id:"wheel",title:"Колесо фортуни",description:"Зроби одне безкоштовне обертання колеса фортуни.",icon:"✦",page:"wheel"});
       for(let i=pool.length-1;i>0;i--){const j=secureRandomNumber(i);[pool[i],pool[j]]=[pool[j],pool[i]];}
-      const selected=pool.slice(0,2),activities=["guess","rps","wheel"],rows=await db.prepare("SELECT activity,total FROM advent_activity WHERE user_id=?").bind(user.id).all(),baselines=Object.fromEntries(activities.map(k=>[k,0]));for(const row of rows.results||[])baselines[row.activity]=Number(row.total||0);
+      const selected=pool.slice(0,2),activities=["guess","rps","slots","mines","wheel"],rows=await db.prepare("SELECT activity,total FROM advent_activity WHERE user_id=?").bind(user.id).all(),baselines=Object.fromEntries(activities.map(k=>[k,0]));for(const row of rows.results||[])baselines[row.activity]=Number(row.total||0);
       await db.prepare("INSERT OR IGNORE INTO advent_task_assignments(user_id,day,tasks_json,baselines_json) VALUES(?,?,?,?)").bind(user.id,day,JSON.stringify(selected),JSON.stringify(baselines)).run();
       assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
     }
@@ -797,6 +805,7 @@ async function handleApi(request, env) {
         await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=COALESCE(games_played,0)+1,losses=COALESCE(losses,0)+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,user.id).run();
         xpResult={level,xp,total_xp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp};
       }catch(error){console.error("UG Mines loss XP/stat update failed:",error);}
+      await recordAdventActivity(db,user.id,"mines");
       const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
       return json({success:true,bomb:true,mines,balance:Number(wallet?.balance||0),...xpResult});
     }
@@ -832,6 +841,7 @@ async function handleApi(request, env) {
     let level=Number(p?.level||1),xp=Number(p?.xp||0)+8,totalXp=Number(p?.total_xp||0)+8,required=miniGameXpRequired(level),leveledUp=false;
     if(xp>=required){xp-=required;level++;leveledUp=true;}
     await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,user.id).run();
+    await recordAdventActivity(db,user.id,"mines");
     return json({success:true,game_id:game.id,payout,balance:Number(credited?.balance||0),level,xp,total_xp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
   }
   if(path==="/api/minigames/slots/spin"&&method==="POST"){
@@ -899,6 +909,7 @@ async function handleApi(request, env) {
     let required=miniGameXpRequired(level),leveledUp=false;
     if(xp>=required){xp-=required;level++;leveledUp=true;}
     await db.prepare("UPDATE minigame_profiles SET level=?,xp=?,total_xp=?,games_played=games_played+1,wins=wins+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(level,xp,totalXp,payout>0||bonusAwarded>0?1:0,user.id).run();
+    await recordAdventActivity(db,user.id,"slots");
     const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
     return json({success:true,reels,grid,winning_lines:winningLines,stake,free_spin:freeSpin,payout,balance:Number(wallet?.balance||balance),free_spins:Number(newState?.free_spins||0),bonus_triggered:bonusAwarded>0,bonus_awarded:bonusAwarded,reward_xp:rewardXp,level,xp,total_xp:totalXp,xp_required:miniGameXpRequired(level),leveled_up:leveledUp});
   }
