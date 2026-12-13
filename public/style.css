@@ -1549,3 +1549,114 @@ html[data-theme="light"] *{scrollbar-color:#77c9ee #edf4f9}
 html[data-theme="light"] *::-webkit-scrollbar-track{background:#edf4f9;border-color:#d5e1eb}
 html[data-theme="light"] *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#9be1ff,#48aeda);border-color:#edf4f9}
 html[data-theme="light"] #ugSnowOverlay .ug-snowflake{color:rgba(28,157,220,.88)!important;text-shadow:0 0 5px rgba(75,190,240,.55),0 0 13px rgba(35,158,220,.28)!important}
+
+
+/* LIGHT THEME QA — Mini-games, profile, gifts, support and admin pages */
+html[data-theme="light"] #page-minigames .minigames-hero{background:radial-gradient(ellipse at 88% 45%,#d8f1ff 0,transparent 38%),linear-gradient(120deg,#f8fcff,#e7f3fa 70%,#f2f7fc);border-color:#c8dce9;box-shadow:0 14px 35px #31536b12}
+html[data-theme="light"] #page-minigames .minigames-hero-copy h2,html[data-theme="light"] #page-minigames .minigames-catalog-head h3{color:#18364d}
+html[data-theme="light"] #page-minigames .minigames-hero-copy p{color:#526f84}
+html[data-theme="light"] #page-minigames .minigames-hero .eyebrow{color:#087da9}
+html[data-theme="light"] #page-minigames .minigames-level-card{background:linear-gradient(145deg,#fff,#edf7fc);border-color:#c9e0ec;box-shadow:0 8px 22px #2e71931a}
+html[data-theme="light"] #page-minigames .minigames-level-top,html[data-theme="light"] #page-minigames .minigames-level-foot,html[data-theme="light"] #page-minigames .minigames-xp-line span{color:#58758a}
+html[data-theme="light"] #page-minigames .minigames-level-top b,html[data-theme="light"] #page-minigames .minigames-xp-line strong{color:#173b55}
+html[data-theme="light"] #page-minigames .minigames-summary-item{background:linear-gradient(145deg,#fff,#f3f9fc);border:1px solid #d6e4ed;box-shadow:0 7px 20px #34556b0b}
+html[data-theme="light"] #page-minigames .minigames-summary-item small{color:#617b8e}
+html[data-theme="light"] #page-minigames .minigames-summary-item b{color:#17364d}
+html[data-theme="light"] #page-minigames .minigame-tile{background:linear-gradient(145deg,#fff,#f1f7fb);border-color:#d1e0e9;color:#203c51;box-shadow:0 8px 22px #31536b0c}
+html[data-theme="light"] #page-minigames .minigame-tile:hover{background:#f4fbff;border-color:#83cce9;box-shadow:0 12px 28px #2487b51a}
+html[data-theme="light"] #page-minigames .minigame-tile-meta b{color:#1c3a50}
+html[data-theme="light"] #page-minigames .minigame-tile-meta small{color:#617b8e}
+html[data-theme="light"] #page-minigames .minigame-tile.locked{background:linear-gradient(145deg,#f1f5f8,#e8eef3);border-color:#d7e1e8}
+html[data-theme="light"] #page-minigames .guess-game-panel,html[data-theme="light"] #page-minigames .rps-game-panel{background:radial-gradient(ellipse at 82% 0,#e2f5ff 0,transparent 42%),linear-gradient(145deg,#fff,#edf5fa);border-color:#cbdfea;box-shadow:0 12px 30px #34536b12;color:#20384c}
+html[data-theme="light"] #page-minigames .guess-game-header h3,html[data-theme="light"] #page-minigames .rps-game-panel h3,html[data-theme="light"] #page-minigames .guess-game-result b{color:#18364d}
+html[data-theme="light"] #page-minigames .guess-game-main,html[data-theme="light"] #page-minigames .guess-game-aside{background:#f5f9fc;border-color:#d5e2eb;color:#28475d}
+html[data-theme="light"] #page-minigames .guess-number-display span,html[data-theme="light"] #page-minigames .guess-game-tip,html[data-theme="light"] #page-minigames .guess-feedback{color:#526f84}
+html[data-theme="light"] #page-minigames .guess-number-display strong{background:linear-gradient(145deg,#e8f7ff,#d6edfa);border-color:#a8d7ec;color:#087da9}
+html[data-theme="light"] #page-minigames .guess-history-row{background:#fff;border-color:#d9e5ed;color:#29475c}
+html[data-theme="light"] #page-minigames .rps-choice{background:linear-gradient(145deg,#fff,#edf6fb);border-color:#cbdfea;color:#23445b}
+html[data-theme="light"] #page-minigames .rps-choice:hover{border-color:#55b9e4;background:#f2fbff}
+html[data-theme="light"] #page-minigames .rps-result{background:#f4f9fc;border-color:#d3e1eb;color:#20384c}
+html[data-theme="light"] #page-minigames .mines-game-panel{background:radial-gradient(ellipse at 90% 0,#e0f4fc 0,transparent 42%),linear-gradient(145deg,#fff,#edf5fa 78%);border-color:#cbdfea;color:#20384c}
+html[data-theme="light"] #page-minigames .mines-header h3,html[data-theme="light"] #page-minigames .mines-balance b{color:#18364d}
+html[data-theme="light"] #page-minigames .mines-header p,html[data-theme="light"] #page-minigames .mines-balance span,html[data-theme="light"] #page-minigames .mines-balance small,html[data-theme="light"] #page-minigames .mines-setup>label,html[data-theme="light"] #page-minigames .mines-stat-card span{color:#58758a}
+html[data-theme="light"] #page-minigames .mines-sidebar,html[data-theme="light"] #page-minigames .mines-stat-card,html[data-theme="light"] #page-minigames .mines-note{background:linear-gradient(145deg,#f8fcff,#eaf3f8);border-color:#d1e1eb;color:#28475c}
+html[data-theme="light"] #page-minigames .mines-cell{background:linear-gradient(145deg,#fff,#eaf5fb);border-color:#c4dce9;color:#2789b8;box-shadow:0 4px 10px #31556b12}
+html[data-theme="light"] #page-minigames .mines-cell.revealed{background:linear-gradient(145deg,#e7f8ff,#d7edf8);border-color:#8bcde9}
+html[data-theme="light"] #page-minigames .mines-payout-strip{background:#eaf3f8;border-color:#d1e0e9}
+html[data-theme="light"] #page-minigames .mines-payout-track>div{background:#fff;border-color:#d5e2eb;color:#526f84}
+html[data-theme="light"] #page-minigames .mines-payout-track>div b{color:#34556c}
+html[data-theme="light"] #page-minigames .mines-payout-track>div.current{background:#e1f5fd;border-color:#43b4e4;box-shadow:0 0 0 2px #43b4e422}
+html[data-theme="light"] #page-minigames .mines-payout-track>div.current b{color:#087da9}
+/* Slots remains a deliberately dark arcade cabinet; keep its lettering bright in light mode. */
+html[data-theme="light"] #page-minigames .slots-game-panel{background:radial-gradient(ellipse at 12% 0,#39275c66,transparent 38%),linear-gradient(145deg,#111427,#0b1020 80%);border-color:#7554a0;color:#f8edff}
+html[data-theme="light"] #page-minigames .slots-game-panel h3,html[data-theme="light"] #page-minigames .slots-game-panel strong,html[data-theme="light"] #page-minigames .slots-game-panel b{color:#f8edff}
+html[data-theme="light"] #page-minigames .slots-game-panel p,html[data-theme="light"] #page-minigames .slots-game-panel small{color:#c2b9d3}
+html[data-theme="light"] #page-minigames .slots-game-panel .slots-result{color:#f8edff}
+html[data-theme="light"] #page-profile .profile-performance{background:linear-gradient(145deg,#f8fcff,#eaf4f9);border-color:#d1e2ec;box-shadow:0 8px 22px #34536b0c}
+html[data-theme="light"] #page-profile .profile-stat-kicker{color:#607b8f}
+html[data-theme="light"] #page-profile .profile-winrate-head b{color:#29485e}
+html[data-theme="light"] #page-profile .profile-winrate-track{background:#dfeaf1;border-color:#c8d9e4;box-shadow:inset 0 1px 3px #29465a1c}
+html[data-theme="light"] #page-profile .profile-match-stat{background:#fff;border:1px solid #d8e4ec;border-radius:10px}
+html[data-theme="light"] #page-profile .profile-match-stat strong{color:#1e4058}
+html[data-theme="light"] #page-profile .profile-match-stat.wins strong{color:#16865f}
+html[data-theme="light"] #page-profile .profile-match-stat.losses strong{color:#c34a58}
+html[data-theme="light"] #page-profile .profile-match-stat span,html[data-theme="light"] #page-profile .profile-stat-note{color:#617b8e}
+html[data-theme="light"] #page-profile .snow-settings,html[data-theme="light"] #page-profile .avatar-editor,html[data-theme="light"] #page-profile .contact-editor{background:linear-gradient(145deg,#fff,#f2f8fb);border:1px solid #d6e3ec;border-radius:13px;padding:15px;color:#29475c}
+html[data-theme="light"] #page-profile .snow-settings h3,html[data-theme="light"] #page-profile .avatar-editor h3,html[data-theme="light"] #page-profile .contact-editor h3{color:#1d3b52}
+html[data-theme="light"] #page-profile .snow-settings-head>strong{color:#087da9}
+html[data-theme="light"] #page-profile .snow-range{accent-color:#159bd0}
+html[data-theme="light"] #page-profile .snow-range-labels{color:#607b8f}
+html[data-theme="light"] #page-profile .profile-info-divider{background:#d9e5ed}
+html[data-theme="light"] #page-gifts .gifts-hero{background:radial-gradient(ellipse at 88% 12%,#d8f1ff 0,transparent 34%),linear-gradient(125deg,#fafdff,#eaf3f9 58%,#f2f6fc);border-color:#cbdfea;box-shadow:0 14px 34px #34536b12;color:#20384c}
+html[data-theme="light"] #page-gifts .gifts-hero h2{color:#18364d}
+html[data-theme="light"] #page-gifts .gifts-hero h2 span{color:#078bbd}
+html[data-theme="light"] #page-gifts .gifts-hero p{color:#526f84}
+html[data-theme="light"] #page-gifts .gifts-hero-note{color:#58758a}
+html[data-theme="light"] #page-gifts .gifts-process-section{background:linear-gradient(145deg,#fff,#edf5fa);border-color:#d1e0e9;color:#20384c}
+html[data-theme="light"] #page-gifts .gifts-process-heading h3{color:#1b3a51}
+html[data-theme="light"] #page-gifts .gifts-process-heading p,html[data-theme="light"] #page-gifts .gifts-process-foot p{color:#58758a}
+html[data-theme="light"] #page-gifts .gifts-process-step{background:linear-gradient(145deg,#fff,#f2f8fb);border-color:#d7e4ec;box-shadow:0 7px 18px #34536b0b}
+html[data-theme="light"] #page-gifts .gifts-process-step h4{color:#24465c}
+html[data-theme="light"] #page-gifts .gifts-process-step p{color:#607b8f}
+html[data-theme="light"] #page-gifts .gifts-step-number{color:#1389b8}
+html[data-theme="light"] #page-gifts .gifts-process-foot{background:#edf6fb;border-color:#d4e3ec;color:#29485e}
+html[data-theme="light"] #page-support .support-intro h2{color:#18364d}
+html[data-theme="light"] #page-support .support-intro p{color:#526f84}
+html[data-theme="light"] #page-support .support-create-card,html[data-theme="light"] #page-support .support-list-card{background:linear-gradient(145deg,#fff,#f5f9fc);border-color:#d3e1ea;color:#20384c}
+html[data-theme="light"] #page-support .support-card-heading h3,html[data-theme="light"] #page-support .support-list-heading h3{color:#1d3b52}
+html[data-theme="light"] #page-support .support-heading-icon{background:#e4f4fb;border-color:#c4dfed;color:#0788b8}
+html[data-theme="light"] #page-support .support-field-hint,html[data-theme="light"] #page-support .support-limit-note{color:#607b8f}
+html[data-theme="light"] .support-ticket-row{background:linear-gradient(110deg,#fff,#f1f7fb);border-color:#d4e1ea;color:#20384c;box-shadow:0 4px 12px #34536b0a}
+html[data-theme="light"] .support-ticket-row:hover{background:#f1faff;border-color:#83cce9}
+html[data-theme="light"] .support-ticket-main b{color:#1d3b52}
+html[data-theme="light"] .support-ticket-main small{color:#607b8f}
+html[data-theme="light"] .support-ticket-mark{background:#e5f4fb;border-color:#c5e0ed;color:#087da9}
+html[data-theme="light"] .support-ticket-status{background:#edf4f8;border-color:#d2e0e9;color:#48677d}
+html[data-theme="light"] .support-empty-state{background:#f5f9fc;border-color:#d8e4ec;color:#29475c}
+html[data-theme="light"] .support-empty-state b{color:#1d3b52}
+html[data-theme="light"] .support-empty-state p{color:#607b8f}
+html[data-theme="light"] .support-ticket-modal{background:rgba(222,237,247,.82)}
+html[data-theme="light"] .support-ticket-dialog,html[data-theme="light"] .support-player-lookup-dialog{background:linear-gradient(145deg,#fff,#edf5fa);border-color:#cbdfea;color:#20384c;box-shadow:0 25px 70px #29465a30}
+html[data-theme="light"] .support-ticket-dialog h2,html[data-theme="light"] .support-ticket-dialog h3{color:#1d3b52}
+html[data-theme="light"] .support-ticket-messages{background:#f3f8fb;border-color:#d6e3eb}
+html[data-theme="light"] .support-message{background:#fff;border-color:#d6e3eb;color:#29475c}
+html[data-theme="light"] .support-message p{color:#29475c}
+html[data-theme="light"] .support-message-head b{color:#087da9}
+html[data-theme="light"] .support-message-head span{color:#70879a}
+html[data-theme="light"] .support-admin-panel,html[data-theme="light"] #page-control .wallet-admin-panel,html[data-theme="light"] #page-control .admin-gift-letters-panel{background:linear-gradient(145deg,#fff,#f0f7fb);border-color:#cddfe9;color:#20384c;box-shadow:0 9px 25px #34536b0b}
+html[data-theme="light"] #page-control .support-admin-heading h3,html[data-theme="light"] #page-control .admin-gifts-entry h3,html[data-theme="light"] #page-control .wallet-admin-panel h3{color:#1d3b52}
+html[data-theme="light"] #page-control .support-admin-heading p,html[data-theme="light"] #page-control .admin-gifts-entry p,html[data-theme="light"] #page-control .wallet-admin-panel p{color:#58758a}
+html[data-theme="light"] #page-control .admin-gifts-entry{background:#f4f9fc;border-color:#d5e2eb;color:#29475c}
+html[data-theme="light"] #page-control .support-admin-filters .input{background:#fff;color:#20384c}
+html[data-theme="light"] #page-control .role-picker-mobile,html[data-theme="light"] #page-control .role-picker-menu{background:#fff;border-color:#cbdce7;color:#29475c}
+html[data-theme="light"] #page-control .role-picker-menu button{color:#29475c}
+html[data-theme="light"] #page-control .role-picker-menu button:hover{background:#eaf6fc}
+html[data-theme="light"] #page-control .notice{background:#edf6fb;border-color:#cbdfea;color:#45647a}
+html[data-theme="light"] #page-control .tag.gold{background:#fff6df;border-color:#ead6a4;color:#8a6424}
+html[data-theme="light"] #page-control .form-grid .field label{color:#405d72}
+html[data-theme="light"] #page-control .support-ticket-row{background:#fff}
+html[data-theme="light"] #page-control .support-ticket-row b{color:#1d3b52}
+html[data-theme="light"] #page-control .support-ticket-row small{color:#607b8f}
+html[data-theme="light"] #page-control .support-ticket-row .support-ticket-status{color:#48677d}
+html[data-theme="light"] #page-control .support-ticket-row .support-ticket-mark{color:#087da9}
+html[data-theme="light"] #page-control .support-admin-panel .eyebrow{color:#087da9}
