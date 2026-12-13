@@ -221,7 +221,7 @@ async function loadAdventCalendar(){
   else if(d.event_ended){$("adventDayKicker").textContent="EVENT CLOSED";$("adventDayNumber").innerHTML="30<span> / 30</span>";$("adventDayTitle").textContent="Подію завершено";$("adventDayDescription").textContent="Cyber Advent завершився 17 січня 2027 року. Дякуємо, що був частиною зимової події UG NEOF ARENA.";$("adventDayAction").innerHTML='<span class="cyber-advent-locked">ПОДІЮ ЗАВЕРШЕНО</span>';}
   else if(!d.active){$("adventDayKicker").textContent="EVENT STARTS SOON";$("adventDayNumber").innerHTML="19<span> DEC</span>";$("adventDayTitle").textContent="Підготовка до запуску";$("adventDayDescription").textContent="Перший день Cyber Advent відкриється 19 грудня 2026 року.";$("adventDayAction").innerHTML='<span class="cyber-advent-locked">ПОДІЯ ЩЕ НЕ ПОЧАЛАСЯ</span>';}
   else{
-   const missed=next<today,recovery=missed,free=!Number(d.free_recovery_used),cost=free?0:25*(Number(d.paid_recoveries||0)+1);
+   const missed=!d.admin_test&&next<today,recovery=missed,free=!Number(d.free_recovery_used),cost=free?0:25*(Number(d.paid_recoveries||0)+1);
    $("adventDayKicker").textContent=missed?"RECOVERY REQUIRED":"DAILY CHALLENGE";
    $("adventDayNumber").innerHTML=String(next).padStart(2,"0")+'<span> / 30</span>';
    $("adventDayTitle").textContent=missed?"Потрібно надолужити день "+next:"Твій виклик на сьогодні";
@@ -249,7 +249,7 @@ async function verifyAdventTask(taskId){
  catch(e){toast(e.message);}
 }
 async function claimAdventDay(day){
- const recovery=Number(day)<Number(adventState?.today_day||0),free=!Number(adventState?.free_recovery_used),cost=free?0:25*(Number(adventState?.paid_recoveries||0)+1);
+ const recovery=!adventState?.admin_test&&Number(day)<Number(adventState?.today_day||0),free=!Number(adventState?.free_recovery_used),cost=free?0:25*(Number(adventState?.paid_recoveries||0)+1);
  if(recovery&&!await ugDialog({title:"Відновлення дня",message:free?"Використати єдине безкоштовне відновлення?":"Відновити день за "+adventMoney(cost)+" UG COIN?",confirmText:"Підтвердити",cancelText:"Скасувати"}))return;
  try{const x=await api("/advent/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({day})});toast(x.message||"Подарунок отримано!");closeAdventTasks();await loadAdventCalendar();loadWallet();}
  catch(e){toast(e.message);}
