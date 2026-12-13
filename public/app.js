@@ -182,7 +182,7 @@ async function openPremiumChat(){
  premiumChatOpened=true;$("premiumChatCard")?.scrollIntoView({behavior:"smooth",block:"center"});
  await loadPremiumChat();
  if(premiumChatPoller)clearInterval(premiumChatPoller);
- premiumChatPoller=setInterval(()=>{if(document.getElementById("page-premium")?.classList.contains("active")&&premiumChatOpened)loadPremiumChat();},5000);
+ premiumChatPoller=setInterval(()=>{if(!document.hidden&&document.getElementById("page-premium")?.classList.contains("active")&&premiumChatOpened)loadPremiumChat();},5000);
 }
 async function loadPremiumChat(){
  const box=$("premiumChatMessages");if(!box)return;
@@ -380,7 +380,7 @@ async function requestPasswordReset(){
   passwordResetRequestId=d.request_id;passwordResetRequestKey=d.request_key;
   $("resetWaiting").classList.remove("hidden");$("resetNewPasswordBox").classList.add("hidden");
   $("resetMessage").textContent="Запит надіслано власнику. Очікуємо підтвердження…";
-  stopPasswordResetPolling();passwordResetPoller=setInterval(checkPasswordResetStatus,5000);await checkPasswordResetStatus();
+  stopPasswordResetPolling();passwordResetPoller=setInterval(()=>{if(!document.hidden)checkPasswordResetStatus();},5000);await checkPasswordResetStatus();
  }catch(e){$("resetMessage").textContent=e.message;}
  finally{$("resetSubmitBtn").disabled=false;}
 }
@@ -743,7 +743,7 @@ async function checkWinnerAnnouncement(){
 }
 function launchWinnerConfetti(){const layer=$("winnerConfetti");if(!layer||winnerConfettiMounted)return;winnerConfettiMounted=true;const colors=["#53d8ff","#78f0c0","#ffd36b","#ff78ad","#a98bff","#ffffff"];for(let i=0;i<105;i++){const piece=document.createElement("i");piece.className="winner-confetti-piece";piece.style.left=(Math.random()*100)+"%";piece.style.setProperty("--confetti-x",((Math.random()-.5)*260)+"px");piece.style.setProperty("--confetti-rotate",(Math.random()*900-450)+"deg");piece.style.setProperty("--confetti-duration",(2.8+Math.random()*3.8)+"s");piece.style.setProperty("--confetti-delay",(Math.random()*1.7)+"s");piece.style.setProperty("--confetti-color",colors[i%colors.length]);piece.style.setProperty("--confetti-shape",i%3===0?"50%":"2px");layer.appendChild(piece);}}
 async function acknowledgeWinnerAnnouncement(){const button=$("winnerAnnouncementConfirm");if(button)button.disabled=true;try{await api("/me/winner-notice/ack",{method:"POST"});$("winnerAnnouncement").classList.add("hidden");document.body.classList.remove("winner-announcement-open");if(button)button.disabled=false;}catch(e){if(button)button.disabled=false;toast(e.message||"Не вдалося підтвердити перегляд привітання.");}}
-async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats(),loadAdminSupportTickets()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";if(!$("adminGiftLettersPanel")?.classList.contains("hidden"))await loadAdminGiftLetters();if(currentUser?.role==="owner"){await loadPasswordResetRequests();if(!passwordResetAdminPoller)passwordResetAdminPoller=setInterval(()=>{if(currentUser?.role==="owner"&&$("page-control")?.classList.contains("active"))loadPasswordResetRequests();},15000);}}
+async function loadAdmin(){await Promise.all([loadPlayers(),loadTournaments(),loadResources(),loadStats(),loadAdminSupportTickets()]);$("adminSummary").textContent="У системі "+players.length+" гравців. Турнірів: "+tournaments.length+".";if(!$("adminGiftLettersPanel")?.classList.contains("hidden"))await loadAdminGiftLetters();if(currentUser?.role==="owner"){await loadPasswordResetRequests();if(!passwordResetAdminPoller)passwordResetAdminPoller=setInterval(()=>{if(!document.hidden&&currentUser?.role==="owner"&&$("page-control")?.classList.contains("active"))loadPasswordResetRequests();},15000);}}
 
 const supportCategories={game:"Гра і сервер",wallet:"Гаманець та UG COINS",tournaments:"Турніри та матчі",account:"Акаунт і профіль",player_report:"Скарга на гравця",other:"Інше питання"};
 const supportStatuses={open:"Відкрито",in_progress:"В роботі",waiting_user:"Чекає на тебе",closed:"Закрито"};
@@ -800,7 +800,7 @@ function renderSupportConversation(data){
  reply.classList.toggle("hidden",t.status==="closed");if(t.status==="closed"&&!box.querySelector(".support-closed-note"))box.insertAdjacentHTML("beforeend",'<div class="support-closed-note">Цей тікет закрито. Якщо проблема залишилася — створи нове звернення.</div>');if(t.status!=="closed")box.querySelector(".support-closed-note")?.remove();
 }
 async function refreshSupportConversation(silent=true){if(!currentSupportTicketId)return;try{const d=await api("/support/tickets/"+currentSupportTicketId);if(!currentSupportTicketId)return;renderSupportConversation(d);if(isAdmin())loadAdminSupportTickets();else loadSupportTickets();await loadSupportNotifications();}catch(e){if(!silent)toast(e.message);}}
-async function openSupportTicket(id){currentSupportTicketId=Number(id);$("supportTicketMessages").dataset.signature="";$("supportTicketMessages").innerHTML='<div class="empty">Завантаження переписки…</div>';revealUI("supportTicketModal");if(supportConversationPoller)clearInterval(supportConversationPoller);await refreshSupportConversation(false);supportConversationPoller=setInterval(()=>refreshSupportConversation(true),4000);}
+async function openSupportTicket(id){currentSupportTicketId=Number(id);$("supportTicketMessages").dataset.signature="";$("supportTicketMessages").innerHTML='<div class="empty">Завантаження переписки…</div>';revealUI("supportTicketModal");if(supportConversationPoller)clearInterval(supportConversationPoller);await refreshSupportConversation(false);supportConversationPoller=setInterval(()=>{if(!document.hidden)refreshSupportConversation(true);},4000);}
 function closeSupportTicket(){if(supportConversationPoller){clearInterval(supportConversationPoller);supportConversationPoller=null;}concealUI("supportTicketModal");currentSupportTicketId=null;currentSupportTicket=null;if(isAdmin()&&$("page-control")?.classList.contains("active"))loadAdminSupportTickets();else if($("page-support")?.classList.contains("active"))loadSupportTickets();}
 async function sendSupportMessage(event){event?.preventDefault();if(!currentSupportTicketId)return;const field=$("supportReplyText"),message=field.value.trim(),button=$("supportReplyBtn"),ticketId=currentSupportTicketId;if(!message)return;button.disabled=true;button.classList.add("is-sending");button.setAttribute("aria-busy","true");field.disabled=true;try{await post("/support/tickets/"+ticketId+"/messages",{message});if(currentSupportTicketId!==ticketId)return;if(field.value.trim()===message)field.value="";await refreshSupportConversation(true);toast("Відповідь надіслано.");}catch(e){toast(e.message);}finally{button.disabled=false;button.classList.remove("is-sending");button.removeAttribute("aria-busy");field.disabled=false;field.focus();}}
 async function setSupportTicketStatus(status){
@@ -810,7 +810,7 @@ async function setSupportTicketStatus(status){
 async function loadSupportNotifications(){
  if(!currentUser)return;try{const d=await api("/support/notifications"),count=Number(d.count||0);for(const id of ["supportNavBadge","adminSupportNavBadge"]){const el=$(id);if(el){el.textContent=count>99?"99+":String(count);el.classList.toggle("hidden",count<=0);}}}catch(e){console.warn("Support notifications:",e);}
 }
-function startSupportNotificationPolling(){if(supportNotificationPoller)clearInterval(supportNotificationPoller);loadSupportNotifications();supportNotificationPoller=setInterval(loadSupportNotifications,15000);}
+function startSupportNotificationPolling(){if(supportNotificationPoller)clearInterval(supportNotificationPoller);loadSupportNotifications();supportNotificationPoller=setInterval(()=>{if(!document.hidden)loadSupportNotifications();},15000);}
 
 function toggleRolePicker(){
  const menu=$("roleValueMenu"),button=$("roleValueMobile");if(!menu||!button)return;
