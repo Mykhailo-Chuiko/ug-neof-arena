@@ -47,15 +47,15 @@ window.submitBracketRegistration=async function(){
 function bracketTeamName(teams,id){return teams.find(t=>Number(t.id)===Number(id))?.team_name||"Очікування";}
 function renderBracketTree(data){
  const rounds=Math.log2(Number(data.tournament.bracket_capacity)||4),matches=data.bracket_matches||[],teams=data.teams||[];
- const names=["","1/ФІНАЛУ","1/8 ФІНАЛУ","1/4 ФІНАЛУ","ПІВФІНАЛ","ФІНАЛ"];
- let html='<div class="bracket-tree-scroll"><div class="bracket-tree" style="--bracket-rounds:'+rounds+'">';
- for(let r=1;r<=rounds;r++){const rows=matches.filter(m=>Number(m.round_number)===r);const label=r===rounds?"ФІНАЛ":(r===rounds-1?"ПІВФІНАЛ":(r===rounds-2?"1/4 ФІНАЛУ":(r===rounds-3?"1/8 ФІНАЛУ":"РАУНД "+r)));
- html+='<section class="bracket-round"><h4>'+label+'</h4><div class="bracket-round-matches">';
- for(const m of rows){const a=bracketTeamName(teams,m.team_a_id),b=bracketTeamName(teams,m.team_b_id),done=m.status==="completed",bye=done&&(!m.team_a_id||!m.team_b_id),win=Number(m.winner_team_id);
- html+='<article class="bracket-match '+(done?"is-complete":"")+' '+(bye?"is-bye":"")+'"><div class="bracket-match-top"><span>MATCH '+String(m.match_number).padStart(2,"0")+'</span><small>'+(bye?"АВТОПРОХІД":done?"ЗАВЕРШЕНО":(m.team_a_id&&m.team_b_id?"ОЧІКУЄ РЕЗУЛЬТАТ":"ОЧІКУЄ КОМАНД"))+'</small></div><div class="bracket-team '+(win===Number(m.team_a_id)&&done?"winner":"")+'"><b>'+bracketEsc(a)+'</b><strong>'+(m.score_a??"—")+'</strong></div><div class="bracket-team '+(win===Number(m.team_b_id)&&done?"winner":"")+'"><b>'+bracketEsc(b)+'</b><strong>'+(m.score_b??"—")+'</strong></div>'+(isAdmin()&&!done&&m.team_a_id&&m.team_b_id?'<button class="bracket-result-btn" onclick="openBracketResult('+m.id+')">Внести результат</button>':"")+'</article>';
- }
- html+='</div></section>';
- }
+ const labelFor=r=>r===rounds?"ФІНАЛ":(r===rounds-1?"ПІВФІНАЛ":(r===rounds-2?"1/4 ФІНАЛУ":(r===rounds-3?"1/8 ФІНАЛУ":"РАУНД "+r)));
+ const matchCard=m=>{const a=bracketTeamName(teams,m.team_a_id),b=bracketTeamName(teams,m.team_b_id),done=m.status==="completed",bye=done&&(!m.team_a_id||!m.team_b_id),win=Number(m.winner_team_id);
+ return '<article class="bracket-match '+(done?"is-complete":"")+' '+(bye?"is-bye":"")+'"><div class="bracket-match-top"><span>MATCH '+String(m.match_number).padStart(2,"0")+'</span><small>'+(bye?"АВТОПРОХІД":done?"ЗАВЕРШЕНО":(m.team_a_id&&m.team_b_id?"ОЧІКУЄ РЕЗУЛЬТАТ":"ОЧІКУЄ КОМАНД"))+'</small></div><div class="bracket-team '+(win===Number(m.team_a_id)&&done?"winner":"")+'"><b>'+bracketEsc(a)+'</b><strong>'+(m.score_a??"—")+'</strong></div><div class="bracket-team '+(win===Number(m.team_b_id)&&done?"winner":"")+'"><b>'+bracketEsc(b)+'</b><strong>'+(m.score_b??"—")+'</strong></div>'+(isAdmin()&&!done&&m.team_a_id&&m.team_b_id?'<button class="bracket-result-btn" onclick="openBracketResult('+m.id+')">Внести результат</button>':"")+'</article>';};
+ const roundsHtml=(r,side)=>{const all=matches.filter(m=>Number(m.round_number)===r),part=side==="left"?all.slice(0,Math.ceil(all.length/2)):side==="right"?all.slice(Math.ceil(all.length/2)):all;
+ return '<section class="bracket-round bracket-round-'+side+'"><h4>'+labelFor(r)+'</h4><div class="bracket-round-matches">'+part.map(matchCard).join("")+'</div></section>';};
+ let html='<div class="bracket-tree-scroll"><div class="bracket-tree bracket-tree-mirrored" style="--bracket-rounds:'+rounds+'">';
+ for(let r=1;r<rounds;r++)html+=roundsHtml(r,"left");
+ html+=roundsHtml(rounds,"center");
+ for(let r=rounds-1;r>=1;r--)html+=roundsHtml(r,"right");
  html+='</div></div>';
  const final=matches.find(m=>Number(m.round_number)===rounds),champion=final?.winner_team_id?bracketTeamName(teams,final.winner_team_id):"Ще не визначений";
  if(final?.winner_team_id)html+='<div class="bracket-champion"><span>🏆</span><small>ЧЕМПІОН ТУРНІРУ</small><b>'+bracketEsc(champion)+'</b></div>';
