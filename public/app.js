@@ -1081,11 +1081,18 @@ function minesCombinations(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let value
 function renderMinesPayoutStrip(activeIndex=0){
  const strip=$("minesPayoutStrip");if(!strip)return;
  const maxReveals=25-minesBombCount;
- const items=Array.from({length:maxReveals+1},(_,revealed)=>{
-  const multiplier=Math.max(1,minesCombinations(25,minesBombCount)/minesCombinations(25-revealed,minesBombCount)*0.96);
-  return '<div'+(revealed===activeIndex?' class="current"':'')+'><b>×'+multiplier.toFixed(2)+'</b><small>'+revealed+' '+(revealed===1?'кристал':revealed>=2&&revealed<=4?'кристали':'кристалів')+'</small></div>';
- }).join("");
- strip.innerHTML='<div class="mines-payout-track" style="transform:translateX(-'+(Math.max(0,activeIndex)*82)+'px)">'+items+'</div>';
+ let track=strip.querySelector(".mines-payout-track");
+ if(!track||Number(track.dataset.bombCount)!==minesBombCount){
+  const items=Array.from({length:maxReveals+1},(_,revealed)=>{
+   const multiplier=Math.max(1,minesCombinations(25,minesBombCount)/minesCombinations(25-revealed,minesBombCount)*0.96);
+   return '<div><b>×'+multiplier.toFixed(2)+'</b><small>'+revealed+' '+(revealed===1?'кристал':revealed>=2&&revealed<=4?'кристали':'кристалів')+'</small></div>';
+  }).join("");
+  strip.innerHTML='<div class="mines-payout-track" data-bomb-count="'+minesBombCount+'">'+items+'</div>';
+  track=strip.querySelector(".mines-payout-track");
+ }
+ const stages=track.children;
+ Array.from(stages).forEach((stage,index)=>stage.classList.toggle("current",index===activeIndex));
+ track.style.transform='translate3d(-'+(Math.max(0,activeIndex)*82)+'px,0,0)';
 }
 function selectMinesCount(count){if(![3,5,10,20].includes(Number(count)))return;minesBombCount=Number(count);document.querySelectorAll("[data-mines-count]").forEach(b=>b.classList.toggle("active",Number(b.dataset.minesCount)===minesBombCount));$("minesBombCount").textContent=minesBombCount;renderMinesPayoutStrip();}
 async function startMinesGame(){
