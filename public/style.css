@@ -1957,3 +1957,24 @@ html[data-theme="light"] .topbar .wallet-topbar-balance b{
 @media(max-width:700px){
  html[data-theme="light"] .topbar .wallet-topbar-balance{padding:5px 8px}
 }
+
+
+/* FINAL FIX — force readable UG COINS pill in light theme */
+html[data-theme="light"] .topbar .top-right > .status-pill.wallet-topbar-balance{
+ color:#684817!important;
+ background:linear-gradient(115deg,#fff8e6 0%,#ffedbd 100%)!important;
+ border:1px solid #dfc477!important;
+ box-shadow:0 4px 13px #9b772018,inset 0 1px #fff!important;
+ text-shadow:none!important;
+}
+html[data-theme="light"] .topbar .top-right > .status-pill.wallet-topbar-balance b,
+html[data-theme="light"] .topbar .top-right > .status-pill.wallet-topbar-balance #topbarWalletBalance{
+ color:#57390c!important;
+ -webkit-text-fill-color:#57390c!important;
+ text-shadow:none!important;
+ font-weight:1000!important;
+ opacity:1!important;
+}
+html[data-theme="light"] .topbar .top-right > .status-pill.wallet-topbar-balance{
+ -webkit-text-fill-color:#684817!important;
+}
