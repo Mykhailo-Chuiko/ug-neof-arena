@@ -861,7 +861,7 @@ function updateGuessStakePreview(){
 }
 async function startGuessRound(){
   const stake=Number($("guessStakeInput").value),button=$("guessStartBtn");
-  if(!Number.isInteger(stake)||stake<2||stake>50){toast("Ставка має бути від 2 до 50 UG COIN.");return;}
+  if(!Number.isInteger(stake)||stake<10||stake>500){toast("Ставка має бути від 10 до 500 UG COIN.");return;}
   if(stake>guessWalletBalance){toast("Недостатньо UG COIN для цієї ставки.");return;}
   button.disabled=true;button.classList.add("is-sending");
   try{
@@ -1074,8 +1074,8 @@ async function openMinesGame(){
 }
 function closeMinesGame(){if(minesActive){toast("Спочатку забери виграш або заверши раунд.");return;}$("minesGamePanel").classList.add("hidden");}
 function resetMinesBoard(){document.querySelectorAll(".mines-cell").forEach(cell=>{cell.disabled=true;cell.className="mines-cell";cell.innerHTML="<span>?</span>";});$("minesRoundStatus").textContent="ОЧІКУЄМО СТАРТ";}
-function changeMinesStake(delta){const input=$("minesStakeInput");input.value=Math.max(2,Math.min(50,(Number(input.value)||10)+delta));}
-function setMinesMaxStake(){$("minesStakeInput").value=Math.max(2,Math.min(50,guessWalletBalance));}
+function changeMinesStake(delta){const input=$("minesStakeInput");input.value=Math.max(10,Math.min(500,(Number(input.value)||10)+delta));}
+function setMinesMaxStake(){$("minesStakeInput").value=Math.max(10,Math.min(500,guessWalletBalance));}
 function minesCombinations(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let value=1;for(let i=1;i<=k;i++)value=value*(n-k+i)/i;return value;}
 function renderMinesPayoutStrip(){
  const strip=$("minesPayoutStrip");if(!strip)return;
