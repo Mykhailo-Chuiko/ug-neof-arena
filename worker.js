@@ -332,16 +332,20 @@ async function handleApi(request, env) {
   if(path==="/api/premium/purchase"&&method==="POST"){
     await ensureWalletTables(db);
     await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
-    const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=?").bind(PREMIUM_PRICE,user.id,PREMIUM_PRICE).run();
-    if(!debit.meta?.changes)return json({error:"Недостатньо UG COIN. Для покупки потрібно 250 монет."},409);
-    const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
-    await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'debit', ?)").bind(user.id,-PREMIUM_PRICE,Number(wallet?.balance||0),"Придбання преміум-статусу · 30 днів").run();
-    await db.prepare(`INSERT INTO premium_memberships(user_id,expires_at,updated_at)
-      VALUES(?,datetime('now','+30 days'),CURRENT_TIMESTAMP)
-      ON CONFLICT(user_id) DO UPDATE SET expires_at=datetime(
-        CASE WHEN premium_memberships.expires_at>datetime('now') THEN premium_memberships.expires_at ELSE datetime('now') END,
-        '+30 days'),updated_at=CURRENT_TIMESTAMP`).bind(user.id).run();
-    const membership=await db.prepare("SELECT expires_at FROM premium_memberships WHERE user_id=?").bind(user.id).first();
+    const purchase=await db.batch([
+      db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=?").bind(PREMIUM_PRICE,user.id,PREMIUM_PRICE),
+      db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) SELECT ?, ?, balance, 'debit', ? FROM wallet_balances WHERE user_id=? AND changes()=1").bind(user.id,-PREMIUM_PRICE,"Придбання преміум-статусу · 30 днів",user.id),
+      db.prepare(`INSERT INTO premium_memberships(user_id,expires_at,updated_at)
+        SELECT ?,datetime('now','+30 days'),CURRENT_TIMESTAMP WHERE changes()=1
+        ON CONFLICT(user_id) DO UPDATE SET expires_at=datetime(
+          CASE WHEN premium_memberships.expires_at>datetime('now') THEN premium_memberships.expires_at ELSE datetime('now') END,
+          '+30 days'),updated_at=CURRENT_TIMESTAMP`).bind(user.id)
+    ]);
+    if(!purchase[0]?.meta?.changes)return json({error:"Недостатньо UG COIN. Для покупки потрібно 250 монет."},409);
+    const [wallet,membership]=await Promise.all([
+      db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT expires_at FROM premium_memberships WHERE user_id=?").bind(user.id).first()
+    ]);
     return json({success:true,expires_at:membership?.expires_at,balance:Number(wallet?.balance||0),extended:true});
   }
   if(path==="/api/premium/roulette"&&method==="POST"){
