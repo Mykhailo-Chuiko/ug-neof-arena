@@ -91,8 +91,17 @@ async function ensureBracketTables(db){
 }
 async function advanceBracket(db,tid){
  const result=await db.prepare("SELECT * FROM tournament_bracket_matches WHERE tournament_id=? ORDER BY round_number,match_number").bind(tid).all(),rows=result.results||[],byId=new Map(rows.map(x=>[Number(x.id),x]));
- for(const m of rows){if(Number(m.round_number)===1)continue;const a=byId.get(Number(m.source_a_id)),b=byId.get(Number(m.source_b_id));if(!a||!b||a.status!=="completed"||b.status!=="completed")continue;const ta=a.winner_team_id||null,tb=b.winner_team_id||null;await db.prepare("UPDATE tournament_bracket_matches SET team_a_id=?,team_b_id=?,winner_team_id=?,status=? WHERE id=?").bind(ta,tb,(ta||tb||null),(!ta||!tb)?"completed":"pending",m.id).run();m.team_a_id=ta;m.team_b_id=tb;m.winner_team_id=ta||tb||null;m.status=(!ta||!tb)?"completed":"pending";}
- const finalRound=Math.max(0,...rows.map(x=>Number(x.round_number))),final=rows.find(x=>Number(x.round_number)===finalRound);if(final&&final.status==="completed"&&final.winner_team_id)await db.prepare("UPDATE tournaments SET status='completed' WHERE id=?").bind(tid).run();
+ for(const m of rows){
+  if(Number(m.round_number)===1)continue;
+  const a=byId.get(Number(m.source_a_id)),b=byId.get(Number(m.source_b_id));
+  if(!a||!b||!["completed","empty"].includes(a.status)||!["completed","empty"].includes(b.status))continue;
+  const ta=a.winner_team_id||null,tb=b.winner_team_id||null;
+  const status=(!ta&&!tb)?"empty":(!ta||!tb)?"completed":"pending",winner=ta||tb||null;
+  await db.prepare("UPDATE tournament_bracket_matches SET team_a_id=?,team_b_id=?,winner_team_id=?,status=? WHERE id=?").bind(ta,tb,winner,status,m.id).run();
+  m.team_a_id=ta;m.team_b_id=tb;m.winner_team_id=winner;m.status=status;
+ }
+ const finalRound=Math.max(0,...rows.map(x=>Number(x.round_number))),final=rows.find(x=>Number(x.round_number)===finalRound);
+ if(final&&final.status==="completed"&&final.winner_team_id)await db.prepare("UPDATE tournaments SET status='completed' WHERE id=?").bind(tid).run();
 }
 
 async function ensureUserProfileTable(db) {
@@ -1030,7 +1039,7 @@ async function handleApi(request, env) {
     const q=await db.prepare("SELECT id FROM tournament_bracket_teams WHERE tournament_id=? ORDER BY created_at,id").bind(tid).all(),teams=q.results||[];if(teams.length<2)return json({error:"Для запуску потрібно щонайменше дві команди."},400);
     const cap=Number(t.bracket_capacity),roundCount=Math.log2(cap),roundIds=[];
     for(let round=1;round<=roundCount;round++){const ids=[];for(let n=1;n<=cap/Math.pow(2,round);n++){const a=round===1?null:roundIds[round-2][(n-1)*2],b=round===1?null:roundIds[round-2][(n-1)*2+1],made=await db.prepare("INSERT INTO tournament_bracket_matches(tournament_id,round_number,match_number,source_a_id,source_b_id) VALUES(?,?,?,?,?)").bind(tid,round,n,a,b).run();ids.push(made.meta.last_row_id);}roundIds.push(ids);}
-    for(let i=0;i<cap/2;i++){const a=teams[i*2]?.id||null,b=teams[i*2+1]?.id||null;await db.prepare("UPDATE tournament_bracket_matches SET team_a_id=?,team_b_id=?,winner_team_id=?,status=? WHERE id=?").bind(a,b,a||b||null,(!a||!b)?"completed":"pending",roundIds[0][i]).run();}
+    for(let i=0;i<cap/2;i++){const a=teams[i*2]?.id||null,b=teams[i*2+1]?.id||null,status=(!a&&!b)?"empty":(!a||!b)?"completed":"pending";await db.prepare("UPDATE tournament_bracket_matches SET team_a_id=?,team_b_id=?,winner_team_id=?,status=? WHERE id=?").bind(a,b,(!a||!b)?(a||b||null):null,status,roundIds[0][i]).run();}
     await db.prepare("UPDATE tournaments SET bracket_generated=1,status='active' WHERE id=?").bind(tid).run();await advanceBracket(db,tid);return json({success:true,team_count:teams.length,round_count:roundCount});
    }
   }
