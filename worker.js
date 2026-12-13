@@ -980,7 +980,7 @@ async function handleApi(request, env) {
   }
   if(method==="POST"&&path==="/api/tournaments/bracket"){
     if(!isAdmin(user))return json({error:"Недостатньо прав доступу"},403);
-    await ensureBracketTables(db);
+    await ensureTournamentRegistrationTables(db);await ensureBracketTables(db);
     const b=await readBody(request),title=safeText(b.title,100),description=safeText(b.description,1000),scheduledAt=safeText(b.scheduled_at,40),teamSize=Number(b.team_size),capacity=Number(b.capacity),date=new Date(scheduledAt);
     if(title.length<3)return json({error:"Назва турніру має містити щонайменше 3 символи"},400);
     if(![1,2,3,4,5].includes(teamSize))return json({error:"Некоректний формат команди"},400);
