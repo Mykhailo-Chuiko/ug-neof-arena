@@ -158,16 +158,6 @@ async function buyPremium(){
  }catch(e){toast(e.message);await loadPremiumPage();}
  finally{if(btn)btn.disabled=false;}
 }
-async function spinPremiumRoulette(){
- const btn=$("premiumSpinBtn");if(btn)btn.disabled=true;
- try{
-  const d=await post("/premium/roulette",{});
-  const result=$("premiumSpinResult");if(result){result.classList.remove("hidden");result.innerHTML='<strong>'+esc(d.prize.icon||"🎁")+'</strong><b>'+esc(d.prize.label)+'</b><span>Нагороду успішно отримано!</span>';}
-  toast("Преміум-рулетка: "+d.prize.label);
-  await loadPremiumPage();await loadWallet();
- }catch(e){toast(e.message);await loadPremiumPage();}
- finally{if(btn)btn.disabled=false;}
-}
 async function savePremiumCustomization(){
  const payload={...premiumCustomizationDraft};
  const btn=$("premiumSaveSettingsBtn"),message=$("premiumSettingsMessage");if(btn)btn.disabled=true;if(message)message.textContent="Збереження…";
