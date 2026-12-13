@@ -113,6 +113,40 @@ async function closeExpiredSupportTickets(db){
  await db.prepare("UPDATE support_tickets SET status='closed',closed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,waiting_since=NULL WHERE status='waiting_user' AND waiting_since IS NOT NULL AND waiting_since<=datetime('now','-7 days')").run();
 }
 
+
+const PREMIUM_PRICE = 250;
+const PREMIUM_DAYS = 30;
+const PREMIUM_FONTS = ["inter","serif","mono","rounded"];
+const PREMIUM_EMOJIS = ["✨","👑","💎","⚡","🔥","🌙","🎯","🦊","🐉","🌟","🪽","🍀"];
+const PREMIUM_ROULETTE_CONFIG = [
+  { id:"coins_25", label:"25 UG COIN", weight:35, type:"coins", amount:25, icon:"₵" },
+  { id:"coins_50", label:"50 UG COIN", weight:20, type:"coins", amount:50, icon:"₵" },
+  { id:"coins_100", label:"100 UG COIN", weight:8, type:"coins", amount:100, icon:"₵" },
+  { id:"xp_boost", label:"XP BOOST · 2 ГОД", weight:20, type:"buff", effect:"xp_boost", hours:2, icon:"⚡" },
+  { id:"coin_boost", label:"COIN BOOST · 2 ГОД", weight:12, type:"buff", effect:"coin_boost", hours:2, icon:"✦" },
+  { id:"immunity", label:"ІМУНІТЕТ · 24 ГОД", weight:5, type:"immunity", effect:"immunity", hours:24, icon:"🛡️" }
+];
+async function ensurePremiumTables(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS premium_memberships(user_id INTEGER PRIMARY KEY,expires_at TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS premium_customization(user_id INTEGER PRIMARY KEY,nickname_font TEXT NOT NULL DEFAULT 'inter',nickname_emoji TEXT NOT NULL DEFAULT '',theme TEXT NOT NULL DEFAULT 'dark',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS premium_daily_spin_state(user_id INTEGER PRIMARY KEY,last_spin_at TEXT)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS premium_roulette_spins(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,prize_id TEXT NOT NULL,prize_label TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS premium_effects(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,effect TEXT NOT NULL,source TEXT NOT NULL DEFAULT 'roulette',expires_at TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_premium_effects_user ON premium_effects(user_id,expires_at)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS premium_chat_messages(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_premium_chat_messages_id ON premium_chat_messages(id DESC)").run();
+}
+async function premiumIsActive(db,userId) {
+  const row=await db.prepare("SELECT expires_at FROM premium_memberships WHERE user_id=? AND expires_at>datetime('now')").bind(userId).first();
+  return row?.expires_at ? row.expires_at : null;
+}
+function premiumRoulettePrize() {
+  const total=PREMIUM_ROULETTE_CONFIG.reduce((sum,item)=>sum+item.weight,0);
+  let roll=secureRandomNumber(total-1);
+  for(const item of PREMIUM_ROULETTE_CONFIG){if(roll<item.weight)return item;roll-=item.weight;}
+  return PREMIUM_ROULETTE_CONFIG[0];
+}
+
 async function ensureWalletTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS wallet_balances (
     user_id INTEGER PRIMARY KEY,
@@ -250,6 +284,13 @@ async function handleApi(request, env) {
     if (sessionToken) {
       await db.prepare("UPDATE sessions SET expires_at=datetime('now', '+30 days') WHERE token_hash=?").bind(await sha256(sessionToken)).run();
     }
+    await ensurePremiumTables(db);
+    const premiumRow=await db.prepare("SELECT expires_at,CASE WHEN expires_at>datetime('now') THEN 1 ELSE 0 END AS active FROM premium_memberships WHERE user_id=?").bind(user.id).first();
+    const customization=await db.prepare("SELECT nickname_font,nickname_emoji,theme FROM premium_customization WHERE user_id=?").bind(user.id).first();
+    const premiumActive=Number(premiumRow?.active||0)===1;
+    if(!premiumActive && customization?.theme && customization.theme!=="dark") await db.prepare("UPDATE premium_customization SET theme='dark',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
+    user.premium={active:premiumActive,expires_at:premiumActive?premiumRow.expires_at:null,price:PREMIUM_PRICE,days:PREMIUM_DAYS};
+    user.premium_customization={nickname_font:customization?.nickname_font||"inter",nickname_emoji:customization?.nickname_emoji||"",theme:premiumActive?(customization?.theme||"dark"):"dark"};
     const profile = await db.prepare("SELECT avatar_data,snow_amount FROM user_profiles WHERE user_id=?").bind(user.id).first();
     const stats = await db.prepare(`SELECT
       COUNT(*) AS matches,
@@ -270,6 +311,86 @@ async function handleApi(request, env) {
 
   const user = await requireUser(request, db);
   if (!user) return json({ error: "Потрібно увійти в акаунт" }, 401);
+
+
+  if(path.startsWith("/api/premium/") || path==="/api/premium") await ensurePremiumTables(db);
+  if(path==="/api/premium"&&method==="GET"){
+    await ensureWalletTables(db);
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
+    const [membership,wallet,spin,effects,custom]=await Promise.all([
+      db.prepare("SELECT expires_at,CASE WHEN expires_at>datetime('now') THEN 1 ELSE 0 END AS active FROM premium_memberships WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT last_spin_at,CASE WHEN last_spin_at IS NULL OR last_spin_at<=datetime('now','-24 hours') THEN 1 ELSE 0 END AS can_spin FROM premium_daily_spin_state WHERE user_id=?").bind(user.id).first(),
+      db.prepare("SELECT effect,expires_at FROM premium_effects WHERE user_id=? AND expires_at>datetime('now') ORDER BY expires_at").bind(user.id).all(),
+      db.prepare("SELECT nickname_font,nickname_emoji,theme FROM premium_customization WHERE user_id=?").bind(user.id).first()
+    ]);
+    const active=Number(membership?.active||0)===1;
+    if(!active&&custom?.theme&&custom.theme!=="dark")await db.prepare("UPDATE premium_customization SET theme='dark',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
+    const canSpin=active&&(!spin||Number(spin.can_spin)===1);
+    return json({active,expires_at:active?membership.expires_at:null,price:PREMIUM_PRICE,days:PREMIUM_DAYS,balance:Number(wallet?.balance||0),can_spin:canSpin,last_spin_at:spin?.last_spin_at||null,roulette:PREMIUM_ROULETTE_CONFIG.map(({id,label,weight,icon})=>({id,label,weight,icon})),effects:effects.results||[],customization:{nickname_font:custom?.nickname_font||"inter",nickname_emoji:custom?.nickname_emoji||"",theme:active?(custom?.theme||"dark"):"dark"}});
+  }
+  if(path==="/api/premium/purchase"&&method==="POST"){
+    await ensureWalletTables(db);
+    await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
+    const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=?").bind(PREMIUM_PRICE,user.id,PREMIUM_PRICE).run();
+    if(!debit.meta?.changes)return json({error:"Недостатньо UG COIN. Для покупки потрібно 250 монет."},409);
+    const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+    await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'debit', ?)").bind(user.id,-PREMIUM_PRICE,Number(wallet?.balance||0),"Придбання преміум-статусу · 30 днів").run();
+    await db.prepare(`INSERT INTO premium_memberships(user_id,expires_at,updated_at)
+      VALUES(?,datetime('now','+30 days'),CURRENT_TIMESTAMP)
+      ON CONFLICT(user_id) DO UPDATE SET expires_at=datetime(
+        CASE WHEN premium_memberships.expires_at>datetime('now') THEN premium_memberships.expires_at ELSE datetime('now') END,
+        '+30 days'),updated_at=CURRENT_TIMESTAMP`).bind(user.id).run();
+    const membership=await db.prepare("SELECT expires_at FROM premium_memberships WHERE user_id=?").bind(user.id).first();
+    return json({success:true,expires_at:membership?.expires_at,balance:Number(wallet?.balance||0),extended:true});
+  }
+  if(path==="/api/premium/roulette"&&method==="POST"){
+    if(!(await premiumIsActive(db,user.id)))return json({error:"Преміум-статус неактивний."},403);
+    await db.prepare("INSERT OR IGNORE INTO premium_daily_spin_state(user_id,last_spin_at) VALUES(?,NULL)").bind(user.id).run();
+    const lock=await db.prepare("UPDATE premium_daily_spin_state SET last_spin_at=CURRENT_TIMESTAMP WHERE user_id=? AND (last_spin_at IS NULL OR last_spin_at<=datetime('now','-24 hours')) RETURNING last_spin_at").bind(user.id).first();
+    if(!lock)return json({error:"Рулетка доступна раз на 24 години. Спробуй пізніше."},429);
+    const prize=premiumRoulettePrize();
+    if(prize.type==="coins"){
+      await ensureWalletTables(db);
+      await db.prepare("INSERT OR IGNORE INTO wallet_balances(user_id,balance) VALUES(?,0)").bind(user.id).run();
+      const wallet=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(prize.amount,user.id).first();
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?,?,?,'credit',?)").bind(user.id,prize.amount,Number(wallet?.balance||0),"Преміум-рулетка · "+prize.label).run();
+    }else{
+      await db.prepare("INSERT INTO premium_effects(user_id,effect,source,expires_at) VALUES(?,?, 'roulette',datetime('now',?))").bind(user.id,prize.effect,"+"+Number(prize.hours)+" hours").run();
+    }
+    await db.prepare("INSERT INTO premium_roulette_spins(user_id,prize_id,prize_label) VALUES(?,?,?)").bind(user.id,prize.id,prize.label).run();
+    const wallet=await db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first();
+    return json({success:true,prize:{id:prize.id,label:prize.label,type:prize.type,amount:prize.amount||null,effect:prize.effect||null,hours:prize.hours||null,icon:prize.icon},last_spin_at:lock.last_spin_at,balance:Number(wallet?.balance||0)});
+  }
+  if(path==="/api/premium/customization"&&method==="PUT"){
+    if(!(await premiumIsActive(db,user.id)))return json({error:"Налаштування преміуму доступні лише з активним статусом."},403);
+    const body=await readBody(request),font=safeText(body.nickname_font,20),emoji=safeText(body.nickname_emoji,12),theme=safeText(body.theme,12);
+    if(!PREMIUM_FONTS.includes(font))return json({error:"Недозволений шрифт нікнейму."},400);
+    if(emoji&&!PREMIUM_EMOJIS.includes(emoji))return json({error:"Цього емодзі немає у дозволеному списку."},400);
+    if(!["dark","light"].includes(theme))return json({error:"Недозволена тема оформлення."},400);
+    await db.prepare("INSERT INTO premium_customization(user_id,nickname_font,nickname_emoji,theme,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET nickname_font=excluded.nickname_font,nickname_emoji=excluded.nickname_emoji,theme=excluded.theme,updated_at=CURRENT_TIMESTAMP").bind(user.id,font,emoji,theme).run();
+    return json({success:true,customization:{nickname_font:font,nickname_emoji:emoji,theme}});
+  }
+  if(path==="/api/premium/chat/messages"&&method==="GET"){
+    if(!(await premiumIsActive(db,user.id)))return json({error:"Преміум-чат доступний лише власникам активного статусу."},403);
+    const rows=await db.prepare(`SELECT m.id,m.user_id,m.message,m.created_at,u.nickname,
+      CASE WHEN pm.expires_at>datetime('now') THEN COALESCE(pc.nickname_font,'inter') ELSE 'inter' END AS nickname_font,
+      CASE WHEN pm.expires_at>datetime('now') THEN COALESCE(pc.nickname_emoji,'') ELSE '' END AS nickname_emoji
+      FROM premium_chat_messages m JOIN users u ON u.id=m.user_id
+      LEFT JOIN premium_memberships pm ON pm.user_id=u.id
+      LEFT JOIN premium_customization pc ON pc.user_id=u.id
+      ORDER BY m.id DESC LIMIT 60`).all();
+    return json({messages:(rows.results||[]).reverse()});
+  }
+  if(path==="/api/premium/chat/messages"&&method==="POST"){
+    if(!(await premiumIsActive(db,user.id)))return json({error:"Писати в преміум-чат можуть лише власники активного статусу."},403);
+    const body=await readBody(request),message=safeText(body.message,800);
+    if(message.length<1)return json({error:"Напиши повідомлення."},400);
+    const recent=await db.prepare("SELECT id FROM premium_chat_messages WHERE user_id=? AND created_at>datetime('now','-2 seconds') LIMIT 1").bind(user.id).first();
+    if(recent)return json({error:"Не надто швидко. Зачекай кілька секунд."},429);
+    const result=await db.prepare("INSERT INTO premium_chat_messages(user_id,message) VALUES(?,?)").bind(user.id,message).run();
+    return json({success:true,id:result.meta.last_row_id});
+  }
 
   if(path==="/api/leaderboards"&&method==="GET"){
     await ensureMiniGameTables(db);
