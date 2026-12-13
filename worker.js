@@ -363,6 +363,7 @@ async function handleApi(request, env) {
     if(day!==next||day>today)return json({error:"Цей день поки недоступний."},403);
     let assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
     if(!assignment){
+      await ensureFortuneWheelTables(db);
       const pool=[{id:"guess",title:"Вгадай число",description:"Заверши один повноцінний раунд у мінігрі «Вгадай число».",icon:"⌗",page:"minigames"},{id:"rps",title:"Камінь, ножиці, папір",description:"Зіграй один раунд у мінігрі проти системи.",icon:"✊",page:"minigames"}];
       const wheel=await db.prepare("SELECT MAX(0,COALESCE(strftime('%s',datetime(last_free_at,'+24 hours'))-strftime('%s','now'),0)) AS cooldown_seconds FROM fortune_wheel_state WHERE user_id=?").bind(user.id).first();
       if(adminTest||!Number(wheel?.cooldown_seconds||0))pool.push({id:"wheel",title:"Колесо фортуни",description:"Зроби одне безкоштовне обертання колеса фортуни.",icon:"✦",page:"wheel"});
