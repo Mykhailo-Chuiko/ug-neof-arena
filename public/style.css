@@ -1894,3 +1894,66 @@ html[data-theme="light"] .premium-roulette-legend-item span{color:#453452}
 html[data-theme="light"] .premium-roulette-status{color:#6f5a7d}
 @media(max-width:520px){.premium-roulette-modal{padding:25px 13px 17px;border-radius:21px}.premium-roulette-modal-top{justify-content:flex-start;margin:0 26px 8px 5px;gap:9px}.premium-roulette-crown{width:40px;height:40px;font-size:22px}.premium-roulette-modal-top h2{font-size:21px}.premium-roulette-admin-badge{right:-23px;font-size:7px;padding:4px 6px}.premium-roulette-wheel-wrap{width:min(280px,70vw);margin:22px auto 19px}.premium-wheel-symbol{transform:translate(-50%,-50%) rotate(var(--sector-mid)) translateY(-94px) rotate(calc(-1 * var(--sector-mid)));font-size:23px}.premium-roulette-hub{width:66px;height:66px}.premium-roulette-legend{gap:5px}.premium-roulette-legend-item{padding:7px 6px;gap:5px}.premium-roulette-legend-item span,.premium-roulette-legend-item small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.premium-orbit-one,.premium-orbit-two{animation:none}}
+
+
+/* PREMIUM ROULETTE + TOPBAR — LIGHT THEME POLISH */
+html[data-theme="light"] .premium-roulette-legend-item{
+ background:linear-gradient(145deg,#ffffff,#f1f5fb);
+ border:1px solid #dce5ef;
+ border-radius:10px;
+ box-shadow:0 3px 10px #29445c0b;
+ color:#263f55;
+}
+html[data-theme="light"] .premium-roulette-legend-item span{
+ color:#263f55;
+ font-size:10px;
+ font-weight:800;
+}
+html[data-theme="light"] .premium-roulette-legend-item i{
+ box-shadow:0 0 0 3px #20384c0b,0 0 10px color-mix(in srgb,var(--legend-color),transparent 35%);
+}
+html[data-theme="light"] .premium-roulette-status{
+ color:#526b80;
+}
+html[data-theme="light"] .premium-roulette-win{
+ background:linear-gradient(145deg,#ffffff,#f3f7fc);
+ border:1px solid #e2c77f;
+ box-shadow:0 12px 32px #29445c18,0 0 0 1px #fff inset;
+}
+html[data-theme="light"] .premium-roulette-win b{
+ color:#79531a;
+}
+html[data-theme="light"] .premium-roulette-win small{
+ color:#657b8e;
+}
+html[data-theme="light"] .premium-roulette-win-icon{
+ filter:drop-shadow(0 3px 5px #9a7b3c33);
+}
+html[data-theme="light"] .topbar .server-online{
+ color:#176b49;
+ background:linear-gradient(110deg,#e8f8ef,#d9f2e5);
+ border:1px solid #a9ddbf;
+ box-shadow:0 3px 12px #28794c12;
+}
+html[data-theme="light"] .topbar .server-online::before,
+html[data-theme="light"] .topbar .server-online .status-dot{
+ background:#22a365;
+ box-shadow:0 0 0 3px #22a36520,0 0 9px #22a36555;
+}
+html[data-theme="light"] .topbar .wallet-topbar-balance{
+ color:#725018;
+ background:linear-gradient(115deg,#fff8e6,#ffedbd);
+ border:1px solid #dfc477;
+ box-shadow:0 4px 13px #9b772018,inset 0 1px #fff;
+}
+html[data-theme="light"] .topbar .wallet-topbar-balance b{
+ color:#5d4112;
+ font-weight:1000;
+}
+html[data-theme="light"] .topbar .wallet-topbar-balance,
+html[data-theme="light"] .topbar .wallet-topbar-balance b{
+ text-shadow:none;
+}
+@media(max-width:700px){
+ html[data-theme="light"] .topbar .wallet-topbar-balance{padding:5px 8px}
+}
