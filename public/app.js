@@ -1077,13 +1077,14 @@ function resetMinesBoard(){document.querySelectorAll(".mines-cell").forEach(cell
 function changeMinesStake(delta){const input=$("minesStakeInput");input.value=Math.max(10,Math.min(500,(Number(input.value)||10)+delta));}
 function setMinesMaxStake(){$("minesStakeInput").value=Math.max(10,Math.min(500,guessWalletBalance));}
 function minesCombinations(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let value=1;for(let i=1;i<=k;i++)value=value*(n-k+i)/i;return value;}
-function renderMinesPayoutStrip(){
+function renderMinesPayoutStrip(activeIndex=0){
  const strip=$("minesPayoutStrip");if(!strip)return;
- const maxReveals=Math.min(5,25-minesBombCount);
- strip.innerHTML=Array.from({length:maxReveals+1},(_,revealed)=>{
+ const maxReveals=25-minesBombCount;
+ const items=Array.from({length:maxReveals+1},(_,revealed)=>{
   const multiplier=Math.max(1,minesCombinations(25,minesBombCount)/minesCombinations(25-revealed,minesBombCount)*0.96);
-  return '<div'+(revealed===0?' class="current"':'')+'><b>×'+multiplier.toFixed(2)+'</b><small>'+revealed+' '+(revealed===1?'кристал':revealed>=2&&revealed<=4?'кристали':'кристалів')+'</small></div>';
+  return '<div'+(revealed===activeIndex?' class="current"':'')+'><b>×'+multiplier.toFixed(2)+'</b><small>'+revealed+' '+(revealed===1?'кристал':revealed>=2&&revealed<=4?'кристали':'кристалів')+'</small></div>';
  }).join("");
+ strip.innerHTML='<div class="mines-payout-track" style="transform:translateX(-'+(Math.max(0,activeIndex)*82)+'px)">'+items+'</div>';
 }
 function selectMinesCount(count){if(![3,5,10,20].includes(Number(count)))return;minesBombCount=Number(count);document.querySelectorAll("[data-mines-count]").forEach(b=>b.classList.toggle("active",Number(b.dataset.minesCount)===minesBombCount));$("minesBombCount").textContent=minesBombCount;renderMinesPayoutStrip();}
 async function startMinesGame(){
@@ -1093,7 +1094,7 @@ async function startMinesGame(){
  minesBusy=true;$("minesStartBtn").disabled=true;
  try{const d=await post("/minigames/mines/start",{stake,bombs:minesBombCount});resetMinesBoard();minesGameId=d.game_id;minesStake=stake;minesActive=true;minesRevealed=0;minesMultiplier=1;guessWalletBalance=Number(d.balance);$("minesBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("minesSetup").classList.add("hidden");$("minesActiveControls").classList.remove("hidden");$("minesStatus").textContent="Раунд розпочато. Обирай клітинки!";$("minesRoundStatus").textContent="РАУНД АКТИВНИЙ";document.querySelectorAll(".mines-cell").forEach(c=>{c.disabled=false;});updateMinesStats(d);}catch(e){toast(e.message);}finally{minesBusy=false;$("minesStartBtn").disabled=false;}
 }
-function updateMinesStats(d){minesRevealed=Number(d.revealed_count||0);minesMultiplier=Number(d.multiplier||1);$("minesFoundCount").textContent=minesRevealed;$("minesGemCount").textContent=minesRevealed;$("minesBombCount").textContent=minesBombCount;$("minesMultiplier").textContent="×"+minesMultiplier.toFixed(2);$("minesCashoutAmount").textContent=Number(d.cashout||0).toLocaleString("uk-UA")+" ₵";$("minesCashoutBtn").disabled=minesRevealed<1;}
+function updateMinesStats(d){minesRevealed=Number(d.revealed_count||0);minesMultiplier=Number(d.multiplier||1);renderMinesPayoutStrip(minesRevealed);$("minesFoundCount").textContent=minesRevealed;$("minesGemCount").textContent=minesRevealed;$("minesBombCount").textContent=minesBombCount;$("minesMultiplier").textContent="×"+minesMultiplier.toFixed(2);$("minesCashoutAmount").textContent=Number(d.cashout||0).toLocaleString("uk-UA")+" ₵";$("minesCashoutBtn").disabled=minesRevealed<1;}
 async function revealMinesCell(index){
  if(!minesActive||minesBusy)return;const cell=document.querySelector('[data-mines-cell="'+index+'"]');if(!cell||cell.classList.contains("revealed"))return;minesBusy=true;
  try{const d=await post("/minigames/mines/reveal",{game_id:minesGameId,index});if(d.game_id)minesGameId=d.game_id;cell.classList.add("revealed");if(d.bomb){cell.classList.add("bomb");cell.innerHTML="<span>💣</span>";minesActive=false;minesBusy=false;document.querySelectorAll(".mines-cell").forEach(c=>c.disabled=true);(d.mines||[]).forEach(i=>{const el=document.querySelector('[data-mines-cell="'+i+'"]');if(el&&!el.classList.contains("revealed")){el.classList.add("mine-shown");el.innerHTML="<span>💣</span>";}});$("minesStatus").textContent="Міна! Раунд завершено — ставка втрачена.";$("minesRoundStatus").textContent="РАУНД ЗАВЕРШЕНО";$("minesActiveControls").classList.add("hidden");$("minesSetup").classList.remove("hidden");$("minesBalance").textContent=Number(d.balance).toLocaleString("uk-UA");guessWalletBalance=Number(d.balance);$("miniGameCoinBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");$("topbarWalletBalance").textContent=guessWalletBalance.toLocaleString("uk-UA");if(miniGameProfile){miniGameProfile={...miniGameProfile,level:d.level,xp:d.xp,total_xp:d.total_xp,xp_required:d.xp_required,games_played:Number(miniGameProfile.games_played||0)+1,losses:Number(miniGameProfile.losses||0)+1};renderMiniGameProgress();}toast("Раунд завершено. +3 XP");}
