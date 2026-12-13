@@ -52,7 +52,7 @@ function renderBracketTree(data){
  return '<article class="bracket-match '+(done?"is-complete":"")+' '+(bye?"is-bye":"")+'"><div class="bracket-match-top"><span>MATCH '+String(m.match_number).padStart(2,"0")+'</span><small>'+(bye?"АВТОПРОХІД":done?"ЗАВЕРШЕНО":(m.team_a_id&&m.team_b_id?"ОЧІКУЄ РЕЗУЛЬТАТ":"ОЧІКУЄ КОМАНД"))+'</small></div><div class="bracket-team '+(win===Number(m.team_a_id)&&done?"winner":"")+'"><b>'+bracketEsc(a)+'</b><strong>'+(m.score_a??"—")+'</strong></div><div class="bracket-team '+(win===Number(m.team_b_id)&&done?"winner":"")+'"><b>'+bracketEsc(b)+'</b><strong>'+(m.score_b??"—")+'</strong></div>'+(isAdmin()&&!done&&m.team_a_id&&m.team_b_id?'<button class="bracket-result-btn" onclick="openBracketResult('+m.id+')">Внести результат</button>':"")+'</article>';};
  const roundsHtml=(r,side)=>{const all=matches.filter(m=>Number(m.round_number)===r),part=side==="left"?all.slice(0,Math.ceil(all.length/2)):side==="right"?all.slice(Math.ceil(all.length/2)):all;
  return '<section class="bracket-round bracket-round-'+side+'"><h4>'+labelFor(r)+'</h4><div class="bracket-round-matches">'+part.map(matchCard).join("")+'</div></section>';};
- let html='<div class="bracket-tree-scroll"><div class="bracket-tree bracket-tree-mirrored" style="--bracket-rounds:'+rounds+'">';
+ let html='<div class="bracket-tree-scroll"><div class="bracket-tree bracket-tree-mirrored" style="grid-template-columns:repeat('+(rounds*2-1)+',minmax(180px,1fr));min-width:'+((rounds*2-1)*198)+'px">';
  for(let r=1;r<rounds;r++)html+=roundsHtml(r,"left");
  html+=roundsHtml(rounds,"center");
  for(let r=rounds-1;r>=1;r--)html+=roundsHtml(r,"right");
