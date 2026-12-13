@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="style.css?v=20261213-wallet-light-theme-full-qa-v1">
-<script src="app.js?v=20261213-premium-customization-v5" defer></script>
+<link rel="stylesheet" href="style.css?v=20261213-premium-royale-wheel-v1">
+<script src="app.js?v=20261213-premium-royale-wheel-v1" defer></script>
 </head>
 <body>
 <div id="authScreen" class="auth-wrap">
@@ -148,7 +148,7 @@
   </div>
   <div class="premium-overview-grid">
    <article class="card premium-status-card"><div class="premium-card-top"><div><span class="premium-kicker">ТВІЙ СТАТУС</span><h3 id="premiumStatusTitle">Premium не активний</h3></div><span id="premiumStatusBadge" class="premium-status-badge inactive">INACTIVE</span></div><div class="premium-expiry"><span>ДІЄ ДО</span><strong id="premiumExpiry">—</strong></div><p id="premiumStatusDescription" class="muted">Відкрий усі преміум-можливості за 250 UG COIN на 30 днів.</p><div class="premium-purchase-row"><div><strong>250 <small>UG COIN</small></strong><span>30 днів доступу</span></div><button id="premiumPurchaseBtn" class="btn primary" type="button" onclick="buyPremium()">Придбати преміум <span>→</span></button></div></article>
-   <article class="card premium-roulette-card"><div class="premium-card-top"><div><span class="premium-kicker">DAILY PREMIUM REWARD</span><h3>Преміум-рулетка</h3></div><span class="premium-roulette-icon">🎁</span></div><p class="muted">Один прокрут раз на 24 години. Усередині — UG COIN, тимчасові бафи та імунітет.</p><div class="premium-prize-preview"><span>₵ Монети</span><span>⚡ Бафи</span><span>🛡️ Імунітет</span></div><button id="premiumSpinBtn" class="btn secondary premium-spin-btn" type="button" onclick="spinPremiumRoulette()" disabled>Крутити рулетку</button><p id="premiumSpinCooldown" class="sub">Потрібен активний преміум-статус.</p><div id="premiumSpinResult" class="premium-spin-result hidden" aria-live="polite"></div><div id="premiumActiveEffects" class="premium-active-effects" aria-live="polite"><span class="sub">Активних бафів поки немає.</span></div></article>
+   <article class="card premium-roulette-card"><div class="premium-card-top"><div><span class="premium-kicker">DAILY PREMIUM REWARD</span><h3>Преміум-рулетка</h3></div><span class="premium-roulette-icon">🎁</span></div><p class="muted">Щоденна нагорода: UG COIN, тимчасові бафи або імунітет. Кожен прокрут — окрема анімація з призом.</p><div class="premium-prize-preview"><span>₵ Монети</span><span>⚡ Бафи</span><span>🛡️ Імунітет</span></div><button id="premiumSpinBtn" class="btn secondary premium-spin-btn" type="button" onclick="spinPremiumRoulette()" disabled>✦ Відкрити рулетку</button><p id="premiumSpinCooldown" class="sub">Потрібен активний преміум-статус.</p><div id="premiumSpinResult" class="premium-spin-result hidden" aria-live="polite"></div><div id="premiumActiveEffects" class="premium-active-effects" aria-live="polite"><span class="sub">Активних бафів поки немає.</span></div></article>
   </div>
   <div class="premium-feature-grid">
    <article class="card premium-feature-card"><span class="premium-feature-icon">💬</span><div><span class="premium-kicker">EXCLUSIVE COMMUNITY</span><h3>Закритий преміум-чат</h3><p class="muted">Спілкуйся з іншими власниками активного преміуму. Доступ перевіряється сервером.</p></div><button class="btn secondary small" type="button" onclick="openPremiumChat()">Відкрити чат</button></article>
@@ -188,6 +188,19 @@
    <section id="premiumChatCard" class="card premium-chat-card"><div class="premium-chat-head"><div><div class="eyebrow">PRIVATE SPACE</div><h3>Преміум-чат</h3><p class="muted">Лише для гравців з активним Premium.</p></div><span class="premium-chat-lock">🔒</span></div><div id="premiumChatMessages" class="premium-chat-messages"><div class="empty">Відкрий чат, щоб завантажити повідомлення.</div></div><form id="premiumChatForm" class="premium-chat-form" onsubmit="sendPremiumChatMessage(event)"><input id="premiumChatInput" class="input" maxlength="800" placeholder="Напиши повідомлення…" autocomplete="off" required><button class="btn primary" type="submit" aria-label="Надіслати повідомлення">➤</button></form><p id="premiumChatNotice" class="sub">Чат доступний лише з активним преміум-статусом.</p></section>
   </div>
  </section>
+
+ <div id="premiumRouletteModal" class="premium-roulette-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="premiumRouletteTitle" onclick="if(event.target===this)closePremiumRoulette()">
+  <section class="premium-roulette-modal">
+   <button type="button" class="premium-roulette-close" onclick="closePremiumRoulette()" aria-label="Закрити">×</button>
+   <div class="premium-roulette-modal-top"><span class="premium-roulette-crown">♛</span><div><span class="premium-kicker">UG NEOF ARENA · EXCLUSIVE DROP</span><h2 id="premiumRouletteTitle">PREMIUM <em>ROYALE</em></h2><p>Колесо ексклюзивних нагород</p></div><span id="premiumRouletteAdminBadge" class="premium-roulette-admin-badge hidden">ADMIN · ∞</span></div>
+   <div class="premium-roulette-wheel-wrap"><div class="premium-roulette-orbit premium-orbit-one"></div><div class="premium-roulette-orbit premium-orbit-two"></div><span class="premium-roulette-pointer"></span><div id="premiumRouletteWheel" class="premium-roulette-wheel" aria-label="Преміум-рулетка"><div class="premium-roulette-wheel-rim"></div><div id="premiumRouletteSymbols" class="premium-roulette-symbols"></div><div class="premium-roulette-hub"><span>UG</span><small>ROYAL</small></div></div></div>
+   <div id="premiumRouletteLegend" class="premium-roulette-legend"></div>
+   <div id="premiumRouletteStatus" class="premium-roulette-status" aria-live="polite">Готовий випробувати удачу?</div>
+   <div id="premiumRouletteWin" class="premium-roulette-win hidden" aria-live="polite"></div>
+   <button id="premiumRouletteGoBtn" type="button" class="premium-roulette-go" onclick="executePremiumRouletteSpin()">КРУТИТИ РУЛЕТКУ <span>✦</span></button>
+   <p class="premium-roulette-footnote">Нагорода визначається сервером. Анімація лише показує результат.</p>
+  </section>
+ </div>
 
  <section id="page-leaderboard" class="page">
   <div class="leaderboard-hero">
