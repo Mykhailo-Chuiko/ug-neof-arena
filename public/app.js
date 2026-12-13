@@ -78,7 +78,7 @@ function renderPremiumRouletteWheel(prizes){
   const start=i*sectorSize,end=(i+1)*sectorSize,mid=start+sectorSize/2,weight=Math.max(1,Number(p.weight)||1);
   stops.push(colors[i%colors.length]+" "+start+"deg "+end+"deg");
   nodes.push('<span class="premium-wheel-symbol" style="--sector-mid:'+mid+'deg">'+esc(p.icon||"✦")+'</span>');
-  items.push('<div class="premium-roulette-legend-item"><i style="--legend-color:'+colors[i%colors.length]+'"></i><span>'+esc(p.label)+'</span><small>'+weight+'%</small></div>');
+  items.push('<div class="premium-roulette-legend-item"><i style="--legend-color:'+colors[i%colors.length]+'"></i><span>'+esc(p.label)+'</span></div>');
  });
  wheel.style.background="conic-gradient(from 0deg,"+stops.join(",")+")";
  symbols.innerHTML=nodes.join("");legend.innerHTML=items.join("");
