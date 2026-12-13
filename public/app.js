@@ -236,13 +236,13 @@ async function openAdventTasks(day){
  try{
   const d=await api("/advent/tasks?day="+target);adventTaskData=d;
   $("adventTaskDay").textContent="DAY "+String(target).padStart(2,"0");
-  $("adventTaskOptions").innerHTML=(d.tasks||[]).map((t,i)=>'<article class="advent-task-option '+(d.completed_task===t.id?"is-complete":"")+'"><div class="advent-task-option-icon">'+esc(t.icon)+'</div><div class="advent-task-option-copy"><span>ВАРІАНТ 0'+(i+1)+'</span><h3>'+esc(t.title)+'</h3><p>'+esc(t.description)+'</p><div class="advent-task-option-actions">'+(d.completed_task===t.id?'<b class="advent-task-done">✓ ВИКОНАНО</b>':'<button class="btn secondary" type="button" onclick="goToAdventTask(\''+t.id+'\')">'+(t.id==="wheel"?"Відкрити колесо":"Перейти до мініігор")+'</button><button class="btn primary" type="button" onclick="verifyAdventTask(\''+t.id+'\')">Перевірити</button>')+'</div></div></article>').join("");
+  $("adventTaskOptions").innerHTML=(d.tasks||[]).map((t,i)=>'<article class="advent-task-option '+(d.completed_task===t.id?"is-complete":"")+'"><div class="advent-task-option-icon">'+esc(t.icon)+'</div><div class="advent-task-option-copy"><span>ВАРІАНТ 0'+(i+1)+'</span><h3>'+esc(t.title)+'</h3><p>'+esc(t.description)+'</p><div class="advent-task-option-actions">'+(d.completed_task===t.id?'<b class="advent-task-done">✓ ВИКОНАНО</b>':'<button class="btn secondary" type="button" onclick="goToAdventTask(\''+t.id+'\')">'+(t.id==="wheel"?"Відкрити колесо":t.id==="slots"?"Відкрити UG Slots":t.id==="mines"?"Відкрити UG Mines":"Перейти до мініігор")+'</button><button class="btn primary" type="button" onclick="verifyAdventTask(\''+t.id+'\')">Перевірити</button>')+'</div></div></article>').join("");
   $("adventTaskBottom").innerHTML=d.completed_task?'<span class="advent-task-done">Завдання виконано!</span> <button class="btn primary" type="button" onclick="claimAdventDay('+target+')">Забрати подарунок →</button>':'Виконай будь-яке одне завдання та натисни «Перевірити».';
   revealUI("adventTaskModal");
  }catch(e){toast(e.message);}
 }
 function closeAdventTasks(){concealUI("adventTaskModal");}
-function goToAdventTask(taskId){closeAdventTasks();if(taskId==="wheel"){toggleFortuneWheel(true);return;}go("minigames");window.setTimeout(()=>{if(taskId==="guess")startGuessGame();else if(taskId==="rps")openRpsGame();},120);}
+function goToAdventTask(taskId){closeAdventTasks();if(taskId==="wheel"){toggleFortuneWheel(true);return;}go("minigames");window.setTimeout(()=>{if(taskId==="guess")startGuessGame();else if(taskId==="rps")openRpsGame();else if(taskId==="slots")openSlotsGame();else if(taskId==="mines")openMinesGame();},120);}
 async function verifyAdventTask(taskId){
  const day=Number(adventTaskData?.day||adventState?.next_day||0);
  try{await api("/advent/tasks/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({day,task_id:taskId})});toast("Завдання підтверджено!");await openAdventTasks(day);await loadAdventCalendar();}
