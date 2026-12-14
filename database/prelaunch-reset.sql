@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS minigame_guess_sessions (
 );
 DELETE FROM minigame_guess_sessions;
 
+-- Clear any unfinished or historical UG Mines rounds.
+DELETE FROM minigame_mines_sessions;
+
 CREATE TABLE IF NOT EXISTS minigame_slots_state (
   user_id INTEGER PRIMARY KEY,
   free_spins INTEGER NOT NULL DEFAULT 0,
