@@ -2251,3 +2251,117 @@ html[data-theme="light"] .resource-pagination button.active,html[data-theme="lig
  .slots-reel .slot-symbol{width:100%;height:100%;max-width:76px;max-height:76px}
  .slots-paytable-grid .slot-symbol{width:30px;height:34px}
 }
+
+
+/* Remaining light-theme surfaces: countdowns, gifts, leaderboard and game dialogs. */
+html[data-theme="light"] .home-tournament-countdown{background:radial-gradient(ellipse at 80% 0,#dff3fc,transparent 45%),linear-gradient(115deg,#fff,#edf5fa 70%,#f6f9fc);border-color:#d1e0e9;box-shadow:0 12px 30px #29465c12}
+html[data-theme="light"] .home-countdown-info h3{color:#1d3b52}
+html[data-theme="light"] .home-countdown-info p{color:#587286}
+html[data-theme="light"] .countdown-open{background:#e8f7ef;border-color:#b9dfc9;color:#19734b}
+html[data-theme="light"] .countdown-unit{background:linear-gradient(180deg,#fff,#eef5f9);border-color:#d4e1e9;box-shadow:0 4px 12px #29465c0c}
+html[data-theme="light"] .countdown-unit b{color:#087da9;text-shadow:none}
+html[data-theme="light"] .countdown-unit span{color:#61798c}
+html[data-theme="light"] .tournament-detail-meta{background:#f3f8fb;border-color:#d4e1e9;color:#29485e}
+html[data-theme="light"] .tournament-detail-meta span,html[data-theme="light"] .registered-players-list{color:#5d7488}
+html[data-theme="light"] .registered-players-list{border-color:#dbe5ec}
+html[data-theme="light"] .registered-players-list b{color:#29485e}
+html[data-theme="light"] .tournament-modal-body label{color:#405d72}
+html[data-theme="light"] .gifts-hero,html[data-theme="light"] .gifts-process-section{color:#20384c}
+html[data-theme="light"] .gifts-hero h2,html[data-theme="light"] .gifts-process-heading h3{color:#1b3b52}
+html[data-theme="light"] .gifts-hero h2 span{color:#087da9}
+html[data-theme="light"] .gifts-hero p,html[data-theme="light"] .gifts-process-heading p{color:#526b80}
+html[data-theme="light"] .gifts-hero-note{color:#60798d}
+html[data-theme="light"] .gift-letter-card,html[data-theme="light"] .admin-gift-letter-card{background:linear-gradient(145deg,#fff,#f2f7fb);border-color:#d4e1e9;color:#29485e;box-shadow:0 6px 18px #29465c0b}
+html[data-theme="light"] .gift-letter-message,html[data-theme="light"] .admin-gift-letter-text{background:#f4f8fb;border-color:#d7e3eb;color:#29485e}
+html[data-theme="light"] .gift-letter-meta,html[data-theme="light"] .gift-letter-counter,html[data-theme="light"] .gift-letter-hint{color:#60798d}
+html[data-theme="light"] .gift-letter-status{background:#eaf5fb;border-color:#c9dfeb;color:#176b91}
+html[data-theme="light"] .gift-letter-status.new{background:#fff6df;border-color:#ead59a;color:#805a13}
+html[data-theme="light"] .gift-letter-status.reviewed{background:#e8f7ef;border-color:#b9dfc9;color:#19734b}
+html[data-theme="light"] .gift-letter-status.winner-selected{background:#fff5d9;border-color:#e6cf91;color:#805a13}
+html[data-theme="light"] .gift-letter-counter-badge{background:#edf6fb;border-color:#cbdfea;color:#31556d}
+html[data-theme="light"] .gift-letter-counter-badge i{color:#73899a}
+html[data-theme="light"] .gift-letter-counter-badge.is-full{background:#fff5df;border-color:#e5cb83;color:#805a13}
+html[data-theme="light"] .gift-letter-progress{background:#e2ebf1}
+html[data-theme="light"] .admin-gift-letters-panel,html[data-theme="light"] .admin-gifts-entry{background:#f4f9fc;border-color:#d5e2eb;color:#29485e}
+html[data-theme="light"] .admin-gift-letter-number{background:#e8f5fb;border-color:#bcdbe9;color:#087da9}
+html[data-theme="light"] .admin-gift-letter-player span,html[data-theme="light"] .admin-gift-letter-contact span,html[data-theme="light"] .admin-gift-letter-date{color:#60798d}
+html[data-theme="light"] .admin-gift-letter-text{background:#fff}
+html[data-theme="light"] .gift-letter-limit-overlay{background:#dce8f0e8}
+html[data-theme="light"] .gift-letter-limit-card{background:linear-gradient(145deg,#fff,#eff6fa);border-color:#cbdfe9;box-shadow:0 22px 60px #29465c24}
+html[data-theme="light"] .gift-letter-limit-card h3{color:#1d3b52}
+html[data-theme="light"] .gift-letter-limit-card p{color:#526b80}
+html[data-theme="light"] .gift-letter-limit-card p b{color:#805a13}
+html[data-theme="light"] .gift-letter-limit-icon{background:#fff6df;border-color:#ead59a;color:#986b1d}
+html[data-theme="light"] .gift-delete-modal{background:linear-gradient(145deg,#fff,#f6f8fb);border-color:#e3cbd0;color:#29485e}
+html[data-theme="light"] .gift-delete-modal h2{color:#8f2637}
+html[data-theme="light"] .gift-delete-player{background:#f7f9fb;border-color:#e0e7ed;color:#29485e}
+html[data-theme="light"] .gift-delete-warning{color:#a52d3d!important}
+html[data-theme="light"] .gifts-process-step{background:linear-gradient(145deg,#fff,#f2f8fb);border-color:#d7e4ec}
+html[data-theme="light"] .gifts-process-step h4{color:#24465c}
+html[data-theme="light"] .gifts-process-step p{color:#607b8f}
+html[data-theme="light"] .gifts-step-number{color:#1389b8}
+html[data-theme="light"] .gifts-process-foot{background:#edf6fb;border-color:#d4e3ec}
+html[data-theme="light"] .gifts-process-foot b{color:#29485e}
+html[data-theme="light"] .gifts-process-foot p{color:#58758a}
+html[data-theme="light"] .leaderboard-hero{background:radial-gradient(ellipse at 88% 45%,#d9effb 0,transparent 40%),linear-gradient(120deg,#fff,#eaf3f9 72%,#f4f8fb);border-color:#cbdfea;box-shadow:0 14px 34px #29465c12}
+html[data-theme="light"] .leaderboard-hero h2{color:#1b3b52}
+html[data-theme="light"] .leaderboard-hero h2 span{color:#087da9}
+html[data-theme="light"] .leaderboard-hero p{color:#526b80}
+html[data-theme="light"] .leaderboard-hero-count{background:#fff;border-color:#d2e1ea;box-shadow:0 7px 20px #29465c0b}
+html[data-theme="light"] .leaderboard-hero-count small,html[data-theme="light"] .leaderboard-hero-count span{color:#60798d}
+html[data-theme="light"] .leaderboard-hero-count strong{color:#1d3b52}
+html[data-theme="light"] .leaderboard-hero-tags span{background:#f1f7fa;border-color:#d4e1e9;color:#426176}
+html[data-theme="light"] .leaderboard-position{background:#edf3f7;color:#526b80}
+html[data-theme="light"] .leaderboard-winrate{background:#e8f7ef;border-color:#b9dfc9;color:#19734b}
+html[data-theme="light"] .leaderboard-table tbody tr:hover{background:#edf6fb}
+html[data-theme="light"] .leaderboard-top-rank.rank-1{background:linear-gradient(90deg,#fff5d9,transparent 85%)}
+html[data-theme="light"] .leaderboard-top-rank.rank-2{background:linear-gradient(90deg,#edf3f7,transparent 85%)}
+html[data-theme="light"] .leaderboard-top-rank.rank-3{background:linear-gradient(90deg,#f8eee8,transparent 85%)}
+html[data-theme="light"] .winner-announcement{background:radial-gradient(ellipse at 50% 40%,#eaf7fd 0%,#dce8f0f5 72%)}
+html[data-theme="light"] .winner-announcement-card{background:radial-gradient(ellipse at 50% 0%,#e4f5fc 0%,transparent 55%),linear-gradient(145deg,#fff,#eff6fa);border-color:#b9d8e8;box-shadow:0 20px 70px #29465c25}
+html[data-theme="light"] .winner-announcement-card h2{color:#1b3b52}
+html[data-theme="light"] .winner-announcement-copy,html[data-theme="light"] .winner-announcement-copy strong{color:#526b80}
+html[data-theme="light"] .winner-player-name{color:#087da9}
+html[data-theme="light"] .winner-announcement-number{background:#eaf5fb;border-color:#c5dfeb;color:#176b91}
+html[data-theme="light"] .winner-sparkles{color:#a47a28}
+html[data-theme="light"] .fortune-wheel-dock .fortune-wheel-launch{background:linear-gradient(145deg,#fff,#edf6fb);border-color:#b9ddeb;color:#21475f;box-shadow:0 8px 24px #29465c22,0 0 16px #38a9d01a}
+html[data-theme="light"] .fortune-wheel-dock .fortune-wheel-launch-copy b{color:#21475f}
+html[data-theme="light"] .fortune-wheel-dock .fortune-wheel-launch-copy small{color:#60798d}
+html[data-theme="light"] .fortune-wheel-card{background:radial-gradient(ellipse at 50% 0,#e0f3fc,transparent 54%),linear-gradient(155deg,#fff,#eff6fa 72%);border-color:#cbdfea;box-shadow:0 24px 70px #29465c24}
+html[data-theme="light"] .fortune-wheel-card h2{color:#1b3b52}
+html[data-theme="light"] .fortune-wheel-card>p,html[data-theme="light"] .fortune-wheel-availability{color:#526b80}
+html[data-theme="light"] .fortune-wheel-close,html[data-theme="light"] .fortune-wheel-wins-close{background:#f1f6fa;border-color:#cbdbe6;color:#426176}
+html[data-theme="light"] .fortune-wheel-coming{background:#edf6fb;border-color:#d4e3ec;color:#526b80}
+html[data-theme="light"] .fortune-wheel-wins-panel{background:linear-gradient(145deg,#fff,#f1f7fb);border-color:#d3e1ea;color:#29485e;box-shadow:0 8px 20px #29465c10}
+html[data-theme="light"] .fortune-wheel-wins-heading b{color:#29485e}
+html[data-theme="light"] .fortune-wheel-wins-heading>span{background:#eaf5fb;color:#176b91}
+html[data-theme="light"] .fortune-wheel-wins-subtitle{color:#60798d}
+html[data-theme="light"] .fortune-wheel-win{background:#f5f9fc;border-color:#dbe5ec}
+html[data-theme="light"] .fortune-wheel-win-rank{background:#e4f3fa;color:#087da9}
+html[data-theme="light"] .fortune-wheel-win-info b{color:#29485e}
+html[data-theme="light"] .fortune-wheel-win-info>span{color:#087da9}
+html[data-theme="light"] .fortune-wheel-win-info small,html[data-theme="light"] .fortune-wheel-win-type{color:#6b8192}
+html[data-theme="light"] .fortune-wheel-wins-toggle{background:linear-gradient(145deg,#fff,#edf5fa);border-color:#cbdfea;color:#29485e}
+html[data-theme="light"] .fortune-wheel-wins-toggle span{background:#e4f3fa;color:#087da9}
+html[data-theme="light"] .fortune-wheel-result{color:#526b80}
+html[data-theme="light"] .fortune-wheel-result.is-result{color:#087da9;text-shadow:none}
+html[data-theme="light"] .fortune-wheel-paid-btn{background:linear-gradient(110deg,#fff1cc,#f1dca8)!important;border-color:#e3c67c!important;color:#674916!important}
+html[data-theme="light"] .premium-roulette-backdrop{background:#dce8f0e8}
+html[data-theme="light"] .premium-roulette-close{background:#f1f6fa;border-color:#d5e1ea;color:#526b80}
+html[data-theme="light"] .premium-roulette-admin-badge{background:#fff5df;border-color:#e7d39d;color:#805a13}
+html[data-theme="light"] .password-strength-track{background:#e4edf3;border-color:#cfdee8}
+html[data-theme="light"] .password-strength small{color:#60798d}
+html[data-theme="light"] .password-strength[data-level="1"] small{color:#bd3345}
+html[data-theme="light"] .password-strength[data-level="2"] small{color:#b45c22}
+html[data-theme="light"] .password-strength[data-level="3"] small{color:#8a6a13}
+html[data-theme="light"] .password-strength[data-level="4"] small{color:#19734b}
+html[data-theme="light"] .support-player-result-head{background:#edf6fb;border-color:#d5e2eb;color:#29485e}
+html[data-theme="light"] .support-player-result-head b{color:#1d3b52}
+html[data-theme="light"] .support-player-result-head small{color:#60798d}
+html[data-theme="light"] .profile-avatar{border-color:#cbdfea}
+@media(max-width:600px){
+ html[data-theme="light"] .leaderboard-hero{padding:20px}
+ html[data-theme="light"] .winner-announcement-card{padding:28px 18px 22px}
+ html[data-theme="light"] .gifts-process-section{padding:17px}
+ html[data-theme="light"] .fortune-wheel-card{padding:24px 14px 18px}
+}
