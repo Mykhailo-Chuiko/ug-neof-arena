@@ -156,18 +156,6 @@ button.logo-home:hover{background:transparent;color:var(--cyan);filter:brightnes
 .avatar-editor input[type="file"]::file-selector-button:hover{filter:brightness(1.2);transform:translateY(-1px)}
 
 
-/* Red animated LIVE badge for the stream section */
-.stream-live-indicator{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;color:#ffd5da;background:linear-gradient(110deg,#45121d,#2d1019);border:1px solid #a92f45;box-shadow:0 0 16px #ff304522,inset 0 0 10px #ff304511;font-weight:900;letter-spacing:1.2px}
-.stream-live-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff334f;box-shadow:0 0 6px #ff334f,0 0 13px #ff334f;animation:streamLivePulse 1.15s ease-in-out infinite}
-@keyframes streamLivePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #ff334f,0 0 13px #ff334f}50%{opacity:.42;transform:scale(.72);box-shadow:0 0 2px #ff334f,0 0 6px #ff334f}}
-
-
-/* Red pulsing LIVE dot in the sidebar navigation */
-.nav button.live-nav-item .nav-live-dot{width:8px;height:8px;flex:0 0 8px;margin-left:auto;border-radius:50%;background:#ff334f;box-shadow:0 0 6px #ff334f,0 0 13px #ff334f;animation:sidebarLivePulse 1.15s ease-in-out infinite}
-@keyframes sidebarLivePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 5px #ff334f,0 0 13px #ff334f}50%{opacity:.42;transform:scale(.72);box-shadow:0 0 2px #ff334f,0 0 6px #ff334f}}
-@media(max-width:900px){.nav button.live-nav-item{position:relative}.nav button.live-nav-item .nav-live-dot{position:absolute;right:7px;top:8px;margin:0;width:7px;height:7px;flex-basis:7px}}
-
-
 /* Neon outline for the account role badge */
 .top-right .role-pill{
   color:#9be3ff;
@@ -462,54 +450,6 @@ button,.btn,.nav button,.text-button{touch-action:manipulation}
  .wallet-transaction:hover{padding-left:2px;padding-right:2px;background:transparent}
 }
 
-
-/* Premium live-stream call-to-action on the home hero */
-.hero-actions .stream-cta{
- display:inline-flex;align-items:center;justify-content:center;gap:11px;
- min-height:46px;padding:11px 18px;border:1px solid #a83249;
- border-radius:11px;color:#ffe8ec;
- background:linear-gradient(115deg,#4a1422 0%,#321321 58%,#211626 100%);
- box-shadow:0 7px 24px #ff30451c,inset 0 1px 0 #ffffff0c;
- letter-spacing:.15px;font-weight:800;position:relative;overflow:hidden;
-}
-.hero-actions .stream-cta::before{
- content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(105deg,transparent 25%,#ff718015 50%,transparent 75%);
- transform:translateX(-110%);transition:transform .55s ease;
-}
-.hero-actions .stream-cta:hover{
- color:#fff;background:linear-gradient(115deg,#65192b,#401827 62%,#2b1929);
- border-color:#e34b63;box-shadow:0 9px 28px #ff304533,0 0 0 3px #ff304510;
- transform:translateY(-2px);
-}
-.hero-actions .stream-cta:hover::before{transform:translateX(110%)}
-.stream-cta-dot{
- position:relative;display:inline-block;width:9px;height:9px;flex:0 0 9px;
- border-radius:50%;background:#ff344f;
- box-shadow:0 0 7px #ff344f,0 0 15px #ff344f;
- animation:streamCtaPulse 1.25s ease-in-out infinite;
-}
-.stream-cta-dot::after{
- content:"";position:absolute;inset:-5px;border:1px solid #ff5268;
- border-radius:50%;animation:streamCtaRing 1.65s ease-out infinite;
-}
-.stream-cta-arrow{font-size:16px;line-height:1;color:#ff9baa;transition:transform .2s ease}
-.hero-actions .stream-cta:hover .stream-cta-arrow{transform:translate(2px,-2px)}
-@keyframes streamCtaPulse{
- 0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 7px #ff344f,0 0 15px #ff344f}
- 50%{opacity:.72;transform:scale(.82);box-shadow:0 0 3px #ff344f,0 0 8px #ff344f}
-}
-@keyframes streamCtaRing{
- 0%{opacity:.8;transform:scale(.65)}
- 100%{opacity:0;transform:scale(1.8)}
-}
-@media(max-width:600px){
- .hero-actions .stream-cta{min-height:44px;padding:10px 14px;gap:10px}
-}
-@media(prefers-reduced-motion:reduce){
- .stream-cta-dot,.stream-cta-dot::after{animation:none}
- .hero-actions .stream-cta::before{display:none}
-}
 
 
 /* Player card match performance */
@@ -1519,7 +1459,7 @@ html[data-theme="light"] .brand b,html[data-theme="light"] .nav button,html[data
 html[data-theme="light"] .nav button:hover,html[data-theme="light"] .nav button.active{background:linear-gradient(90deg,#e2f3fc,#f1f8fc);color:#087da9}
 html[data-theme="light"] .nav .ico{color:#0788bd}
 html[data-theme="light"] .card,html[data-theme="light"] .stat,html[data-theme="light"] .modal-card,html[data-theme="light"] .auth,html[data-theme="light"] .match-admin,html[data-theme="light"] .leaderboard-card,html[data-theme="light"] .premium-status-card,html[data-theme="light"] .premium-roulette-card,html[data-theme="light"] .premium-feature-card,html[data-theme="light"] .premium-settings-card,html[data-theme="light"] .premium-chat-card{background:linear-gradient(145deg,#fff,#f7fbfe);border-color:#d3e0e9;color:#20384c;box-shadow:0 10px 28px #34536b12}
-html[data-theme="light"] .hero,html[data-theme="light"] .battle-modal,html[data-theme="light"] .fighter-card,html[data-theme="light"] .map-showcase,html[data-theme="light"] .battle-setup,html[data-theme="light"] .roulette-box,html[data-theme="light"] .live-placeholder,html[data-theme="light"] .fortune-wheel-card{background:linear-gradient(145deg,#fafdff,#eaf3f9);border-color:#cbdde9;color:#20384c}
+html[data-theme="light"] .hero,html[data-theme="light"] .battle-modal,html[data-theme="light"] .fighter-card,html[data-theme="light"] .map-showcase,html[data-theme="light"] .battle-setup,html[data-theme="light"] .roulette-box,html[data-theme="light"] .fortune-wheel-card{background:linear-gradient(145deg,#fafdff,#eaf3f9);border-color:#cbdde9;color:#20384c}
 html[data-theme="light"] .hero h2,html[data-theme="light"] .fighter-identity h3,html[data-theme="light"] .map-caption h3,html[data-theme="light"] .battle-topbar h2{color:#183249}
 html[data-theme="light"] .hero p,html[data-theme="light"] .fighter-heading,html[data-theme="light"] .fighter-label,html[data-theme="light"] .map-heading,html[data-theme="light"] .battle-footer{color:#526b80}
 html[data-theme="light"] .loadout-slot,html[data-theme="light"] .chat-box,html[data-theme="light"] .chat-line,html[data-theme="light"] .resource-row,html[data-theme="light"] .match-row,html[data-theme="light"] .player-row,html[data-theme="light"] .tournament-row{background:#f4f8fb;border-color:#d8e3eb;color:#20384c}
