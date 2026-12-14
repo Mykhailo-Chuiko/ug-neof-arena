@@ -2027,3 +2027,215 @@ html[data-performance="lite"] .ug-dialog-card{box-shadow:0 10px 28px #0006}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  html{scroll-behavior:auto!important}
 }
+
+
+/* UG NEOF ARENA · LIGHT THEME SYSTEM POLISH */
+html[data-theme="light"]{
+ color-scheme:light;
+ --bg:#f3f7fb;--panel:#fff;--panel2:#edf4f8;--line:#d4e0e9;
+ --muted:#5d7488;--text:#1b3448;
+}
+html[data-theme="light"] body{color:#1b3448}
+html[data-theme="light"] .main{color:#20384c}
+html[data-theme="light"] .nav-label{color:#7890a2}
+html[data-theme="light"] .side-bottom{border-color:#dce6ed}
+html[data-theme="light"] .side-bottom strong{color:#16845c}
+html[data-theme="light"] .topbar{box-shadow:0 5px 20px #29445c0a}
+html[data-theme="light"] .status-pill,html[data-theme="light"] .role-pill{color:#426176}
+html[data-theme="light"] .role-pill{background:#edf5fa;border-color:#d2e0e9}
+html[data-theme="light"] .avatar-button{color:#fff}
+html[data-theme="light"] .btn.secondary{background:linear-gradient(145deg,#f7fbfe,#e8f1f6);border-color:#cbdbe6;color:#29485e}
+html[data-theme="light"] .btn.secondary:hover{background:#e4f3fb;border-color:#8ccce7;color:#087da9}
+html[data-theme="light"] .btn.primary{color:#06263a}
+html[data-theme="light"] .btn.gold{color:#49320c}
+html[data-theme="light"] .btn.danger{background:#fff0f1;border-color:#efc4ca;color:#a52d3d}
+html[data-theme="light"] .btn:disabled,html[data-theme="light"] button:disabled{opacity:.55}
+html[data-theme="light"] .text-button,html[data-theme="light"] .auth-switch{color:#087da9}
+html[data-theme="light"] .text-button:hover,html[data-theme="light"] .auth-switch:hover{color:#045b80;text-decoration:underline}
+html[data-theme="light"] .input,html[data-theme="light"] input,html[data-theme="light"] textarea,html[data-theme="light"] select{color:#1b3448}
+html[data-theme="light"] input[type="checkbox"],html[data-theme="light"] input[type="radio"]{accent-color:#168dbd}
+html[data-theme="light"] input[type="range"]{accent-color:#168dbd}
+html[data-theme="light"] input[type="file"]{background:#f4f8fb!important;color:#38566b!important;border-color:#cbdbe6!important}
+html[data-theme="light"] input[type="file"]::file-selector-button{background:linear-gradient(110deg,#e4f4fb,#cceaf7);border:1px solid #acd5e7;color:#155d7e}
+html[data-theme="light"] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233d718c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+html[data-theme="light"] input:focus,html[data-theme="light"] textarea:focus,html[data-theme="light"] select:focus{border-color:#49a9d2!important;box-shadow:0 0 0 3px #49a9d21c}
+html[data-theme="light"] .field label,html[data-theme="light"] .form-grid label{color:#405d72}
+html[data-theme="light"] .notice{background:#edf6fb;border-color:#cbdfea;color:#405d72}
+html[data-theme="light"] .empty{color:#687f91}
+html[data-theme="light"] .toolbar .input{background:#fff}
+html[data-theme="light"] .table th{color:#587286;border-color:#d7e2eb}
+html[data-theme="light"] .table td{color:#29465b;border-color:#e0e8ee}
+html[data-theme="light"] .tag{background:#eaf5fb;border-color:#c9dfeb;color:#176b91}
+html[data-theme="light"] .tag.green{background:#e8f7ef;border-color:#b9e2c9;color:#19734b}
+html[data-theme="light"] .tag.gold{background:#fff6df;border-color:#ead59a;color:#805a13}
+html[data-theme="light"] .tag.live-status{background:#e8f7ef;border-color:#b9e2c9;color:#19734b}
+html[data-theme="light"] .toast{background:#fff;border-color:#c7dce9;color:#20384c;box-shadow:0 12px 35px #31516b22}
+html[data-theme="light"] .modal{background:#dce8f0d9}
+html[data-theme="light"] .modal-card,html[data-theme="light"] .ug-dialog-card{background:linear-gradient(145deg,#fff,#f0f6fa);border-color:#cbdce7;color:#20384c;box-shadow:0 24px 70px #29465c24}
+html[data-theme="light"] .ug-dialog-card h2,html[data-theme="light"] .modal-card h2,html[data-theme="light"] .modal-card h3{color:#18364d}
+html[data-theme="light"] .ug-dialog-card p,html[data-theme="light"] .modal-card p{color:#526b80}
+html[data-theme="light"] .select-picker-backdrop{background:#dce8f0d9}
+html[data-theme="light"] .select-picker-card,html[data-theme="light"] .select-picker-menu{background:#fff;border-color:#cbdce7;color:#20384c;box-shadow:0 18px 55px #29465c24}
+html[data-theme="light"] .select-picker-option,html[data-theme="light"] .select-picker-item{color:#29485e}
+html[data-theme="light"] .select-picker-option:hover,html[data-theme="light"] .select-picker-item:hover{background:#eaf5fb;color:#087da9}
+html[data-theme="light"] .role-picker-menu{background:#fff;border-color:#cbdce7;box-shadow:0 14px 35px #29465c24}
+html[data-theme="light"] .role-picker-menu button{color:#29485e}
+html[data-theme="light"] .role-picker-menu button[aria-selected="true"]{background:#e7f5fb;border-color:#b8ddeb;color:#087da9}
+html[data-theme="light"] .role-picker-mobile{background:#fff;border-color:#cbdbe6;color:#29485e}
+html[data-theme="light"] .locked-game-backdrop,html[data-theme="light"] .slots-settings-backdrop,html[data-theme="light"] .slots-win-backdrop,html[data-theme="light"] .slots-bonus-backdrop,html[data-theme="light"] .fortune-wheel-backdrop,html[data-theme="light"] .fortune-wheel-wins-backdrop,html[data-theme="light"] .advent-task-overlay{background:#dce8f0e8}
+html[data-theme="light"] .locked-game-dialog,html[data-theme="light"] .slots-settings-dialog,html[data-theme="light"] .slots-win-dialog,html[data-theme="light"] .slots-bonus-dialog,html[data-theme="light"] .fortune-wheel-wins-panel,html[data-theme="light"] .advent-task-dialog{background:radial-gradient(ellipse at 85% 0,#e4f5fc,transparent 48%),linear-gradient(150deg,#fff,#eff5fa 78%);border-color:#cbdce7;color:#20384c;box-shadow:0 24px 70px #29465c2b}
+html[data-theme="light"] .locked-game-dialog h2,html[data-theme="light"] .slots-settings-dialog h3,html[data-theme="light"] .slots-win-title,html[data-theme="light"] .slots-bonus-dialog h2,html[data-theme="light"] .advent-task-dialog h2{color:#18364d;text-shadow:none}
+html[data-theme="light"] .locked-game-dialog p,html[data-theme="light"] .slots-settings-dialog>p,html[data-theme="light"] .slots-win-dialog p,html[data-theme="light"] .slots-bonus-dialog p,html[data-theme="light"] .advent-task-intro{color:#526b80}
+html[data-theme="light"] .locked-game-close,html[data-theme="light"] .slots-settings-close,html[data-theme="light"] .advent-task-close{background:#f1f6fa;border-color:#cbdbe6;color:#426176}
+html[data-theme="light"] .locked-game-name{background:#f0f7fb;border-color:#d1e1ea;color:#29485e}
+html[data-theme="light"] .locked-game-progress-track{background:#dce8ef}
+html[data-theme="light"] .slots-toggle-row,html[data-theme="light"] .slots-volume-row{border-color:#dce6ed;color:#526b80}
+html[data-theme="light"] .slots-toggle-row b{color:#29485e}
+html[data-theme="light"] .slots-toggle-row small,html[data-theme="light"] .slots-settings-foot{color:#6b8192}
+html[data-theme="light"] .slots-toggle-row i{background:#e1eaf0;border-color:#c4d5e0}
+html[data-theme="light"] .slots-toggle-row i::after{background:#fff;box-shadow:0 1px 4px #29465c33}
+html[data-theme="light"] .slots-toggle-row input:checked+i{background:#d8f0fa;border-color:#55afd4}
+html[data-theme="light"] .slots-toggle-row input:checked+i::after{background:#168dbd}
+html[data-theme="light"] .support-ticket-modal{background:#dce8f0e8}
+html[data-theme="light"] .support-ticket-dialog,html[data-theme="light"] .support-player-lookup-dialog{background:linear-gradient(145deg,#fff,#f1f7fb);border-color:#cbdce7;color:#20384c;box-shadow:0 24px 70px #29465c24}
+html[data-theme="light"] .support-ticket-dialog h2,html[data-theme="light"] .support-ticket-dialog h3,html[data-theme="light"] .support-player-lookup-dialog h2{color:#18364d}
+html[data-theme="light"] .support-ticket-dialog p,html[data-theme="light"] .support-ticket-dialog small,html[data-theme="light"] .support-player-lookup-dialog p{color:#587286}
+html[data-theme="light"] .support-ticket-row,html[data-theme="light"] .support-ticket-messages,html[data-theme="light"] .support-message{background:#f5f9fc;border-color:#d7e3eb;color:#29485e}
+html[data-theme="light"] .support-message.is-admin{background:#e8f5fb;border-color:#c6e2ef}
+html[data-theme="light"] .support-message p,html[data-theme="light"] .support-ticket-main b{color:#29485e}
+html[data-theme="light"] .support-ticket-main small,html[data-theme="light"] .support-message time{color:#71879a}
+html[data-theme="light"] .chat-box,html[data-theme="light"] .chat-line{background:#f4f8fb;border-color:#dce6ed;color:#29485e}
+html[data-theme="light"] .resource-image-preview{background:#f5f9fc;border-color:#d2e0e9;color:#526b80}
+html[data-theme="light"] .resource-entry,html[data-theme="light"] .resource-form-panel,html[data-theme="light"] .resource-edit-grid{background:#f7fafc;border-color:#d5e2eb;color:#29485e}
+html[data-theme="light"] .resource-entry h3,html[data-theme="light"] .resource-form-heading h3{color:#1b3b52}
+html[data-theme="light"] .guess-stake-setup,html[data-theme="light"] .guess-game-panel,html[data-theme="light"] .rps-game-panel,html[data-theme="light"] .mines-game-panel{color:#20384c}
+html[data-theme="light"] .guess-stake-setup{background:linear-gradient(145deg,#fff,#edf5fa);border-color:#cbdfea}
+html[data-theme="light"] .guess-stake-copy b{color:#1d3b52}
+html[data-theme="light"] .guess-stake-copy span,html[data-theme="light"] .guess-stake-controls small{color:#5b7488}
+html[data-theme="light"] .mines-game-panel .input,html[data-theme="light"] .guess-game-panel .input{background:#fff;color:#1b3448}
+html[data-theme="light"] .fortune-wheel-card{background:linear-gradient(145deg,#fff,#edf5fa);border-color:#cbdfea;color:#20384c}
+html[data-theme="light"] .advent-hero,html[data-theme="light"] .advent-rules-card,html[data-theme="light"] .advent-admin-panel{background:linear-gradient(145deg,#fff,#edf5fa);border-color:#d1e0e9;color:#20384c}
+html[data-theme="light"] .advent-hero h2,html[data-theme="light"] .advent-rules-card h3,html[data-theme="light"] .advent-admin-panel h3{color:#1b3b52}
+html[data-theme="light"] .advent-hero>p,html[data-theme="light"] .advent-rules-card ul{color:#526b80}
+html[data-theme="light"] .advent-status-card{background:#f1f8fc;border-color:#d1e1eb}
+html[data-theme="light"] .advent-status-card b{color:#24465b}
+html[data-theme="light"] .advent-status-card p{color:#5e778a}
+html[data-theme="light"] .advent-day{background:linear-gradient(155deg,#fff,#f2f7fb);border-color:#d2e0e9}
+html[data-theme="light"] .advent-day-title{color:#203d52}
+html[data-theme="light"] .advent-day-task,html[data-theme="light"] .advent-day-top,html[data-theme="light"] .advent-locked-note{color:#5d7488}
+html[data-theme="light"] .advent-day-reward{background:#eaf5fb;color:#176b91}
+html[data-theme="light"] .advent-day.is-missed{background:#fff8e8;border-color:#e6d19b}
+html[data-theme="light"] .advent-day.is-opened{background:#effaf4;border-color:#b9dfc9}
+html[data-theme="light"] .cyber-advent-shell{background:radial-gradient(ellipse at 78% 18%,#dcefff,transparent 38%),linear-gradient(135deg,#fff 0%,#edf5fb 55%,#f8f4e9 100%);border-color:#d1e0e9;box-shadow:0 18px 48px #29465c14;color:#20384c}
+html[data-theme="light"] .cyber-advent-logo,html[data-theme="light"] .cyber-advent-current h3{color:#1b3b52;text-shadow:none}
+html[data-theme="light"] .cyber-advent-logo span,html[data-theme="light"] .cyber-advent-day-number span{color:#087da9;text-shadow:none}
+html[data-theme="light"] .cyber-advent-head p,html[data-theme="light"] .cyber-advent-current p{color:#526b80}
+html[data-theme="light"] .cyber-advent-head .eyebrow,html[data-theme="light"] .cyber-advent-art-label{color:#087da9}
+html[data-theme="light"] .cyber-advent-current{background:linear-gradient(145deg,#fff,#f0f7fb);border-color:#cbdfea;box-shadow:0 12px 30px #29465c12;backdrop-filter:none}
+html[data-theme="light"] .cyber-advent-day-number{color:#1b3b52}
+html[data-theme="light"] .cyber-advent-meta,html[data-theme="light"] .cyber-advent-footer{color:#61798c;border-color:#d8e4ec}
+html[data-theme="light"] .cyber-advent-meta b{color:#805d1c}
+html[data-theme="light"] .cyber-advent-complete,html[data-theme="light"] .cyber-advent-locked{background:#fff8e7;border-color:#e7d29e;color:#805d1c}
+html[data-theme="light"] .advent-task-option{background:linear-gradient(145deg,#fff,#f0f7fb);border-color:#d1e0e9}
+html[data-theme="light"] .advent-task-option h3{color:#203d52}
+html[data-theme="light"] .advent-task-option p,html[data-theme="light"] .advent-task-bottom{color:#526b80}
+html[data-theme="light"] .advent-task-option.is-complete{background:#effaf4;border-color:#b9dfc9}
+html[data-theme="light"] .advent-task-option-icon{background:#e5f4fb;color:#087da9}
+html[data-theme="light"] .advent-task-bottom{border-color:#dbe5ec}
+html[data-theme="light"] .advent-task-close{background:#fff;color:#526b80;border-color:#d1e0e9}
+html[data-theme="light"] .premium-feature-card,html[data-theme="light"] .premium-settings-card,html[data-theme="light"] .premium-chat-card{color:#20384c}
+html[data-theme="light"] .premium-feature-card p,html[data-theme="light"] .premium-settings-card p{color:#5a7286}
+html[data-theme="light"] .premium-choice-heading label{color:#34536b}
+html[data-theme="light"] .profile-logout-area,html[data-theme="light"] .profile-info-divider{border-color:#dbe5ec}
+html[data-theme="light"] .profile-logout-area strong{color:#29485e}
+html[data-theme="light"] .profile-logout-area .sub{color:#61798c}
+html[data-theme="light"] .minigame-tile,html[data-theme="light"] .minigames-summary-item{color:#20384c}
+html[data-theme="light"] .minigame-tile-meta b,html[data-theme="light"] .minigames-summary-item b{color:#1d3b52}
+html[data-theme="light"] .minigame-tile-meta small,html[data-theme="light"] .minigames-summary-item small{color:#61798c}
+html[data-theme="light"] .slots-game-panel{background:radial-gradient(ellipse at 12% 0,#f0e5ff 0,transparent 42%),linear-gradient(145deg,#fff,#f5f1fb 78%);border-color:#d5c7e6;color:#2b2440;box-shadow:0 14px 36px #49356814}
+html[data-theme="light"] .slots-game-panel h3,html[data-theme="light"] .slots-game-panel strong,html[data-theme="light"] .slots-game-panel b{color:#302447}
+html[data-theme="light"] .slots-game-panel p,html[data-theme="light"] .slots-game-panel small{color:#6e6280}
+html[data-theme="light"] .slots-game-panel .slots-header h3 span{color:#8652b6;text-shadow:none}
+html[data-theme="light"] .slots-game-panel .slots-machine{background:radial-gradient(ellipse at 50% 0,#eee1ff,#fff 58%);border-color:#cbb4e1;box-shadow:inset 0 1px #fff,0 12px 28px #49356814}
+html[data-theme="light"] .slots-machine::before{border-color:#b99bd633}
+html[data-theme="light"] .slots-machine-top{color:#66547b}
+html[data-theme="light"] .slots-free-badge{background:#f0e7fb;border-color:#d5bce9;color:#7442a0}
+html[data-theme="light"] .slots-reels{background:linear-gradient(180deg,#e8def3,#f8f4fc 48%,#e8def3);border-color:#c6addc;box-shadow:inset 0 0 18px #6d4b8b18,0 5px 16px #49356812}
+html[data-theme="light"] .slots-reel{background:radial-gradient(circle at 35% 20%,#fff,#eee5f8 78%);border-color:#c9b5dc;color:#65428a;text-shadow:none;box-shadow:inset 0 1px #fff,0 4px 10px #49356818}
+html[data-theme="light"] .slots-reel:after{border-top-color:#fff;border-bottom-color:#b6a2c8}
+html[data-theme="light"] .slots-reel.line-win{border-color:#d4a33c;box-shadow:inset 0 0 18px #ffdc7a55,0 0 14px #e8bd5c66}
+html[data-theme="light"] .slots-reel.line-bonus{border-color:#a77acb;box-shadow:inset 0 0 18px #d9b5fa66,0 0 15px #b78bdb66}
+html[data-theme="light"] .slots-reel .slot-symbol{filter:drop-shadow(0 3px 2px #46315a35);image-rendering:auto;shape-rendering:geometricPrecision}
+html[data-theme="light"] .slots-payline-legend{color:#6d5d7d}
+html[data-theme="light"] .slots-payline-legend span:nth-child(2){color:#8150ad}
+html[data-theme="light"] .slots-result{color:#5e4c72}
+html[data-theme="light"] .slots-result b{color:#80551a;text-shadow:none}
+html[data-theme="light"] .slots-bet-control label{color:#5e4b73}
+html[data-theme="light"] .slots-bet-row{background:#fff;border-color:#cbb9dc}
+html[data-theme="light"] .slots-bet-row button{background:#eee5f7;color:#68428e}
+html[data-theme="light"] .slots-bet-row input{background:transparent!important;color:#302447!important}
+html[data-theme="light"] .slots-bet-control>small{color:#756887}
+html[data-theme="light"] .slots-bonus-status{background:#f3ebfa;border-color:#ddc9ed}
+html[data-theme="light"] .slots-bonus-status>span{background:#e7d8f5;color:#7549a0}
+html[data-theme="light"] .slots-bonus-status b{color:#49345f}
+html[data-theme="light"] .slots-bonus-status small{color:#6e6280}
+html[data-theme="light"] .slots-paytable{background:linear-gradient(145deg,#fff,#f5f0fa);border-color:#d8c9e7}
+html[data-theme="light"] .slots-paytable-head h4{color:#302447}
+html[data-theme="light"] .slots-paytable-head>span{color:#715a88}
+html[data-theme="light"] .slots-paytable-grid>div{background:linear-gradient(145deg,#fff,#f0e9f8);border-color:#d9c9e8;box-shadow:0 4px 12px #49356810}
+html[data-theme="light"] .slots-paytable-grid b{color:#70481c}
+html[data-theme="light"] .slots-paytable-grid small,html[data-theme="light"] .slots-rules-note{color:#6c5d7d}
+html[data-theme="light"] .slots-paytable-grid .slots-paytable-bonus{background:linear-gradient(145deg,#f5eafd,#eadcf7);border-color:#c5a4df}
+html[data-theme="light"] .slots-paytable-grid .slots-paytable-bonus b{color:#7442a0}
+html[data-theme="light"] .slots-settings-emblem{background:#eee3f8;border-color:#cfb7e2;color:#70449a;box-shadow:none}
+html[data-theme="light"] .slots-settings-dialog>.eyebrow,html[data-theme="light"] .slots-win-dialog>.eyebrow,html[data-theme="light"] .slots-bonus-dialog>.eyebrow{color:#805a22}
+html[data-theme="light"] .slots-win-amount strong,html[data-theme="light"] .slots-bonus-count{color:#94651b;text-shadow:none}
+html[data-theme="light"] .slots-win-amount span,html[data-theme="light"] .slots-bonus-count span{color:#6e5b7d}
+html[data-theme="light"] .slots-win-particles,html[data-theme="light"] .slots-bonus-confetti,html[data-theme="light"] .slots-bonus-sparkles{color:#9a762e;text-shadow:none}
+html[data-theme="light"] .slots-bonus-dialog h2{color:#6f4694;text-shadow:none}
+html[data-theme="light"] .slots-bonus-money{filter:drop-shadow(0 3px 5px #49356822)}
+html[data-theme="light"] .slots-bonus-continue{color:#38250b}
+html[data-theme="light"] .slots-settings-button{background:linear-gradient(145deg,#fff,#f0e8f8);border-color:#d2bde3;color:#70449a;box-shadow:0 4px 12px #49356812}
+html[data-theme="light"] .slots-settings-button:hover{border-color:#a77acb}
+html[data-theme="light"] .slots-spin-button{color:#38250b}
+html[data-theme="light"] .slots-paytable-grid>div>span{filter:none;text-shadow:none}
+html[data-theme="light"] .profile-card,html[data-theme="light"] .profile-info-card{color:#20384c}
+html[data-theme="light"] .profile-card .muted,html[data-theme="light"] .profile-info-card .muted{color:#5d7488}
+html[data-theme="light"] .wallet-admin-panel,html[data-theme="light"] .advent-admin-panel{color:#29485e}
+html[data-theme="light"] .wallet-admin-panel h3,html[data-theme="light"] .advent-admin-panel h3{color:#1d3b52}
+html[data-theme="light"] .wallet-admin-panel p,html[data-theme="light"] .advent-admin-panel p{color:#5d7488}
+html[data-theme="light"] .premium-roulette-win{color:#4c3a20}
+html[data-theme="light"] .premium-roulette-win b{color:#79531a}
+html[data-theme="light"] .support-ticket-status{color:#426176}
+html[data-theme="light"] .support-ticket-status.is-open{background:#e8f7ef;color:#19734b;border-color:#b9dfc9}
+html[data-theme="light"] .support-ticket-status.is-closed{background:#f0f3f6;color:#65798a;border-color:#d8e1e8}
+html[data-theme="light"] .support-dialog-header{background:#f5f9fc;border-color:#d8e4ec}
+html[data-theme="light"] .support-ticket-messages{background:#f4f8fb}
+html[data-theme="light"] .support-message{background:#fff;border-color:#dbe5ec}
+html[data-theme="light"] .support-message.is-admin{background:#eaf5fb;border-color:#c8e0ed}
+html[data-theme="light"] .support-message p{color:#29485e}
+html[data-theme="light"] .support-message time{color:#71879a}
+html[data-theme="light"] .support-message-form{background:#fff;border-color:#d7e3eb}
+html[data-theme="light"] .player-search-result,html[data-theme="light"] .resource-pagination button,html[data-theme="light"] .players-pagination button{background:#f4f8fb;border-color:#d4e1e9;color:#29485e}
+html[data-theme="light"] .resource-pagination button.active,html[data-theme="light"] .players-pagination button.active{background:#e2f4fb;border-color:#83c7e3;color:#087da9}
+@media(max-width:620px){
+ html[data-theme="light"] .slots-machine{padding:10px;border-radius:17px}
+ html[data-theme="light"] .slots-reels{gap:5px;padding:7px;margin-top:16px;grid-template-rows:repeat(3,minmax(58px,1fr))}
+ html[data-theme="light"] .slots-reel{min-height:58px;padding:3px;border-radius:10px}
+ html[data-theme="light"] .slots-reel .slot-symbol{width:100%;height:100%;max-width:88px;max-height:88px;min-width:0;min-height:0;transform:none}
+ html[data-theme="light"] .slots-paytable-grid .slot-symbol{width:34px;height:38px;max-width:none;max-height:none}
+ html[data-theme="light"] .slots-paytable-grid>div{padding:10px 5px;min-height:106px}
+ html[data-theme="light"] .slots-paytable-grid b{font-size:15px}
+ html[data-theme="light"] .slots-paytable-grid small{font-size:10px}
+ html[data-theme="light"] .slots-header p{max-width:34ch;line-height:1.5}
+ html[data-theme="light"] .slots-settings-dialog,html[data-theme="light"] .slots-win-dialog,html[data-theme="light"] .slots-bonus-dialog{max-height:calc(100dvh - 28px);overflow:auto}
+}
+@media(max-width:380px){
+ html[data-theme="light"] .slots-reels{grid-template-rows:repeat(3,minmax(54px,1fr))}
+ html[data-theme="light"] .slots-reel{min-height:54px}
+ html[data-theme="light"] .slots-paytable-grid{gap:6px}
+ html[data-theme="light"] .slots-paytable-grid>div{padding:8px 4px}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-theme="light"] .slots-reel .slot-symbol{animation:none!important}
+}
