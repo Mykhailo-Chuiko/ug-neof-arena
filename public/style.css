@@ -2323,3 +2323,46 @@ html[data-theme="light"] .profile-avatar{border-color:#cbdfea}
 @media(max-width:900px){.advent-calendar-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:650px){.advent-calendar-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px auto 26px}.advent-calendar-door{min-height:102px;padding:13px 10px}.advent-calendar-door b{font-size:27px}.advent-calendar-door span{font-size:8px}}
 @media(max-width:370px){.advent-calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* WINTER ADVENT DOORS · festive palette for dark and light themes */
+.advent-calendar-door{isolation:isolate;min-height:126px;border-width:1px;box-shadow:inset 0 1px #ffffff35,0 10px 22px #0003}
+.advent-calendar-door:before{z-index:0;border-color:#ffffff38;background:linear-gradient(135deg,#ffffff0b,transparent 55%)}
+.advent-calendar-door b,.advent-calendar-door span,.advent-calendar-door em{position:relative;z-index:2}
+.advent-calendar-door:after{content:"🎄";position:absolute;right:10px;bottom:7px;z-index:1;font-size:34px;line-height:1;opacity:.82;filter:drop-shadow(0 3px 4px #0004);transform:rotate(5deg);pointer-events:none}
+.advent-calendar-door:nth-child(6n+1){background:radial-gradient(circle at 85% 15%,#ffffff2b,transparent 34%),linear-gradient(145deg,#174d3b,#092b28 82%);border-color:#438d6d}
+.advent-calendar-door:nth-child(6n+2){background:radial-gradient(circle at 85% 15%,#ffffff2b,transparent 34%),linear-gradient(145deg,#71313d,#351b31 82%);border-color:#b85d69}
+.advent-calendar-door:nth-child(6n+3){background:radial-gradient(circle at 85% 15%,#ffffff2b,transparent 34%),linear-gradient(145deg,#234f83,#142746 82%);border-color:#548ac2}
+.advent-calendar-door:nth-child(6n+4){background:radial-gradient(circle at 85% 15%,#ffffff2b,transparent 34%),linear-gradient(145deg,#765326,#382b20 82%);border-color:#c39a51}
+.advent-calendar-door:nth-child(6n+5){background:radial-gradient(circle at 85% 15%,#ffffff2b,transparent 34%),linear-gradient(145deg,#574080,#2b244b 82%);border-color:#9b7bc8}
+.advent-calendar-door:nth-child(6n){background:radial-gradient(circle at 85% 15%,#ffffff2b,transparent 34%),linear-gradient(145deg,#24656d,#16343f 82%);border-color:#61aeb0}
+.advent-calendar-door:nth-child(6n+2):after{content:"🎁";transform:rotate(-7deg)}
+.advent-calendar-door:nth-child(6n+3):after{content:"❄️";font-size:38px;right:13px}
+.advent-calendar-door:nth-child(6n+4):after{content:"🔔"}
+.advent-calendar-door:nth-child(6n+5):after{content:"🎅"}
+.advent-calendar-door:nth-child(6n):after{content:"🧦"}
+.advent-calendar-door:nth-child(4n):before{background-image:radial-gradient(circle at 18% 24%,#ffffff8c 0 1px,transparent 2px),radial-gradient(circle at 72% 68%,#ffffff70 0 1px,transparent 2px),linear-gradient(135deg,#ffffff0b,transparent 55%)}
+.advent-calendar-door.is-current{outline:2px solid #ffe08a;outline-offset:2px;box-shadow:0 0 0 4px #ffdc7930,0 0 28px #e9b64c45}
+.advent-calendar-door.is-opened{background:linear-gradient(145deg,#17664c,#123b35)!important;border-color:#75d8a7}
+.advent-calendar-door.is-opened:after{content:"✨";opacity:.95}
+.advent-calendar-door.is-locked{opacity:.78;filter:saturate(.78)}
+.advent-calendar-door.is-missed{background:linear-gradient(145deg,#66502d,#302b29)!important;border-color:#d0a75e}
+@media(hover:hover){.advent-calendar-door:hover:not(:disabled):after{transform:translateY(-4px) rotate(9deg) scale(1.08);transition:transform .2s}}
+/* White theme: soft winter pastels, crisp labels and subtle shadows */
+html[data-theme="light"] .advent-calendar-door{color:#20384c;box-shadow:inset 0 1px #ffffffb8,0 7px 18px #29465c16}
+html[data-theme="light"] .advent-calendar-door:before{border-color:#ffffffa8;background:linear-gradient(135deg,#ffffff75,transparent 60%)}
+html[data-theme="light"] .advent-calendar-door b{color:#18384e;text-shadow:none}
+html[data-theme="light"] .advent-calendar-door span{color:#294d62;text-shadow:none}
+html[data-theme="light"] .advent-calendar-door em{color:#62451a;text-shadow:none}
+html[data-theme="light"] .advent-calendar-door:nth-child(6n+1){background:linear-gradient(145deg,#d7f1df,#a9d8c0 82%);border-color:#80b99b}
+html[data-theme="light"] .advent-calendar-door:nth-child(6n+2){background:linear-gradient(145deg,#ffe0e2,#f2bfc8 82%);border-color:#dc9da9}
+html[data-theme="light"] .advent-calendar-door:nth-child(6n+3){background:linear-gradient(145deg,#dceeff,#b6d5f2 82%);border-color:#91b9df}
+html[data-theme="light"] .advent-calendar-door:nth-child(6n+4){background:linear-gradient(145deg,#fff0cc,#efd49b 82%);border-color:#d7b66e}
+html[data-theme="light"] .advent-calendar-door:nth-child(6n+5){background:linear-gradient(145deg,#eee3ff,#d2c0f0 82%);border-color:#b49bd8}
+html[data-theme="light"] .advent-calendar-door:nth-child(6n){background:linear-gradient(145deg,#d5f2f0,#a9d9d8 82%);border-color:#85bfbd}
+html[data-theme="light"] .advent-calendar-door.is-current{background:linear-gradient(145deg,#fff2c9,#f4d98d)!important;border-color:#c99b36;outline-color:#c99b36;box-shadow:0 0 0 4px #d9ad4930,0 8px 22px #8e6a2520}
+html[data-theme="light"] .advent-calendar-door.is-opened{background:linear-gradient(145deg,#d8f5e5,#b2e2c8)!important;border-color:#71b88e}
+html[data-theme="light"] .advent-calendar-door.is-missed{background:linear-gradient(145deg,#f8e8ce,#e9d1aa)!important;border-color:#c7a36c}
+html[data-theme="light"] .advent-calendar-door.is-locked{opacity:.88;filter:saturate(.7)}
+@media(max-width:650px){.advent-calendar-door{min-height:108px}.advent-calendar-door:after{font-size:29px;right:8px;bottom:6px}}
+@media(prefers-reduced-motion:reduce){.advent-calendar-door,.advent-calendar-door:after{transition:none!important}}
