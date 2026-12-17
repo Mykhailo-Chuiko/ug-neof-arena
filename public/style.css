@@ -2366,3 +2366,10 @@ html[data-theme="light"] .advent-calendar-door.is-missed{background:linear-gradi
 html[data-theme="light"] .advent-calendar-door.is-locked{opacity:.88;filter:saturate(.7)}
 @media(max-width:650px){.advent-calendar-door{min-height:108px}.advent-calendar-door:after{font-size:29px;right:8px;bottom:6px}}
 @media(prefers-reduced-motion:reduce){.advent-calendar-door,.advent-calendar-door:after{transition:none!important}}
+
+
+/* Live online counter in sidebar */
+.sidebar-live-online{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px 11px;border:1px solid rgba(75,211,255,.16);border-radius:12px;background:rgba(31,178,225,.07);color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.07em}
+.sidebar-live-online strong{margin-left:auto;color:var(--cyan);font-size:15px;font-variant-numeric:tabular-nums}
+.sidebar-live-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#36dc91;box-shadow:0 0 10px rgba(54,220,145,.8);animation:sidebarLivePulse 1.8s ease-in-out infinite}
+@keyframes sidebarLivePulse{50%{opacity:.45;box-shadow:0 0 3px rgba(54,220,145,.35)}}
