@@ -1064,7 +1064,8 @@ async function handleApi(request, env) {
   if (method === "POST" && path === "/api/presence") {
     await db.prepare("CREATE TABLE IF NOT EXISTS user_presence (user_id INTEGER PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     await db.prepare("INSERT INTO user_presence (user_id,last_seen) VALUES (?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET last_seen=CURRENT_TIMESTAMP").bind(user.id).run();
-    return json({ success: true });
+    const onlineResult = await db.prepare("SELECT COUNT(*) AS count FROM user_presence WHERE julianday('now') - julianday(last_seen) <= (90.0 / 86400.0)").first();
+    return json({ success: true, online_count: Number(onlineResult?.count || 0) });
   }
   if (method === "GET" && path === "/api/players") {
     if (!isAdmin(user)) return json({ error: "Список гравців доступний лише власнику та заступнику" }, 403);
