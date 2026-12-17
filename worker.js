@@ -789,6 +789,14 @@ async function handleApi(request, env) {
     }
     const mines=JSON.parse(game.mines_json||"[]"),revealed=JSON.parse(game.revealed_json||"[]");
     if(revealed.includes(index))return json({error:"Цю клітинку вже відкрито."},409);
+    // Server-side bonus trap: after three safe reveals, add a hidden random risk.
+    // 4th reveal: 15%, 5th: 30%, 6th and later: 45%.
+    const extraTrapChance=revealed.length===3?15:revealed.length===4?30:revealed.length>=5?45:0;
+    const extraTrap=!mines.includes(index)&&extraTrapChance>0&&secureRandomNumber(99)<extraTrapChance;
+    if(extraTrap){
+      mines.push(index);
+      await db.prepare("UPDATE minigame_mines_sessions SET mines_json=? WHERE id=? AND status='active'").bind(JSON.stringify(mines),game.id).run();
+    }
     if(mines.includes(index)){
       const ended=await db.prepare("UPDATE minigame_mines_sessions SET status='lost' WHERE id=? AND status='active' RETURNING id").bind(game.id).first();
       if(!ended){
