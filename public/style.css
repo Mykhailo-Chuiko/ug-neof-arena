@@ -2304,3 +2304,22 @@ html[data-theme="light"] .profile-avatar{border-color:#cbdfea}
  html[data-theme="light"] .gifts-process-section{padding:17px}
  html[data-theme="light"] .fortune-wheel-card{padding:24px 14px 18px}
 }
+
+/* CYBER ADVENT · numbered window calendar */
+.advent-calendar-grid{position:relative;max-width:1120px;margin:18px auto 38px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.advent-calendar-door{position:relative;min-height:118px;padding:16px 12px;border:1px solid #315779;border-radius:16px;background:linear-gradient(145deg,#183754,#0b1c30 78%);color:#eaf6ff;text-align:left;overflow:hidden;box-shadow:inset 0 1px #ffffff18,0 12px 24px #0003;transition:transform .2s,border-color .2s,box-shadow .2s;cursor:pointer}
+.advent-calendar-door:before{content:"";position:absolute;inset:7px;border:1px solid #8acfff20;border-radius:10px;pointer-events:none}
+.advent-calendar-door:hover:not(:disabled){transform:translateY(-3px);border-color:#78cfff;box-shadow:0 12px 30px #168bd333}
+.advent-calendar-door b{display:block;font-size:32px;line-height:1;font-weight:950;letter-spacing:-1px;color:#d9efff;text-shadow:0 0 18px #55baff55}
+.advent-calendar-door span{display:block;margin-top:12px;font-size:9px;font-weight:900;letter-spacing:1.5px;color:#91b7d3}
+.advent-calendar-door em{position:absolute;right:12px;top:12px;font-style:normal;font-size:17px;color:#e7c67d}
+.advent-calendar-door.is-current{border-color:#78d5ff;background:radial-gradient(circle at 80% 0,#277ebd66,transparent 55%),linear-gradient(145deg,#1c4c70,#0b1c30);box-shadow:0 0 0 1px #6bcaff33,0 0 28px #168bd333}
+.advent-calendar-door.is-opened{border-color:#3d987e;background:linear-gradient(145deg,#174638,#0b2728)}
+.advent-calendar-door.is-opened b{color:#9af0c8}
+.advent-calendar-door.is-locked{opacity:.58;cursor:not-allowed;filter:saturate(.55)}
+.advent-calendar-door.is-missed{border-color:#b18a4c;background:linear-gradient(145deg,#49391f,#1c2430)}
+.advent-calendar-door:disabled{cursor:not-allowed}
+.advent-task-progress{height:6px;margin:14px 0 6px;border-radius:20px;background:#ffffff18;overflow:hidden}.advent-task-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#298cda,#8adfff);transition:width .25s}.advent-task-progress-label{display:block;color:#8faec6;font-size:10px;margin-bottom:10px}
+@media(max-width:900px){.advent-calendar-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:650px){.advent-calendar-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px auto 26px}.advent-calendar-door{min-height:102px;padding:13px 10px}.advent-calendar-door b{font-size:27px}.advent-calendar-door span{font-size:8px}}
+@media(max-width:370px){.advent-calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
