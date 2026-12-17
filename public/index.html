@@ -32,7 +32,6 @@
 .launch-gate-unit strong{display:block;color:#f4fbff;font-size:clamp(25px,5vw,38px);font-variant-numeric:tabular-nums}
 .launch-gate-unit small{color:#7e9bb2;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
 .launch-gate-foot{color:#7894aa;font-size:11px;letter-spacing:1.2px}
-.launch-owner-login{margin-top:22px;padding:11px 18px;border:1px solid rgba(98,217,255,.35);border-radius:10px;background:rgba(12,45,68,.55);color:#8cdef8;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.5px;cursor:pointer;transition:background .2s,border-color .2s}.launch-owner-login:hover{background:rgba(25,85,116,.65);border-color:rgba(98,217,255,.75)}
 @media(max-width:420px){#launchGate{padding:14px}.launch-gate-card{padding:28px 18px}.launch-gate-countdown{gap:6px}.launch-gate-unit{padding:12px 4px}}
 </style>
 </head>
@@ -51,7 +50,6 @@
    <div class="launch-gate-unit"><strong id="launchMinutes">--</strong><small>Хвилин</small></div>
    <div class="launch-gate-unit"><strong id="launchSeconds">--</strong><small>Секунд</small></div>
   </div>
-  <button type="button" class="launch-owner-login" id="launchOwnerLogin">Вхід для власника</button>
   <div class="launch-gate-foot">ПІДГОТОВКА ЗАВЕРШУЄТЬСЯ · UG NEOF ARENA</div>
  </main>
 </div>
@@ -59,8 +57,6 @@
 (function(){
  const launchAt=1797642000000; // 19 Dec 2026, 03:00 Europe/Kyiv (UTC+2)
  const gate=document.getElementById("launchGate");
- const ownerButton=document.getElementById("launchOwnerLogin");
- ownerButton?.addEventListener("click",()=>{gate.hidden=true;const auth=document.getElementById("authScreen");auth?.classList.remove("hidden");document.getElementById("app")?.classList.add("hidden");document.getElementById("registerForm")?.classList.add("hidden");document.getElementById("loginForm")?.classList.remove("hidden");const registerPrompt=document.querySelector("#loginForm > p");if(registerPrompt)registerPrompt.classList.add("hidden");});
  const pad=n=>String(n).padStart(2,"0");
  function tick(){
   const left=launchAt-Date.now();
