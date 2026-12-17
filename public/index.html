@@ -11,12 +11,66 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="style.css?v=20261217-advent-festive-v3">
+<link rel="stylesheet" href="style.css?v=20261217-launch-gate-v4">
 <link rel="stylesheet" href="brackets.css?v=20261213-select-picker-layer-v6">
-<script src="app.js?v=20261217-advent-festive-v3" defer></script>
+<script src="app.js?v=20261217-launch-gate-v4" defer></script>
 <script src="brackets.js?v=20261213-modal-layer-fix-v5" defer></script>
+
+<style id="launch-gate-styles">
+#launchGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,rgba(0,180,255,.18),transparent 48%),linear-gradient(145deg,#050b16,#091a2c 58%,#06111e);color:#f4f9ff;font-family:Inter,system-ui,sans-serif;text-align:center;overflow:auto}
+#launchGate[hidden]{display:none!important}
+.launch-gate-card{width:min(100%,680px);padding:clamp(28px,6vw,58px);border:1px solid rgba(91,204,255,.24);border-radius:28px;background:linear-gradient(145deg,rgba(15,35,57,.94),rgba(7,18,32,.96));box-shadow:0 30px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06)}
+.launch-gate-logo{width:64px;height:64px;margin:0 auto 24px;display:grid;place-items:center;border:1px solid rgba(75,211,255,.55);border-radius:19px;color:#65dcff;font-size:25px;font-weight:900;letter-spacing:-2px;box-shadow:0 0 34px rgba(0,190,255,.18)}
+.launch-gate-kicker{color:#65dcff;font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
+.launch-gate-card h1{margin:14px 0 12px;font-size:clamp(30px,6vw,52px);line-height:1.05;letter-spacing:-1.8px}
+.launch-gate-card h1 span{color:#62d9ff}
+.launch-gate-copy{max-width:490px;margin:0 auto;color:#a9bfd2;font-size:15px;line-height:1.7}
+.launch-gate-date{margin:28px 0 8px;color:#fff;font-size:clamp(23px,5vw,34px);font-weight:850;letter-spacing:1px}
+.launch-gate-time{color:#79dfff;font-size:13px;font-weight:700;letter-spacing:2px}
+.launch-gate-countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:30px 0 24px}
+.launch-gate-unit{padding:15px 8px;border:1px solid rgba(111,202,255,.15);border-radius:15px;background:rgba(3,13,25,.58)}
+.launch-gate-unit strong{display:block;color:#f4fbff;font-size:clamp(25px,5vw,38px);font-variant-numeric:tabular-nums}
+.launch-gate-unit small{color:#7e9bb2;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.launch-gate-foot{color:#7894aa;font-size:11px;letter-spacing:1.2px}
+@media(max-width:420px){#launchGate{padding:14px}.launch-gate-card{padding:28px 18px}.launch-gate-countdown{gap:6px}.launch-gate-unit{padding:12px 4px}}
+</style>
 </head>
 <body>
+<div id="launchGate" role="status" aria-live="polite">
+ <main class="launch-gate-card">
+  <div class="launch-gate-logo">UG</div>
+  <div class="launch-gate-kicker">Ukraine GTA · Competitive Platform</div>
+  <h1>UG NEOF <span>ARENA</span></h1>
+  <p class="launch-gate-copy">Ми готуємо арену до відкриття. Зовсім скоро тут почнуться турніри, випробування та нові можливості для гравців.</p>
+  <div class="launch-gate-date">19 ГРУДНЯ 2026</div>
+  <div class="launch-gate-time">ОФІЦІЙНЕ ВІДКРИТТЯ · 03:00 ЗА КИЄВОМ</div>
+  <div class="launch-gate-countdown" id="launchCountdown">
+   <div class="launch-gate-unit"><strong id="launchDays">--</strong><small>Днів</small></div>
+   <div class="launch-gate-unit"><strong id="launchHours">--</strong><small>Годин</small></div>
+   <div class="launch-gate-unit"><strong id="launchMinutes">--</strong><small>Хвилин</small></div>
+   <div class="launch-gate-unit"><strong id="launchSeconds">--</strong><small>Секунд</small></div>
+  </div>
+  <div class="launch-gate-foot">ПІДГОТОВКА ЗАВЕРШУЄТЬСЯ · UG NEOF ARENA</div>
+ </main>
+</div>
+<script>
+(function(){
+ const launchAt=1797642000000; // 19 Dec 2026, 03:00 Europe/Kyiv (UTC+2)
+ const gate=document.getElementById("launchGate");
+ const pad=n=>String(n).padStart(2,"0");
+ function tick(){
+  const left=launchAt-Date.now();
+  if(left<=0){gate.hidden=true;return;}
+  const total=Math.floor(left/1000);
+  document.getElementById("launchDays").textContent=String(Math.floor(total/86400));
+  document.getElementById("launchHours").textContent=pad(Math.floor(total%86400/3600));
+  document.getElementById("launchMinutes").textContent=pad(Math.floor(total%3600/60));
+  document.getElementById("launchSeconds").textContent=pad(total%60);
+ }
+ tick();
+ if(Date.now()<launchAt){const timer=setInterval(()=>{tick();if(Date.now()>=launchAt)clearInterval(timer);},1000);}
+})();
+</script>
 <div id="authScreen" class="auth-wrap">
  <div class="auth">
   <div class="brand"><div class="logo">UG</div><div><b>UG NEOF ARENA</b><small>Ukraine GTA</small></div></div>
