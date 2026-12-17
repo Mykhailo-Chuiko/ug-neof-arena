@@ -236,7 +236,7 @@ async function loadAdventCalendar(){
    $("adventDayKicker").textContent=missed?"RECOVERY REQUIRED":"DAILY CHALLENGE";
    $("adventDayNumber").innerHTML=String(next).padStart(2,"0")+'<span> / 30</span>';
    $("adventDayTitle").textContent=missed?"Потрібно надолужити день "+next:"Твій виклик на сьогодні";
-   $("adventDayDescription").textContent=missed?(free?"Ти маєш одне безкоштовне відновлення. Виконай одне із завдань, щоб продовжити.":"Виконай одне із завдань дня. Вартість відновлення: "+adventMoney(cost)+" UG COIN."):"Виконай обидва випадкові випробування дня, щоб відкрити подарунок.";
+   $("adventDayDescription").textContent=missed?(free?"Ти маєш одне безкоштовне відновлення. Виконай обидва завдання, щоб продовжити.":"Виконай обидва завдання дня. Вартість відновлення: "+adventMoney(cost)+" UG COIN."):"Виконай обидва випадкові випробування дня, щоб відкрити подарунок.";
    const completed=claimMap.has(next);
    $("adventDayAction").innerHTML=completed?'<span class="cyber-advent-complete">✓ ДЕНЬ ВІДКРИТО</span>': '<button class="btn primary" type="button" onclick="openAdventTasks('+next+')">'+(missed?"Відкрити завдання дня":"Відкрити завдання")+' <span>→</span></button>';
   }
