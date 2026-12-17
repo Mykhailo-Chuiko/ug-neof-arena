@@ -364,7 +364,7 @@ async function handleApi(request, env) {
     return json({active,admin_test:adminTest,today_day:adminTest?30:active?dayIndex:dayIndex<1?0:30,event_ended:eventEnded,next_day:nextDay,days:days.results||[],claims:claimsList,free_recovery_used:Number(state?.free_recovery_used||0),paid_recoveries:Number(state?.paid_recoveries||0),balance:Number(wallet?.balance||0)});
   }
   if(path==="/api/advent/tasks"&&method==="GET"){
-    const day=Number(url.searchParams.get("day")),adminTest=false,dayIndex=kyivAdventDayIndex(),today=adminTest?30:Math.min(30,dayIndex);if(dayIndex<1)return json({error:"Адвент-календар відкриється 19 грудня 2026 року."},403);if(dayIndex>30)return json({error:"Адвент-календар завершився."},403);
+    const day=Number(url.searchParams.get("day")),adminTest=false,dayIndex=kyivAdventDayIndex(),today=adminTest?30:Math.min(30,dayIndex);if(dayIndex<1)return json({error:"Адвент-календар відкриється 19 грудня 2026 року о 03:00 за Києвом."},403);if(dayIndex>30)return json({error:"Адвент-календар завершився."},403);
     if(!Number.isInteger(day)||day<1||day>30)return json({error:"Некоректний день."},400);
     const done=await db.prepare("SELECT day FROM advent_claims WHERE user_id=? ORDER BY day").bind(user.id).all();let next=1;const claimed=new Set((done.results||[]).map(x=>Number(x.day)));while(next<=30&&claimed.has(next))next++;
     if(day!==next||day>today)return json({error:"Цей день поки недоступний."},403);
@@ -379,6 +379,7 @@ async function handleApi(request, env) {
       ];
       if(adminTest||gameLevel>=4)pool.push({id:"slots",title:"UG Slots",description:"Зроби 5 обертань у мінігрі UG Slots.",required:5,icon:"🎰",page:"minigames"});
       if(adminTest||gameLevel>=5)pool.push({id:"mines",title:"UG Mines",description:"Заверши 3 повноцінні раунди в UG Mines.",required:3,icon:"💎",page:"minigames"});
+      for(let i=pool.length-1;i>0;i--){const j=secureRandomNumber(i);[pool[i],pool[j]]=[pool[j],pool[i]];}
       const selected=pool.slice(0,2),activities=["guess","rps","slots","mines"],rows=await db.prepare("SELECT activity,total FROM advent_activity WHERE user_id=?").bind(user.id).all(),baselines=Object.fromEntries(activities.map(k=>[k,0]));for(const row of rows.results||[])baselines[row.activity]=Number(row.total||0);
       await db.prepare("INSERT OR IGNORE INTO advent_task_assignments(user_id,day,tasks_json,baselines_json) VALUES(?,?,?,?)").bind(user.id,day,JSON.stringify(selected),JSON.stringify(baselines)).run();
       assignment=await db.prepare("SELECT tasks_json,baselines_json,completed_task FROM advent_task_assignments WHERE user_id=? AND day=?").bind(user.id,day).first();
