@@ -258,7 +258,7 @@ function goToAdventTask(taskId){closeAdventTasks();if(taskId==="wheel"){toggleFo
 async function verifyAdventTask(taskId){
  const day=Number(adventTaskData?.day||adventState?.next_day||0);
  try{await api("/advent/tasks/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({day,task_id:taskId})});toast("Завдання підтверджено!");await openAdventTasks(day);await loadAdventCalendar();}
- catch(e){toast(e.message);}
+ catch(e){await openAdventTasks(day);toast(e.message);}
 }
 async function claimAdventDay(day){
  const recovery=!adventState?.admin_test&&Number(day)<Number(adventState?.today_day||0),free=!Number(adventState?.free_recovery_used),cost=free?0:25*(Number(adventState?.paid_recoveries||0)+1);
