@@ -328,9 +328,19 @@ async function handleApi(request, env) {
     ]);
     return json({ success: true });
   }
+  if (path === "/api/presence-count" && method === "POST") {
+    const body = await readBody(request);
+    const visitorId = String(body.visitor_id || "");
+    if (!/^[a-f0-9-]{36}$/i.test(visitorId)) return json({ error: "Некоректний ідентифікатор відвідувача" }, 400);
+    await db.prepare("CREATE TABLE IF NOT EXISTS waiting_presence (visitor_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await db.prepare("INSERT INTO waiting_presence (visitor_id,last_seen) VALUES (?,CURRENT_TIMESTAMP) ON CONFLICT(visitor_id) DO UPDATE SET last_seen=CURRENT_TIMESTAMP").bind(visitorId).run();
+    await db.prepare("DELETE FROM waiting_presence WHERE last_seen < datetime('now','-5 minutes')").run();
+    const onlineResult = await db.prepare("SELECT COUNT(*) AS count FROM waiting_presence WHERE julianday('now') - julianday(last_seen) <= (90.0 / 86400.0)").first();
+    return json({ success: true, online_count: Number(onlineResult?.count || 0) });
+  }
   if (method === "GET" && path === "/api/presence-count") {
-    await db.prepare("CREATE TABLE IF NOT EXISTS user_presence (user_id INTEGER PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    const onlineResult = await db.prepare("SELECT COUNT(*) AS count FROM user_presence WHERE julianday('now') - julianday(last_seen) <= (90.0 / 86400.0)").first();
+    await db.prepare("CREATE TABLE IF NOT EXISTS waiting_presence (visitor_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const onlineResult = await db.prepare("SELECT COUNT(*) AS count FROM waiting_presence WHERE julianday('now') - julianday(last_seen) <= (90.0 / 86400.0)").first();
     return json({ online_count: Number(onlineResult?.count || 0) });
   }
   if (method === "GET" && path === "/api/me") {
