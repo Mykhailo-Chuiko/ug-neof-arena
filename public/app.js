@@ -32,7 +32,7 @@ function showLogin(){$("registerForm").classList.add("hidden");$("loginForm").cl
 function showAuth(){if(supportNotificationPoller){clearInterval(supportNotificationPoller);supportNotificationPoller=null;}$("fortuneWheelDock")?.classList.add("hidden");$("fortuneWheelModal")?.classList.add("hidden");if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}currentUser=null;$("app").classList.add("hidden");$("authScreen").classList.remove("hidden");showLogin();}
 function renderAvatar(data){const letter=(currentUser?.nickname||"U")[0].toUpperCase();["avatar","profileAvatar"].forEach(id=>{const el=$(id);if(!el)return;el.textContent="";el.style.backgroundImage=data?"url("+JSON.stringify(data)+")":"";el.classList.toggle("has-image",!!data);if(!data)el.textContent=letter;});}
 function startPresenceHeartbeat(){
- const ping=()=>{api("/presence",{method:"POST"}).then(d=>{const count=$("sideOnlineCount");if(count)count.textContent=String(Number(d.online_count||0));}).catch(()=>{});if($("page-players")?.classList.contains("active")&&isAdmin())loadPlayers();};
+ const ping=()=>{api("/presence",{method:"POST"}).then(d=>{["sideOnlineCount","onlineFloatingCount"].forEach(id=>{const count=$(id);if(count)count.textContent=String(Number(d.online_count||0));});}).catch(()=>{});if($("page-players")?.classList.contains("active")&&isAdmin())loadPlayers();};
  const stop=()=>{if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}};
  const resume=()=>{if(document.hidden){stop();return;}ping();if(!presenceTimer)presenceTimer=setInterval(ping,60000);};
  if(!document.documentElement.dataset.presenceVisibilityBound){
