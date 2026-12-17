@@ -504,9 +504,18 @@
 (function(){
   const counter=document.getElementById("sideOnlineCount");
   if(!counter)return;
+  function getVisitorId(){
+    let id="";
+    try{id=localStorage.getItem("ugna_waiting_visitor")||"";}catch(error){}
+    if(!/^[a-f0-9-]{36}$/i.test(id)){
+      id=crypto.randomUUID();
+      try{localStorage.setItem("ugna_waiting_visitor",id);}catch(error){}
+    }
+    return id;
+  }
   async function refreshOnlineCount(){
     try{
-      const response=await fetch("/api/presence-count",{cache:"no-store"});
+      const response=await fetch("/api/presence-count",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor_id:getVisitorId()}),cache:"no-store"});
       if(!response.ok)return;
       const data=await response.json();
       counter.textContent=String(Number(data.online_count||0));
