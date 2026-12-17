@@ -58,7 +58,7 @@ async function getCurrentUser(request, db) {
   const token = getCookie(request, COOKIE_NAME);
   if (!token) return null;
   const tokenHash = await sha256(token);
-  return db.prepare(`SELECT users.id, users.nickname, users.game_id, users.email, users.telegram, users.role, users.created_at
+  return db.prepare(`SELECT users.id, users.nickname, users.game_id, users.telegram, users.role, users.created_at
     FROM sessions JOIN users ON users.id = sessions.user_id
     WHERE sessions.token_hash = ? AND sessions.expires_at > datetime('now') LIMIT 1`).bind(tokenHash).first();
 }
@@ -252,9 +252,9 @@ async function handleApi(request, env) {
   const db = env.DB, url = new URL(request.url), path = url.pathname, method = request.method;
 
   // Rate limits for sensitive unauthenticated actions. Cloudflare counters are approximate per location.
-  if (method === "POST" && ["/api/login", "/api/register", "/api/password-reset/request"].includes(path)) {
+  if (method === "POST" && ["/api/login", "/api/register"].includes(path)) {
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const limiterName = path === "/api/login" ? "LOGIN_LIMITER" : path === "/api/register" ? "REGISTER_LIMITER" : "PASSWORD_RESET_LIMITER";
+    const limiterName = path === "/api/login" ? "LOGIN_LIMITER" : "REGISTER_LIMITER";
     const limiter = env[limiterName];
     if (limiter) {
       const { success } = await limiter.limit({ key: ip });
@@ -277,57 +277,28 @@ async function handleApi(request, env) {
   }
   if (method === "POST" && path === "/api/register") {
     const body = await readBody(request), nickname = safeText(body.nickname, 40), gameId = safeText(body.game_id, 30);
-    const email = safeText(body.email, 254).toLowerCase(), telegram = safeText(body.telegram, 100), password = String(body.password || "");
+    const telegram = safeText(body.telegram, 100), password = String(body.password || "");
     if (nickname.length < 2) return json({ error: "Нікнейм має містити від 2 до 40 символів" }, 400);
     if (!gameId) return json({ error: "Вкажіть коректний ігровий ID" }, 400);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Вкажіть коректну електронну пошту" }, 400);
+    if (!telegram) return json({ error: "Вкажіть Telegram для зв'язку" }, 400);
     if (password.length < 10 || password.length > 128) return json({ error: "Пароль має містити від 10 до 128 символів" }, 400);
-    if (await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()) return json({ error: "Акаунт із такою поштою вже існує" }, 409);
-    const result = await db.prepare("INSERT INTO users (nickname, game_id, email, telegram, password_hash, role) VALUES (?, ?, ?, ?, ?, 'player')").bind(nickname, gameId, email, telegram || null, await hashPassword(password)).run();
+    if (await db.prepare("SELECT id FROM users WHERE game_id = ?").bind(gameId).first()) return json({ error: "Акаунт із таким ігровим ID вже існує" }, 409);
+    // Legacy schema requires email; this internal placeholder is not displayed or used for login.
+    const internalEmail = "player-" + await sha256(gameId) + "@accounts.ugneofarena.invalid";
+    const result = await db.prepare("INSERT INTO users (nickname, game_id, email, telegram, password_hash, role) VALUES (?, ?, ?, ?, ?, 'player')").bind(nickname, gameId, internalEmail, telegram, await hashPassword(password)).run();
     const userId = result.meta.last_row_id, token = await createSession(db, userId);
-    return json({ success: true, user: { id: userId, nickname, game_id: gameId, email, telegram, role: "player" } }, 201, { "Set-Cookie": cookieHeader(token) });
+    return json({ success: true, user: { id: userId, nickname, game_id: gameId, telegram, role: "player" } }, 201, { "Set-Cookie": cookieHeader(token) });
   }
   if (method === "POST" && path === "/api/login") {
-    const body = await readBody(request), email = safeText(body.email, 254).toLowerCase(), password = String(body.password || "");
-    const user = await db.prepare("SELECT id, nickname, game_id, email, telegram, role, password_hash FROM users WHERE email = ? LIMIT 1").bind(email).first();
-    if (!user || !(await verifyPassword(password, user.password_hash))) return json({ error: "Неправильна пошта або пароль" }, 401);
+    const body = await readBody(request), gameId = safeText(body.game_id, 30), password = String(body.password || "");
+    const user = await db.prepare("SELECT id, nickname, game_id, telegram, role, password_hash FROM users WHERE game_id = ? LIMIT 1").bind(gameId).first();
+    if (!user || !(await verifyPassword(password, user.password_hash))) return json({ error: "Неправильний ігровий ID або пароль" }, 401);
     await db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
     const token = await createSession(db, user.id);
     delete user.password_hash;
     return json({ success: true, user }, 200, { "Set-Cookie": cookieHeader(token) });
   }
 
-  if (method === "POST" && path === "/api/password-reset/request") {
-    const body = await readBody(request), email = safeText(body.email, 254).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Вкажіть коректну електронну пошту" }, 400);
-    await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
-    const target = await db.prepare("SELECT id,nickname,game_id,email FROM users WHERE email=? LIMIT 1").bind(email).first();
-    if (!target) return json({ success: true, request_id: null, request_key: null });
-    const requestId = randomToken(), requestKey = randomToken();
-    await db.prepare("DELETE FROM password_reset_requests WHERE user_id=? AND status IN ('pending','rejected','completed')").bind(target.id).run();
-    await db.prepare("INSERT INTO password_reset_requests (id,user_id,email,nickname,game_id,request_key_hash,status,expires_at) VALUES (?,?,?,?,?,?,'pending',datetime('now','+30 minutes'))")
-      .bind(requestId,target.id,target.email,target.nickname,target.game_id,await sha256(requestKey)).run();
-    return json({ success: true, request_id: requestId, request_key: requestKey });
-  }
-  if (method === "POST" && path === "/api/password-reset/status") {
-    await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
-    const body = await readBody(request), requestId = safeText(body.request_id, 100), requestKey = safeText(body.request_key, 100);
-    const item = await db.prepare("SELECT status,request_key_hash FROM password_reset_requests WHERE id=? AND expires_at>datetime('now')").bind(requestId).first();
-    if (!item || await sha256(requestKey) !== item.request_key_hash) return json({ error: "Запит не знайдено або час його дії минув" }, 404);
-    return json({ status: item.status });
-  }
-  if (method === "POST" && path === "/api/password-reset/complete") {
-    const body = await readBody(request), requestId = safeText(body.request_id, 100), requestKey = safeText(body.request_key, 100), password = String(body.password || "");
-    if (password.length < 10 || password.length > 128) return json({ error: "Пароль має містити від 10 до 128 символів" }, 400);
-    const item = await db.prepare("SELECT user_id,request_key_hash FROM password_reset_requests WHERE id=? AND status='approved' AND expires_at>datetime('now')").bind(requestId).first();
-    if (!item || await sha256(requestKey) !== item.request_key_hash) return json({ error: "Запит не підтверджено або час його дії минув" }, 403);
-    await db.batch([
-      db.prepare("UPDATE users SET password_hash=? WHERE id=?").bind(await hashPassword(password),item.user_id),
-      db.prepare("DELETE FROM sessions WHERE user_id=?").bind(item.user_id),
-      db.prepare("UPDATE password_reset_requests SET status='completed',request_key_hash='',decided_at=CURRENT_TIMESTAMP WHERE id=?").bind(requestId)
-    ]);
-    return json({ success: true });
-  }
   if (path === "/api/presence-count" && method === "POST") {
     const body = await readBody(request);
     const visitorId = String(body.visitor_id || "");
@@ -636,21 +607,6 @@ async function handleApi(request, env) {
     await db.prepare("UPDATE gift_letters SET winner_notified_at=CURRENT_TIMESTAMP WHERE user_id=? AND winner_selected=1 AND winner_notified_at IS NULL").bind(user.id).run();
     return json({success:true});
   }
-  if (path === "/api/admin/password-reset-requests" && method === "GET") {
-    if (user.role !== "owner") return json({ error: "Перегляд запитів доступний лише власнику" }, 403);
-    await db.prepare("CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,email TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL,request_key_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,expires_at TEXT NOT NULL,decided_at TEXT)").run();
-    const rows = await db.prepare("SELECT id,email,nickname,game_id,status,created_at,expires_at FROM password_reset_requests WHERE status='pending' AND expires_at>datetime('now') ORDER BY created_at ASC").all();
-    return json({ requests: rows.results || [] });
-  }
-  if (path === "/api/admin/password-reset-requests" && method === "POST") {
-    if (user.role !== "owner") return json({ error: "Підтверджувати запити може лише власник" }, 403);
-    const body = await readBody(request), requestId = safeText(body.id, 100), decision = safeText(body.decision, 20);
-    if (!["approve","reject"].includes(decision)) return json({ error: "Некоректне рішення" }, 400);
-    const result = await db.prepare("UPDATE password_reset_requests SET status=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND expires_at>datetime('now')").bind(decision === "approve" ? "approved" : "rejected",requestId).run();
-    if (!result.meta.changes) return json({ error: "Запит уже оброблено або його термін дії минув" }, 409);
-    return json({ success: true });
-  }
-
   if (path === "/api/gifts" && method === "POST") {
     await ensureGiftLettersTable(db);
     const body = await readBody(request), rawLetter = String(body.letter ?? "").trim();
@@ -1049,21 +1005,10 @@ async function handleApi(request, env) {
     return json({ balance: wallet?.balance ?? 0, updated_at: wallet?.updated_at ?? null, transactions: history.results || [] });
   }
   if (method === "PATCH" && path === "/api/me/contact") {
-    const body = await readBody(request);
-    const email = safeText(body.email, 254).toLowerCase();
-    const telegram = safeText(body.telegram, 100);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return json({ error: "Вкажи коректну електронну пошту." }, 400);
-    }
-    if (await db.prepare("SELECT id FROM users WHERE email=? AND id<>?").bind(email,user.id).first()) {
-      return json({ error: "Акаунт із такою електронною поштою вже існує." }, 409);
-    }
-    try {
-      await db.prepare("UPDATE users SET email=?, telegram=? WHERE id=?").bind(email,telegram || null,user.id).run();
-    } catch (error) {
-      return json({ error: "Не вдалося оновити контактні дані. Перевір пошту та спробуй ще раз." }, 409);
-    }
-    return json({ success: true, user: { id:user.id, nickname:user.nickname, game_id:user.game_id, email, telegram:telegram || null, role:user.role } });
+    const body = await readBody(request), telegram = safeText(body.telegram, 100);
+    if (!telegram) return json({ error: "Вкажи Telegram для зв'язку." }, 400);
+    await db.prepare("UPDATE users SET telegram=? WHERE id=?").bind(telegram,user.id).run();
+    return json({ success: true, user: { id:user.id, nickname:user.nickname, game_id:user.game_id, telegram, role:user.role } });
   }
   if (path === "/api/me/preferences" && method === "PUT") {
     await ensureUserProfileTable(db);
