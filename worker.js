@@ -328,6 +328,11 @@ async function handleApi(request, env) {
     ]);
     return json({ success: true });
   }
+  if (method === "GET" && path === "/api/presence-count") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS user_presence (user_id INTEGER PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const onlineResult = await db.prepare("SELECT COUNT(*) AS count FROM user_presence WHERE julianday('now') - julianday(last_seen) <= (90.0 / 86400.0)").first();
+    return json({ online_count: Number(onlineResult?.count || 0) });
+  }
   if (method === "GET" && path === "/api/me") {
     await ensureUserProfileTable(db);
     const user = await requireUser(request, db);
