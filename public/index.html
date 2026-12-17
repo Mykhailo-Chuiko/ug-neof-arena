@@ -500,4 +500,20 @@
 </script>
 
 <div class="online-floating-counter" id="onlineFloatingCounter" aria-live="polite"><span class="online-floating-icon"><span class="sidebar-live-dot"></span></span><span class="online-floating-label"><b>ЗАРАЗ НА АРЕНІ</b><small>Гравців онлайн</small></span><strong id="sideOnlineCount">—</strong></div>
+<script>
+(function(){
+  const counter=document.getElementById("sideOnlineCount");
+  if(!counter)return;
+  async function refreshOnlineCount(){
+    try{
+      const response=await fetch("/api/presence-count",{cache:"no-store"});
+      if(!response.ok)return;
+      const data=await response.json();
+      counter.textContent=String(Number(data.online_count||0));
+    }catch(error){}
+  }
+  refreshOnlineCount();
+  setInterval(refreshOnlineCount,30000);
+})();
+</script>
 </body></html>
