@@ -251,6 +251,17 @@ async function handleApi(request, env) {
   if (!env.DB) return json({ error: "База даних DB не підключена" }, 500);
   const db = env.DB, url = new URL(request.url), path = url.pathname, method = request.method;
 
+  // Rate limits for sensitive unauthenticated actions. Cloudflare counters are approximate per location.
+  if (method === "POST" && ["/api/login", "/api/register", "/api/password-reset/request"].includes(path)) {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const limiterName = path === "/api/login" ? "LOGIN_LIMITER" : path === "/api/register" ? "REGISTER_LIMITER" : "PASSWORD_RESET_LIMITER";
+    const limiter = env[limiterName];
+    if (limiter) {
+      const { success } = await limiter.limit({ key: ip });
+      if (!success) return json({ error: "Забагато спроб. Спробуйте ще раз трохи пізніше." }, 429, { "Retry-After": "60" });
+    }
+  }
+
   if (method === "GET" && path === "/api/health") {
     await db.prepare("SELECT 1").first();
     return json({ status: "ok", service: "UG Neof Arena API", database: "connected" });
