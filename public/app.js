@@ -323,18 +323,16 @@ async function saveAvatar(){
  finally{b.disabled=false;}
 }
 async function saveContact(){
-  const telegram=$("editTelegram").value.trim();
-  if(!telegram){$("contactMessage").textContent="Вкажи Telegram для зв'язку.";return;}
-  if(telegram.length>100){$("contactMessage").textContent="Telegram має містити не більше 100 символів.";return;}
-  const b=$("saveContactBtn");b.disabled=true;$("contactMessage").textContent="Збереження…";
-  try{
-   const d=await api("/me/contact",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({telegram})});
-   currentUser.telegram=d.user.telegram;$("editTelegram").value=d.user.telegram||"";$("profileTelegram").textContent=d.user.telegram||"Не вказано";
-   $("contactMessage").textContent="Telegram успішно оновлено.";toast("Telegram збережено.");
-  }catch(e){$("contactMessage").textContent=e.message;toast(e.message);}
-  finally{b.disabled=false;}
+ const telegram=$("editTelegram").value.trim();
+ if(!telegram){$("contactMessage").textContent="Вкажи Telegram для зв'язку.";return;}
+ if(telegram.length>100){$("contactMessage").textContent="Telegram має містити не більше 100 символів.";return;}
+ const button=$("saveContactBtn");button.disabled=true;$("contactMessage").textContent="Збереження…";
+ try{
+  const d=await api("/me/contact",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({telegram})});
+  currentUser.telegram=d.user.telegram;$("editTelegram").value=d.user.telegram||"";$("profileTelegram").textContent=d.user.telegram||"Не вказано";
+  $("contactMessage").textContent="Telegram успішно оновлено.";toast("Telegram збережено.");
  }catch(e){$("contactMessage").textContent=e.message;toast(e.message);}
- finally{b.disabled=false;}
+ finally{button.disabled=false;}
 }
 async function removeAvatar(){
  const b=$("removeAvatarBtn");b.disabled=true;
