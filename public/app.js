@@ -632,6 +632,7 @@ function bindGiftLetterCounter(){
  giftLetterCounterBound=true;
 }
 function openGiftLetter(){
+ if(Date.now()>Date.parse("2026-12-27T21:59:59.999Z")){toast("Приймання листів завершено. Дедлайн був 27 грудня о 23:59.");return;}
  if(!currentUser){toast("Увійди в акаунт, щоб подати лист.");return;}
  $("giftNickname").value=currentUser.nickname||"";
  $("giftGameId").value=currentUser.game_id||"";
