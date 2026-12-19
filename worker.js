@@ -609,6 +609,8 @@ async function handleApi(request, env) {
   }
   if (path === "/api/gifts" && method === "POST") {
     await ensureGiftLettersTable(db);
+    // Submission closes at 23:59:59 Kyiv time on 27 December 2026 (UTC+2).
+    if(Date.now()>Date.parse("2026-12-27T21:59:59.999Z"))return json({error:"Приймання листів завершено. Подати лист можна було до 27 грудня, 23:59."},403);
     const body = await readBody(request), rawLetter = String(body.letter ?? "").trim();
     if(rawLetter.length>3000)return json({error:"Лист не може містити більше ніж 3000 символів. Скороти текст і спробуй ще раз."},400);
     const nickname = safeText(body.nickname,40), gameId = safeText(body.game_id,30), telegram = safeText(body.telegram,100), letter = rawLetter;
