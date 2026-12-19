@@ -784,14 +784,6 @@ async function handleApi(request, env) {
     }
     const mines=JSON.parse(game.mines_json||"[]"),revealed=JSON.parse(game.revealed_json||"[]");
     if(revealed.includes(index))return json({error:"Цю клітинку вже відкрито."},409);
-    // Server-side bonus trap: after three safe reveals, add a hidden random risk.
-    // 4th reveal: 15%, 5th: 30%, 6th and later: 45%.
-    const extraTrapChance=revealed.length===3?15:revealed.length===4?30:revealed.length>=5?45:0;
-    const extraTrap=!mines.includes(index)&&extraTrapChance>0&&secureRandomNumber(99)<extraTrapChance;
-    if(extraTrap){
-      mines.push(index);
-      await db.prepare("UPDATE minigame_mines_sessions SET mines_json=? WHERE id=? AND status='active'").bind(JSON.stringify(mines),game.id).run();
-    }
     if(mines.includes(index)){
       const ended=await db.prepare("UPDATE minigame_mines_sessions SET status='lost' WHERE id=? AND status='active' RETURNING id").bind(game.id).first();
       if(!ended){
@@ -962,7 +954,7 @@ async function handleApi(request, env) {
     const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=? RETURNING balance").bind(stake,user.id,stake).first();
     if(!debit)return json({error:"Недостатньо UG COIN для такої ставки."},409);
     await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'debit', ?)").bind(user.id,-stake,Number(debit.balance),"Ставка у грі «Вгадай число»").run();
-    const secret=secureRandomNumber(100);let created;
+    const secret=secureRandomNumber(99)+1;let created;
     try{created=await db.prepare("INSERT INTO minigame_guess_sessions(user_id,secret_number,stake) VALUES(?,?,?)").bind(user.id,secret,stake).run();}
     catch(error){const refund=await db.prepare("UPDATE wallet_balances SET balance=balance+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? RETURNING balance").bind(stake,user.id).first();await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, ?, ?, 'credit', ?)").bind(user.id,stake,Number(refund?.balance||0),"Повернення ставки: не вдалося створити раунд").run();throw error;}
     return json({success:true,resumed:false,balance:Number(debit.balance),round:{id:Number(created.meta.last_row_id),attempts:0,attempts_left:8,stake}},201);
@@ -970,14 +962,19 @@ async function handleApi(request, env) {
   if(path==="/api/minigames/guess/attempt"&&method==="POST"){
     await ensureMiniGameTables(db);
     const body=await readBody(request),guess=Number(body.guess);
-    if(!Number.isInteger(guess)||guess<0||guess>100)return json({error:"Введи ціле число від 0 до 100."},400);
+    if(!Number.isInteger(guess)||guess<1||guess>100)return json({error:"Введи ціле число від 1 до 100."},400);
     await ensureWalletTables(db);
     const active=await db.prepare("SELECT id,secret_number,attempts,guess_history,stake FROM minigame_guess_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").bind(user.id).first();
     if(!active)return json({error:"Активного раунду немає. Запусти нову гру."},409);
     if(Number(active.attempts)>=8)return json({error:"Спроби завершилися. Запусти новий раунд."},409);
     const nextAttempt=Number(active.attempts)+1;
     const won=guess===Number(active.secret_number),finished=won||nextAttempt>=8;
-    const hint=won?"Точно! Ти знайшов загадане число.":guess<Number(active.secret_number)?"Загадане число БІЛЬШЕ ↑":"Загадане число МЕНШЕ ↓";
+    const distance=Math.abs(guess-Number(active.secret_number));
+    const previousGuess=history.length?Number(history[history.length-1]?.guess):null;
+    const previousDistance=Number.isInteger(previousGuess)?Math.abs(previousGuess-Number(active.secret_number)):null;
+    const closeness=distance<=2?"Дуже близько!":distance<=5?"Близько!":distance<=12?"Ти вже наближаєшся.":"Поки що далеко.";
+    const progress=previousDistance===null?"":distance<previousDistance?" Стало ближче!":distance>previousDistance?" Цього разу ти далі від цілі.":" Відстань не змінилася.";
+    const hint=won?"Точно! Ти знайшов загадане число.":closeness+progress;
     let history=[];try{history=JSON.parse(active.guess_history||"[]");}catch{}if(!Array.isArray(history))history=[];
     history.push({guess,hint,correct:won,attempt:nextAttempt});
     const claimed=await db.prepare("UPDATE minigame_guess_sessions SET attempts=?,guess_history=?,status=CASE WHEN secret_number=? OR ?>=8 THEN 'completed' ELSE status END,completed_at=CASE WHEN secret_number=? OR ?>=8 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id=? AND user_id=? AND status='active' AND attempts=? RETURNING id").bind(nextAttempt,JSON.stringify(history),guess,nextAttempt,guess,nextAttempt,active.id,user.id,active.attempts).first();
