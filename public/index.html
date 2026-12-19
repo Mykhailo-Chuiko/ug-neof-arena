@@ -78,7 +78,7 @@
    <h1>Вхід до арени</h1><p>Увійдіть, щоб перейти до турнірної платформи.</p>
    <form id="loginFormElement">
     <div class="field"><label for="loginGameId">Ігровий ID</label><input id="loginGameId" class="input" type="text" inputmode="numeric" autocomplete="username" placeholder="Ваш ігровий ID" required></div>
-    <div class="field"><label for="loginPassword">Пароль</label><input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Ваш пароль" required></div><div class="password-strength" id="loginPasswordStrength" aria-live="polite"><div class="password-strength-track"><span></span></div><small>Введіть пароль, щоб перевірити його надійність</small></div>
+    <div class="field"><label for="loginPassword">Пароль</label><div class="password-input-wrap"><input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Ваш пароль" required><button class="password-visibility-toggle" type="button" aria-label="Показати пароль" title="Показати пароль" onclick="togglePasswordVisibility('loginPassword',this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="password-strength" id="loginPasswordStrength" aria-live="polite"><div class="password-strength-track"><span></span></div><small>Введіть пароль, щоб перевірити його надійність</small></div>
     <button class="btn primary" type="submit" style="width:100%;margin-top:8px">Увійти</button>
    </form>
    <p>Ще не маєте акаунта? <button class="text-button auth-switch" type="button" onclick="showRegister()">Зареєструватися</button></p>
@@ -90,7 +90,7 @@
     <div class="field"><label for="regGameId">Ігровий ID</label><input id="regGameId" class="input" maxlength="30" placeholder="Ваш ID" required></div>
     
     <div class="field"><label for="regTelegram">Telegram для зв’язку</label><input id="regTelegram" class="input" maxlength="100" placeholder="@username або посилання" required></div>
-    <div class="field"><label for="regPassword">Пароль</label><input id="regPassword" class="input" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Мінімум 10 символів" required></div><div class="password-strength" id="regPasswordStrength" aria-live="polite"><div class="password-strength-track"><span></span></div><small>Мінімум 10 символів</small></div>
+    <div class="field"><label for="regPassword">Пароль</label><div class="password-input-wrap"><input id="regPassword" class="input" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Мінімум 10 символів" required><button class="password-visibility-toggle" type="button" aria-label="Показати пароль" title="Показати пароль" onclick="togglePasswordVisibility('regPassword',this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div class="password-strength" id="regPasswordStrength" aria-live="polite"><div class="password-strength-track"><span></span></div><small>Мінімум 10 символів</small></div>
     <button class="btn primary" type="submit" style="width:100%;margin-top:8px">Зареєструватися</button>
    </form>
    <p>Вже маєте акаунт? <button class="text-button auth-switch" type="button" onclick="showLogin()">Увійти</button></p>
