@@ -871,8 +871,8 @@ async function loadFortuneWheelStatus(){
   if(fortuneWheelCooldownTimer){clearInterval(fortuneWheelCooldownTimer);fortuneWheelCooldownTimer=null;}
   if(d.is_admin){fortuneWheelCooldownUntil=0;free.disabled=false;free.innerHTML="<span>✦</span> SPIN БЕЗ ОБМЕЖЕНЬ <span>✦</span>";note.textContent="Для адміністрації обертання без обмежень.";}
   else{
-   paid.disabled=fortuneWheelBalance<150;
-   paid.innerHTML="SPIN ЗА 150 UG COIN";
+   paid.disabled=fortuneWheelBalance<450;
+   paid.innerHTML="SPIN ЗА 450 UG COIN";
    if(d.free_available){fortuneWheelCooldownUntil=0;free.disabled=false;free.innerHTML="<span>✦</span> БЕЗКОШТОВНО <span>✦</span>";note.textContent="Безкоштовне обертання доступне! Баланс: "+fortuneWheelBalance.toLocaleString("uk-UA")+" UG COIN.";}
    else{
     fortuneWheelCooldownUntil=Date.now()+Math.max(0,Number(d.cooldown_seconds)||0)*1000;
