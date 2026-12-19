@@ -285,8 +285,12 @@ async function handleApi(request, env) {
     if (await db.prepare("SELECT id FROM users WHERE game_id = ?").bind(gameId).first()) return json({ error: "Акаунт із таким ігровим ID вже існує" }, 409);
     // Legacy schema requires email; this internal placeholder is not displayed or used for login.
     const internalEmail = "player-" + await sha256(gameId) + "@accounts.ugneofarena.invalid";
+    await ensureWalletTables(db);
     const result = await db.prepare("INSERT INTO users (nickname, game_id, email, telegram, password_hash, role) VALUES (?, ?, ?, ?, ?, 'player')").bind(nickname, gameId, internalEmail, telegram, await hashPassword(password)).run();
-    const userId = result.meta.last_row_id, token = await createSession(db, userId);
+    const userId = result.meta.last_row_id;
+    await db.prepare("INSERT INTO wallet_balances (user_id, balance) VALUES (?, 100)").bind(userId).run();
+    await db.prepare("INSERT INTO wallet_transactions (user_id, amount, balance_after, type, reason) VALUES (?, 100, 100, 'credit', ?)").bind(userId, "Стартовий бонус за реєстрацію").run();
+    const token = await createSession(db, userId);
     return json({ success: true, user: { id: userId, nickname, game_id: gameId, telegram, role: "player" } }, 201, { "Set-Cookie": cookieHeader(token) });
   }
   if (method === "POST" && path === "/api/login") {
