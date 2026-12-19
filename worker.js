@@ -675,7 +675,7 @@ async function handleApi(request, env) {
         db.prepare("SELECT balance FROM wallet_balances WHERE user_id=?").bind(user.id).first()
       ]);
       const cooldown = Number(state?.cooldown_seconds || 0);
-      return json({ is_admin:isAdmin(user), free_available:isAdmin(user)||cooldown<=0, cooldown_seconds:isAdmin(user)?0:cooldown, balance:Number(wallet?.balance||0), paid_cost:150 });
+      return json({ is_admin:isAdmin(user), free_available:isAdmin(user)||cooldown<=0, cooldown_seconds:isAdmin(user)?0:cooldown, balance:Number(wallet?.balance||0), paid_cost:450 });
     }
     const body=await readBody(request);
     const mode=isAdmin(user)?"free":safeText(body.mode,10);
@@ -687,9 +687,9 @@ async function handleApi(request, env) {
         return json({error:"Безкоштовне обертання буде доступне через "+Math.ceil(Number(state?.cooldown_seconds||0)/60)+" хв.",cooldown_seconds:Number(state?.cooldown_seconds||0)},429);
       }
     } else {
-      const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-150,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=150 RETURNING balance").bind(user.id).first();
-      if(!debit)return json({error:"Недостатньо UG COINS. Для платного обертання потрібно 150 монет."},409);
-      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, -150, ?, 'debit', 'Платне обертання колеса фортуни')").bind(user.id,Number(debit.balance)).run();
+      const debit=await db.prepare("UPDATE wallet_balances SET balance=balance-450,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND balance>=450 RETURNING balance").bind(user.id).first();
+      if(!debit)return json({error:"Недостатньо UG COINS. Для платного обертання потрібно 450 монет."},409);
+      await db.prepare("INSERT INTO wallet_transactions(user_id,amount,balance_after,type,reason) VALUES(?, -450, ?, 'debit', 'Платне обертання колеса фортуни')").bind(user.id,Number(debit.balance)).run();
     }
     const prizes=[
       {name:"350 000 грн",weight:40},{name:"750 000 грн",weight:25},{name:"900 000 грн",weight:15},
